@@ -299,6 +299,51 @@
   .plan td.fe{background:#fdecea}
   .cal .jour.fe b{color:#e53935;opacity:1;font-weight:800}
   .cal .jour.fe:not([style]){background:#fdecea}
+
+  /* ---------- Passage de relais ---------- */
+  .sous-entete{opacity:.8;font-size:13px;margin-top:2px}
+  .rl-carte{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--bord);border-radius:18px;padding:14px;margin:12px 16px 0;width:calc(100% - 32px);text-align:left}
+  .rl-carte .avatar{width:44px;height:44px;font-size:17px;flex-shrink:0}
+  .rl-carte .corps{flex:1;min-width:0}
+  .rl-carte b{font-size:15px;display:block}
+  .rl-carte small{color:var(--gris);font-size:12px}
+  .rl-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .rl-badges span{font-size:11px;font-weight:700;padding:3px 7px;border-radius:7px}
+  .bg-rouge{background:#fde8e6;color:#c0392b}.bg-jaune{background:#fff4dc;color:#a86b00}.bg-vert{background:var(--vert-clair);color:var(--vert)}
+  .rl-section{background:#fff;border:1px solid var(--bord);border-radius:20px;padding:16px;margin:14px 16px 0}
+  .rl-section h3{font-size:16px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .rl-q{padding:12px 0;border-top:1px solid var(--bord)}
+  .rl-q:first-of-type{border-top:none}
+  .rl-q p{font-size:14px;font-weight:600;margin-bottom:8px;line-height:1.35}
+  .rl-q.manque p{color:#c0392b}
+  .rl-q.manque .choix button{border-color:#f1b2aa}
+  .choix{display:flex;gap:8px}
+  .choix button{flex:1;padding:12px 6px;border-radius:12px;border:2px solid var(--bord);background:#fafbfa;font-weight:700;font-size:14px}
+  .choix button.on{border-color:transparent;color:#fff;background:var(--vert)}
+  .choix button.on.v-rouge{background:#e53935}.choix button.on.v-jaune{background:#f2b705;color:#1c2420}.choix button.on.v-vert{background:#2e9d5b}
+  .choix button.on.v-oui-alerte{background:#e53935}
+  .rl-q textarea{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa;resize:vertical;min-height:52px}
+  .rl-equipe{display:grid;gap:8px}
+  .rl-equipe button{padding:14px;border-radius:14px;border:2px solid var(--bord);background:#fafbfa;font-weight:700;font-size:15px;text-align:left}
+  .rl-equipe button.on{background:var(--vert);color:#fff;border-color:transparent}
+  .rl-barre{position:sticky;top:0;z-index:5;background:var(--fond);padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bord)}
+  .rl-barre button{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--bord);font-size:18px}
+  .rl-barre .progress{flex:1;margin:0;height:8px}
+  .rl-barre small{font-weight:700;color:var(--gris);font-size:12px;min-width:38px;text-align:right}
+  .rl-ligne{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--bord);font-size:14px;align-items:center}
+  .rl-ligne:first-of-type{border-top:none}
+  .rl-ligne span{color:var(--texte);flex:1}
+  .rl-ligne b{font-size:12px;padding:4px 9px;border-radius:8px;white-space:nowrap}
+  .rl-texte{background:#f4f6f3;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:8px;line-height:1.45;white-space:pre-wrap}
+  .rl-texte small{display:block;color:var(--gris);font-weight:700;font-size:11px;margin-bottom:2px}
+  .rl-entete-detail{display:flex;gap:12px;align-items:center}
+  .rl-entete-detail .avatar{width:52px;height:52px;font-size:20px}
+  @media print{
+    body.impression .rl-impr{width:190mm}
+    body.impression .rl-impr .rl-section{break-inside:avoid;margin:8px 0;border:1px solid #ccc}
+    body.impression .rl-impr .avatar{border:1px solid #ccc}
+  }
+  .rl-impr{width:720px}
 </style>
 </head>
 <body>
@@ -375,7 +420,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.0</div>
+  <div class="version">Eureden · version 1.1</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -424,7 +469,15 @@
 </main>
 
 <!-- AUTRES ONGLETS -->
-<main id="relais" class="vue"><div class="entete-vue"><h1>🔄 Passage de relais</h1></div><div class="bientot"><div class="gros">🛠️</div><h2>Bientôt ici</h2><p>La fiche de relais entre équipes arrive à la prochaine étape.</p></div></main>
+<main id="relais" class="vue">
+  <div class="entete-vue"><h1>🔄 Passage de relais</h1><p class="sous-entete">Pupitre</p></div>
+  <div id="rlListe">
+    <div style="padding:16px 16px 0"><button class="btn or" style="margin-top:0" onclick="nouveauRelais()">➕ Nouveau passage de relais</button></div>
+    <div id="rlCartes"></div>
+  </div>
+  <div id="rlForm" class="cache"></div>
+  <div id="rlDetail" class="cache"></div>
+</main>
 <main id="planning" class="vue">
   <div class="entete-vue"><h1>📅 Planning</h1></div>
   <div class="nav-mois"><button onclick="changerMois(-1)">‹</button><b id="moisTitre"></b><button onclick="changerMois(1)">›</button></div>
@@ -1311,6 +1364,199 @@ function editerSalarie(id, groupeId){
     } : null);
 }
 
+// ---------------------------------------------------------------- Passage de relais
+const EQUIPES_RELAIS = [['nuit_matin','🌙 → 🌅  Nuit → Matin'],['matin_aprem','🌅 → ☀️  Matin → Après-midi'],['aprem_nuit','☀️ → 🌙  Après-midi → Nuit']];
+const nomEquipe = k => ({nuit_matin:'Nuit → Matin', matin_aprem:'Matin → Après-midi', aprem_nuit:'Après-midi → Nuit'})[k]||k;
+const RELAIS = [
+  {titre:'Sécurité', ico:'🦺', champs:[
+    {k:'secu_situations', q:'Situations dangereuses relevées ?', t:'ouinon', alerte:true},
+    {k:'secu_accidents', q:'Événements / accidents (presqu\'accidents, accidents bénins) ?', t:'ouinon', alerte:true},
+    {k:'secu_rem', q:'Remarques sécurité', t:'texte'}]},
+  {titre:'Qualité', ico:'✅', champs:[
+    {k:'qualite_dinde', q:'Dinde — durabilité / granulométrie', t:'conforme'},
+    {k:'qualite_porc', q:'Porc — durabilité / granulométrie', t:'conforme'},
+    {k:'qualite_ruminant', q:'Ruminant — durabilité / granulométrie', t:'conforme'},
+    {k:'qualite_pondeuse', q:'Pondeuse — durabilité / granulométrie', t:'conforme'},
+    {k:'qualite_rem', q:'Remarques qualité', t:'texte'}]},
+  {titre:'Performance', ico:'⚙️', champs:[
+    {k:'broyeur_l1', q:'Broyeur Ligne 1 — vérification grilles faite ?', t:'ouinon'},
+    {k:'broyeur_l2', q:'Broyeur Ligne 2 — vérification grilles faite ?', t:'ouinon'},
+    {k:'broyeur_l5', q:'Broyeur Ligne 5 — vérification grilles faite ?', t:'ouinon'},
+    {k:'dosage_rem', q:'Commentaires dosage / broyeurs', t:'texte'},
+    ...[1,2,3,4,5,6].flatMap(n=>[
+      {k:'ligne'+n, q:`Ligne ${n} — état général`, t:'jauge'},
+      {k:`ligne${n}_impact`, q:`Ligne ${n} — impact matériel ?`, t:'ouinon', alerte:true}]),
+    {k:'perf_rem', q:'Commentaires performance / lignes', t:'texte'}]},
+  {titre:'Maintenance', ico:'🔧', champs:[
+    {k:'maint_interventions', q:'Interventions réalisées nécessitant une surveillance ?', t:'ouinon', alerte:true},
+    {k:'maint_encours', q:'Interventions en cours ?', t:'ouinon', alerte:true},
+    {k:'maint_astreinte', q:'Recours à l\'astreinte ?', t:'ouinon', alerte:true},
+    {k:'maint_pannes', q:'Événements, pannes ou défauts récurrents ?', t:'ouinon', alerte:true},
+    {k:'maint_rem', q:'Remarques maintenance', t:'texte'}]},
+  {titre:'Planning', ico:'📅', champs:[
+    {k:'planning_respect', q:'Respect du planning de fabrication par rapport aux heures prévues ?', t:'ouinon'},
+    {k:'planning_reste', q:'Reste à fabriquer', t:'texte'},
+    {k:'planning_rem', q:'Remarques planning', t:'texte'}]},
+  {titre:'Événement de la journée', ico:'📣', champs:[
+    {k:'evenement', q:'Audits, TIL, visites, entreprises extérieures…', t:'texte'}]},
+  {titre:'Propositions d\'amélioration', ico:'💡', champs:[
+    {k:'amelio_securite', q:'Sécurité', t:'texte'},
+    {k:'amelio_conditions', q:'Conditions de travail', t:'texte'},
+    {k:'amelio_hygiene', q:'Hygiène', t:'texte'},
+    {k:'amelio_process', q:'Process', t:'texte'}]},
+];
+const CHOIX = {
+  ouinon:   [['oui','Oui'],['non','Non']],
+  conforme: [['conforme','Conforme','v-vert'],['non_conforme','Non conforme','v-rouge']],
+  jauge:    [['vert','🟢 OK','v-vert'],['jaune','🟡 À surveiller','v-jaune'],['rouge','🔴 Problème','v-rouge']],
+};
+const champsObligatoires = () => RELAIS.flatMap(s=>s.champs).filter(c=>c.t!=='texte');
+let rlBrouillon=null, rlListe=[], rlCourant=null;
+
+function equipeProbable(){ const h=new Date().getHours(); return h>=3&&h<9?'nuit_matin':h>=11&&h<16?'matin_aprem':h>=19||h<1?'aprem_nuit':''; }
+function rlVue(v){ ['rlListe','rlForm','rlDetail'].forEach(x=>$(x).classList.toggle('cache', x!==v)); window.scrollTo(0,0); }
+
+async function chargerRelais(){
+  rlVue('rlListe');
+  $('rlCartes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
+  const {data,error}=await sb.from('app_relais').select('*').order('cree_le',{ascending:false}).limit(30);
+  if(error){ $('rlCartes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
+  rlListe=data;
+  let h='';
+  try{ if(localStorage.getItem('relaisBrouillon')) h+=`<button class="rl-carte" style="border:2px dashed var(--or)" onclick="nouveauRelais()"><div class="avatar" style="background:var(--or)">✏️</div><div class="corps"><b>Brouillon en cours</b><small>Touche pour le reprendre</small></div></button>`; }catch(e){}
+  h+=data.map(r=>{
+    const d=new Date(r.cree_le);
+    return `<button class="rl-carte" onclick="voirRelais('${r.id}')">${avatarHTML({avatar:r.auteur_avatar,couleur:r.auteur_couleur,libelle:r.auteur_nom})}
+      <div class="corps"><b>${esc(nomEquipe(r.equipe))}</b>
+      <small>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</small>
+      <div class="rl-badges">${badgesRelais(r.donnees)}</div></div><span style="color:var(--gris);font-size:22px">›</span></button>`;
+  }).join('');
+  $('rlCartes').innerHTML = h || '<div class="info-vide">Aucun passage de relais pour l\'instant.<br>Touche « Nouveau passage de relais » pour commencer.</div>';
+}
+function badgesRelais(d){
+  const b=[], tous=RELAIS.flatMap(s=>s.champs);
+  const secu=['secu_situations','secu_accidents'].filter(k=>d[k]==='oui').length;
+  if(secu) b.push('<span class="bg-rouge">⚠️ Sécurité</span>');
+  const rouges=tous.filter(c=>c.t==='jauge'&&d[c.k]==='rouge').length, jaunes=tous.filter(c=>c.t==='jauge'&&d[c.k]==='jaune').length;
+  if(rouges) b.push(`<span class="bg-rouge">🔴 ${rouges} ligne${rouges>1?'s':''}</span>`);
+  if(jaunes) b.push(`<span class="bg-jaune">🟡 ${jaunes} ligne${jaunes>1?'s':''}</span>`);
+  const nc=tous.filter(c=>c.t==='conforme'&&d[c.k]==='non_conforme').length;
+  if(nc) b.push(`<span class="bg-rouge">Qualité : ${nc} non conforme${nc>1?'s':''}</span>`);
+  if(['maint_encours','maint_astreinte','maint_pannes'].some(k=>d[k]==='oui')) b.push('<span class="bg-jaune">🔧 Maintenance</span>');
+  if(!b.length) b.push('<span class="bg-vert">✓ RAS</span>');
+  return b.join('');
+}
+
+// --- Formulaire
+function nouveauRelais(){
+  let b=null;
+  try{ b=JSON.parse(localStorage.getItem('relaisBrouillon')||'null'); }catch(e){}
+  if(b && Object.keys(b).length>1){ rlBrouillon=b; toast('Brouillon repris ✏️'); }
+  else rlBrouillon={equipe:equipeProbable()};
+  dessinerFormRelais(); rlVue('rlForm');
+}
+function sauverBrouillon(){ try{ localStorage.setItem('relaisBrouillon', JSON.stringify(rlBrouillon)); }catch(e){} majProgression(); }
+function majProgression(){
+  const ob=champsObligatoires(), faits=ob.filter(c=>rlBrouillon[c.k]).length+(rlBrouillon.equipe?1:0), tot=ob.length+1;
+  $('rlProg').style.width=(faits/tot*100)+'%'; $('rlProgTxt').textContent=`${faits}/${tot}`;
+}
+function dessinerFormRelais(){
+  const d=rlBrouillon;
+  let h=`<div class="rl-barre"><button onclick="quitterFormRelais()">‹</button><div class="progress"><div id="rlProg"></div></div><small id="rlProgTxt"></small></div>
+    <div class="rl-section"><h3>🔄 Quel relais est passé ?</h3><div class="rl-q" data-k="equipe"><div class="rl-equipe">${EQUIPES_RELAIS.map(([v,l])=>`<button data-v="${v}" class="${d.equipe===v?'on':''}">${l}</button>`).join('')}</div></div></div>`;
+  RELAIS.forEach((s,i)=>{
+    h+=`<div class="rl-section"><h3>${s.ico} ${i+1} · ${esc(s.titre)}</h3>`;
+    s.champs.forEach(c=>{
+      if(c.t==='texte') h+=`<div class="rl-q"><p>${esc(c.q)} <span class="sous" style="font-weight:500">(facultatif)</span></p><textarea data-k="${c.k}" rows="2" placeholder="Rien à signaler…">${esc(d[c.k]||'')}</textarea></div>`;
+      else h+=`<div class="rl-q" data-k="${c.k}"><p>${esc(c.q)}</p><div class="choix">${CHOIX[c.t].map(([v,l,cl])=>`<button data-v="${v}" class="${cl||''} ${v==='oui'&&c.alerte?'v-oui-alerte':''} ${d[c.k]===v?'on':''}">${l}</button>`).join('')}</div></div>`;
+    });
+    h+='</div>';
+  });
+  h+=`<div style="padding:16px 16px 24px"><button class="btn or" id="btnEnvoyerRelais" onclick="envoyerRelais()">✅ Valider le passage de relais</button>
+      <button class="btn clair" style="margin-top:10px" onclick="effacerBrouillon()">🗑 Effacer et recommencer</button></div>`;
+  $('rlForm').innerHTML=h; majProgression();
+}
+$('rlForm').addEventListener('click', e=>{
+  const b=e.target.closest('.rl-q[data-k] button[data-v]'); if(!b) return;
+  const q=b.closest('.rl-q'), k=q.dataset.k;
+  rlBrouillon[k] = rlBrouillon[k]===b.dataset.v && k!=='equipe' ? undefined : b.dataset.v;
+  q.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.v===rlBrouillon[k]));
+  q.classList.remove('manque'); sauverBrouillon();
+});
+$('rlForm').addEventListener('input', e=>{ const t=e.target.closest('textarea[data-k]'); if(t){ rlBrouillon[t.dataset.k]=t.value; sauverBrouillon(); } });
+function quitterFormRelais(){ chargerRelais(); }
+async function effacerBrouillon(){
+  if(!await demander('Effacer tout ce que tu as rempli ?','Effacer')) return;
+  try{ localStorage.removeItem('relaisBrouillon'); }catch(e){}
+  rlBrouillon={equipe:equipeProbable()}; dessinerFormRelais();
+}
+async function envoyerRelais(){
+  const manquants=[...(!rlBrouillon.equipe?[{k:'equipe'}]:[]), ...champsObligatoires().filter(c=>!rlBrouillon[c.k])];
+  $('rlForm').querySelectorAll('.rl-q.manque').forEach(x=>x.classList.remove('manque'));
+  if(manquants.length){
+    manquants.forEach(c=>$('rlForm').querySelector(`.rl-q[data-k="${c.k}"]`)?.classList.add('manque'));
+    $('rlForm').querySelector('.rl-q.manque')?.scrollIntoView({behavior:'smooth',block:'center'});
+    return toast(`Il reste ${manquants.length} réponse${manquants.length>1?'s':''} à donner`);
+  }
+  const donnees={}; Object.entries(rlBrouillon).forEach(([k,v])=>{ if(k!=='equipe' && v!==undefined && String(v).trim()!=='') donnees[k]=typeof v==='string'?v.trim():v; });
+  const b=$('btnEnvoyerRelais'); occupe(b,true);
+  const {error}=await sb.from('app_relais').insert({auteur_id:moi.id, auteur_nom:moi.libelle||moi.login, auteur_avatar:moi.avatar||'', auteur_couleur:moi.couleur||'', equipe:rlBrouillon.equipe, donnees});
+  occupe(b,false);
+  if(error) return toast('Pas enregistré : '+error.message);
+  try{ localStorage.removeItem('relaisBrouillon'); }catch(e){}
+  rlBrouillon=null; toast('Passage de relais enregistré ✅'); chargerRelais();
+}
+
+// --- Détail
+function valeurRelais(c, v){
+  if(!v) return '<b style="background:#eceeed;color:var(--gris)">—</b>';
+  const lib=(CHOIX[c.t]||[]).find(x=>x[0]===v)?.[1]||v;
+  let cl='bg-vert';
+  if(c.t==='jauge') cl = v==='rouge'?'bg-rouge':v==='jaune'?'bg-jaune':'bg-vert';
+  if(c.t==='conforme') cl = v==='non_conforme'?'bg-rouge':'bg-vert';
+  if(c.t==='ouinon') cl = c.alerte ? (v==='oui'?'bg-rouge':'bg-vert') : (v==='oui'?'bg-vert':'bg-jaune');
+  return `<b class="${cl}">${esc(lib)}</b>`;
+}
+function detailRelaisHTML(r){
+  const d=r.donnees||{}, dt=new Date(r.cree_le);
+  let h=`<div class="rl-section"><div class="rl-entete-detail">${avatarHTML({avatar:r.auteur_avatar,couleur:r.auteur_couleur,libelle:r.auteur_nom})}
+    <div><b style="font-size:17px">${esc(nomEquipe(r.equipe))}</b><div class="sous">${dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} à ${dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}<br>par ${esc(r.auteur_nom)}</div></div></div>
+    <div class="rl-badges" style="margin-top:10px">${badgesRelais(d)}</div></div>`;
+  RELAIS.forEach((s,i)=>{
+    const choix=s.champs.filter(c=>c.t!=='texte'), textes=s.champs.filter(c=>c.t==='texte'&&d[c.k]);
+    if(!choix.length && !textes.length) return;
+    h+=`<div class="rl-section"><h3>${s.ico} ${i+1} · ${esc(s.titre)}</h3>`;
+    choix.forEach(c=>{ h+=`<div class="rl-ligne"><span>${esc(c.q.replace(/ \?$/,''))}</span>${valeurRelais(c,d[c.k])}</div>`; });
+    textes.forEach(c=>{ h+=`<div class="rl-texte"><small>${esc(c.q)}</small>${esc(d[c.k])}</div>`; });
+    if(!choix.length && !textes.length) h+='<p class="sous">Rien à signaler.</p>';
+    h+='</div>';
+  });
+  return h;
+}
+function voirRelais(id){
+  const r=rlListe.find(x=>x.id===id); if(!r) return; rlCourant=r;
+  const peutSuppr = r.auteur_id===moi.id || moi.est_admin;
+  $('rlDetail').innerHTML=`<div class="rl-barre"><button onclick="chargerRelais()">‹</button><b style="flex:1">Passage de relais</b><button onclick="imprimerRelais()" aria-label="Imprimer">🖨️</button></div>`
+    +detailRelaisHTML(r)
+    +(peutSuppr?`<div style="padding:16px 16px 24px"><button class="btn rouge" onclick="supprimerRelais('${r.id}')">🗑 Supprimer ce passage de relais</button></div>`:'<div style="height:24px"></div>');
+  rlVue('rlDetail');
+}
+async function supprimerRelais(id){
+  if(!await demander('Supprimer définitivement ce passage de relais ?','Supprimer')) return;
+  const {error}=await sb.from('app_relais').delete().eq('id',id);
+  if(error) return toast('Erreur : '+error.message);
+  toast('Supprimé'); chargerRelais();
+}
+function imprimerRelais(){
+  const boite=document.createElement('div'); boite.className='pe-export-boite rl-impr';
+  boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Pupitre</b></div>`+detailRelaisHTML(rlCourant);
+  document.body.appendChild(boite); boite.style.setProperty('--zoom-impr','0.82');
+  document.body.classList.add('impression');
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); window.removeEventListener('afterprint',fin); };
+  window.addEventListener('afterprint',fin);
+  setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
+}
+
 // ---------------------------------------------------------------- Navigation
 function aller(v){
   if(v==='admin' && !moi?.est_admin) v='accueil';
@@ -1319,6 +1565,7 @@ function aller(v){
   menu(false); window.scrollTo(0,0);
   if(v!=='planning' && peinture) basculerPeinture();
   if(v==='planning') chargerPlanning();
+  if(v==='relais') chargerRelais();
   if(v==='admin') ongletAdmin('comptes');
 }
 function menu(ouvrir){ document.body.classList.toggle('menu-ouvert',ouvrir); }
