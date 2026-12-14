@@ -277,7 +277,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 0.4</div>
+  <div class="version">Eureden · version 0.5</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -522,7 +522,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil();
+  remplirProfil(); dernierSignal=0; presence();
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -594,6 +594,29 @@ function fermer(id){ $(id).classList.remove('vu'); }
 
 let listeComptes=[], compteEdite=null;
 
+// ---------------------------------------------------------------- Présence
+let dernierSignal=0;
+function presence(){
+  if(!moi || Date.now()-dernierSignal<60000) return;
+  dernierSignal=Date.now();
+  sb.rpc('app_signaler_presence').then(()=>{});
+}
+setInterval(presence, 5*60000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') presence(); });
+
+function vuLe(c){
+  if(!c.vu_le) return c.user_id ? 'Pas encore vu' : 'Jamais connecté';
+  const d=new Date(c.vu_le), min=Math.floor((Date.now()-d)/60000);
+  const h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(min<2) return 'En ligne';
+  if(min<60) return `Vu il y a ${min} min`;
+  const auj=new Date(); auj.setHours(0,0,0,0);
+  const hier=new Date(auj); hier.setDate(hier.getDate()-1);
+  if(d>=auj) return `Vu aujourd'hui à ${h}`;
+  if(d>=hier) return `Vu hier à ${h}`;
+  return `Vu le ${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} à ${h}`;
+}
+
 // ---------------------------------------------------------------- Admin : comptes
 async function chargerComptes(){
   const {data, error} = await sb.from('app_comptes').select('*').order('libelle');
@@ -612,6 +635,7 @@ async function chargerComptes(){
     return `<div class="compte">${avatarHTML(c)}<div class="corps">
       <div class="nom">${esc(c.libelle||c.login)}${soi?' <span class="sous">(toi)</span>':''}</div>
       <div class="det">@${esc(c.login)}</div>
+      <div class="det">🕒 ${vuLe(c)}</div>
       ${badge}${actions}</div></div>`;
   }).join('') || '<p class="sous" style="padding:14px 0">Aucun compte.</p>';
 }
