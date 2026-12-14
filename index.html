@@ -563,7 +563,7 @@
 <!-- PALETTE DE PEINTURE -->
 <div id="palette" class="palette cache">
   <div class="pal-haut">
-    <label class="coche-mini"><input type="checkbox" id="optSemaine"> Semaine (cases vides, lun → ven)</label>
+    <label class="coche-mini"><input type="checkbox" id="optSemaine"> Semaine (cases vides, hors fériés)</label>
     <button onclick="basculerPeinture()">✓ Terminé</button>
   </div>
   <div class="pal-codes" id="palCodes"></div>
@@ -952,7 +952,7 @@ function datesAPeindre(k, estRemplie){
   const x=new Date(k+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7));
   const semaine=[0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
   if(!codeChoisi) return semaine;              // gomme : efface toute la semaine
-  return semaine.filter(d=>!estRemplie(d));    // sinon : seulement les cases vides
+  return semaine.filter(d=>d===k || (!estRemplie(d) && !estFerie(d)));  // sinon : cases vides, hors fériés (le jour touché est toujours rempli)
 }
 async function poserPerso(dates, codeId){
   const avant=dates.map(k=>perso[k]);
