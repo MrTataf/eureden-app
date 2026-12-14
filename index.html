@@ -267,6 +267,16 @@
   .pe-legende span{font-size:12px;padding:5px 9px;border-radius:9px;font-weight:700}
   .page-entiere .plan .nom{position:static}
   .pe-fermer{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;width:44px;height:44px;border-radius:50%;background:rgba(28,36,32,.85);color:#fff;font-size:20px;z-index:2}
+  .plan th.lun,.plan td.lun{border-left:2px solid #1c2420}
+  .plan th.sem.lun{border-left:2px solid #fff}
+  #peContenu{width:auto;padding:12px;border-radius:0;box-shadow:none}
+  .page-entiere{background:#fff}
+  .page-entiere .plan .nom{max-width:none;min-width:0;overflow:visible}
+  .page-entiere .plan tr:not(.groupe) td.c{height:26px}
+  .pe-legende{width:100%}
+  .pe-fermer{width:36px!important;height:36px!important;font-size:16px!important;background:rgba(28,36,32,.55)!important}
+  #peContenu .plan th:not(.nom):not(.sem), #peContenu .plan td.c{min-width:var(--pe-col,34px);width:var(--pe-col,34px)}
+  .pe-fermer{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;right:8px!important}
 </style>
 </head>
 <body>
@@ -935,14 +945,15 @@ function ouvrirCopie(){
 }
 function celluleHTML(s,d){
   const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()%6===0;
-  return c ? `<td class="c" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
-           : `<td class="c ${we?'we':''}" data-s="${s.id}" data-d="${k}"></td>`;
+  const lun = d.getDay()===1 ? 'lun' : '';
+  return c ? `<td class="c ${lun}" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
+           : `<td class="c ${we?'we':''} ${lun}" data-s="${s.id}" data-d="${k}"></td>`;
 }
 function tableHTML(){
   const jours=joursDuMois(), auj=iso(new Date());
   let h='<table class="plan"><thead><tr><th class="nom sem">Semaine</th>';
-  for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem">${w}</th>`; i+=n; }
-  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th class="${d.getDay()%6===0?'we':''} ${iso(d)===auj?'auj':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
+  for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem ${jours[i].getDay()===1?'lun':''}">${w}</th>`; i+=n; }
+  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th class="${d.getDay()%6===0?'we':''} ${iso(d)===auj?'auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
   const blocs=groupes.map(g=>({nom:g.nom, l:trier(salaries.filter(s=>s.groupe_id===g.id))}));
   const orph=salaries.filter(s=>!groupes.some(g=>g.id===s.groupe_id));
   if(orph.length) blocs.push({nom:'Sans poste', l:trier(orph)});
@@ -964,7 +975,7 @@ async function ouvrirPage(){
   if(peinture) basculerPeinture();
   const mois=moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   $('peContenu').innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Planning · ${esc(mois)}</b></div>`+tableHTML()
-    +`<div class="pe-legende">${$('legende').innerHTML}</div>`;
+;
   $('pageEntiere').classList.remove('cache');
   try{ if(document.documentElement.requestFullscreen){ await $('pageEntiere').requestFullscreen(); await screen.orientation.lock('landscape'); } }catch(e){}
   setTimeout(placerPage,60); setTimeout(placerPage,400);
@@ -972,7 +983,17 @@ async function ouvrirPage(){
 function placerPage(){
   const p=$('pageEntiere'); if(p.classList.contains('cache')) return;
   const c=$('peContenu'); c.style.transform='none';
-  const W=c.offsetWidth, H=c.offsetHeight, vw=p.clientWidth, vh=p.clientHeight, m=10;
+  const vw=p.clientWidth, vh=p.clientHeight, m=4, tourne=vh>vw;
+  const aw=(tourne?vh:vw)-2*m, ah=(tourne?vw:vh)-2*m;
+  // élargir les colonnes pour remplir l'écran en largeur
+  const t=c.querySelector('table'), nj=joursDuMois().length;
+  c.style.setProperty('--pe-col','34px'); c.style.width='auto'; c.style.width=(t.offsetWidth+24)+'px';
+  let W=c.offsetWidth, H=c.offsetHeight;
+  if(aw/W > ah/H){
+    const cible=H*aw/ah, col=Math.min(70, 34+(cible-W)/nj);
+    c.style.setProperty('--pe-col', col+'px'); c.style.width='auto'; c.style.width=(t.offsetWidth+24)+'px';
+    W=c.offsetWidth; H=c.offsetHeight;
+  }
   if(vh>vw){
     const s=Math.min((vh-2*m)/W, (vw-2*m)/H);
     c.style.transform=`translate(${(vw+H*s)/2}px,${(vh-W*s)/2}px) rotate(90deg) scale(${s})`;
