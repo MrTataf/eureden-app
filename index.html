@@ -277,6 +277,8 @@
   .pe-fermer{width:36px!important;height:36px!important;font-size:16px!important;background:rgba(28,36,32,.55)!important}
   #peContenu .plan th:not(.nom):not(.sem), #peContenu .plan td.c{min-width:var(--pe-col,34px);width:var(--pe-col,34px)}
   .pe-fermer{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;right:8px!important}
+  .page-entiere{touch-action:none}
+  #peZoom{position:absolute;inset:0;transform-origin:0 0}
 </style>
 </head>
 <body>
@@ -536,7 +538,7 @@
 </div></div>
 
 <!-- VUE PAGE ENTIÈRE -->
-<div id="pageEntiere" class="page-entiere cache"><div id="peContenu"></div><button class="pe-fermer" onclick="fermerPage()">✕</button></div>
+<div id="pageEntiere" class="page-entiere cache"><div id="peZoom"><div id="peContenu"></div></div><button class="pe-fermer" onclick="fermerPage()">✕</button></div>
 
 <!-- PALETTE DE PEINTURE -->
 <div id="palette" class="palette cache">
@@ -978,7 +980,7 @@ async function ouvrirPage(){
 ;
   $('pageEntiere').classList.remove('cache');
   try{ if(document.documentElement.requestFullscreen){ await $('pageEntiere').requestFullscreen(); await screen.orientation.lock('landscape'); } }catch(e){}
-  setTimeout(placerPage,60); setTimeout(placerPage,400);
+  zoomReset(); setTimeout(placerPage,60); setTimeout(placerPage,400);
 }
 function placerPage(){
   const p=$('pageEntiere'); if(p.classList.contains('cache')) return;
@@ -1007,7 +1009,49 @@ async function fermerPage(){
   try{ screen.orientation.unlock(); }catch(e){}
   try{ if(document.fullscreenElement) await document.exitFullscreen(); }catch(e){}
 }
-window.addEventListener('resize', ()=>setTimeout(placerPage,50));
+window.addEventListener('resize', ()=>setTimeout(()=>{ zoomReset(); placerPage(); },50));
+
+// Zoom et déplacement au doigt dans la page entière
+let zm={z:1,x:0,y:0}, doigts=new Map(), geste=null, dernierTap=0;
+function zoomAppliquer(){
+  const p=$('pageEntiere'), w=p.clientWidth, h=p.clientHeight;
+  zm.z=Math.min(5,Math.max(1,zm.z));
+  zm.x=Math.min(0,Math.max(w-w*zm.z,zm.x)); zm.y=Math.min(0,Math.max(h-h*zm.z,zm.y));
+  $('peZoom').style.transform=`translate(${zm.x}px,${zm.y}px) scale(${zm.z})`;
+}
+function zoomReset(){ zm={z:1,x:0,y:0}; zoomAppliquer(); }
+function etatGeste(){
+  const pts=[...doigts.values()];
+  if(pts.length>=2){ const [a,b]=pts; return {n:2, mx:(a.x+b.x)/2, my:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y)||1, z:zm.z, x:zm.x, y:zm.y}; }
+  if(pts.length===1) return {n:1, mx:pts[0].x, my:pts[0].y, z:zm.z, x:zm.x, y:zm.y};
+  return null;
+}
+const pe=$('pageEntiere');
+pe.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.pe-fermer')) return;
+  try{ pe.setPointerCapture(e.pointerId); }catch(_){}
+  doigts.set(e.pointerId,{x:e.clientX,y:e.clientY}); geste=etatGeste();
+  if(doigts.size===1){
+    const t=Date.now();
+    if(t-dernierTap<300){
+      if(zm.z>1.05) zoomReset();
+      else { const z=2.5; zm={z, x:e.clientX-e.clientX*z, y:e.clientY-e.clientY*z}; zoomAppliquer(); }
+      dernierTap=0;
+    } else dernierTap=t;
+  }
+});
+pe.addEventListener('pointermove',e=>{
+  if(!doigts.has(e.pointerId)) return;
+  doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const g=geste, c=etatGeste(); if(!g||!c||g.n!==c.n) { geste=c; return; }
+  if(c.n===2){
+    const z=g.z*c.d/g.d, px=(g.mx-g.x)/g.z, py=(g.my-g.y)/g.z;
+    zm={z, x:c.mx-px*z, y:c.my-py*z};
+  } else { zm.x=g.x+(c.mx-g.mx); zm.y=g.y+(c.my-g.my); }
+  zoomAppliquer();
+});
+const finDoigt=e=>{ doigts.delete(e.pointerId); geste=etatGeste(); };
+pe.addEventListener('pointerup',finDoigt); pe.addEventListener('pointercancel',finDoigt);
 document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && !$('pageEntiere').classList.contains('cache')) fermerPage(); });
 
 function majCellule(sid, k){
