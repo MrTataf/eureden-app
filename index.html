@@ -360,6 +360,31 @@
   .al-carte b{font-size:15px;display:block}
   .al-carte .rl-texte{margin-top:8px}
   .al-voir{display:block;margin:2px 0 6px auto;color:var(--vert2);font-weight:700;font-size:13px}
+  .al-carte{margin:12px 16px 0}
+  .al-carte.reglee{border-left-color:#2e9d5b;opacity:.75}
+  .al-haut{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .al-texte{font-size:14px;margin-top:6px;line-height:1.45;white-space:pre-wrap}
+  .al-signature{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--gris)}
+  .avatar.mini{width:24px;height:24px;font-size:10px;flex-shrink:0}
+  .avatar.mini .emo{font-size:1.35em}
+  .al-reponses{margin-top:10px;border-top:1px dashed var(--bord);padding-top:8px}
+  .al-rep{display:flex;gap:8px;padding:6px 0;font-size:13px;line-height:1.4}
+  .al-rep > div{flex:1}
+  .al-rep small{color:var(--gris)}
+  .al-rep.regle > div{background:var(--vert-clair);border-radius:10px;padding:6px 9px}
+  .al-regle-txt{color:var(--vert);font-weight:700}
+  .al-suppr-rep{color:var(--gris);font-size:12px;padding:2px 6px}
+  .al-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .al-actions button{font-size:13px;font-weight:700;padding:8px 11px;border-radius:10px;background:#f1f3f2}
+  .al-actions button.ok{background:var(--vert-clair);color:var(--vert)}
+  .al-actions button.danger{background:#fde8e6;color:#c0392b}
+  .al-zone-rep{margin-top:10px}
+  .al-zone-rep textarea{width:100%;padding:10px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:14px;background:#fafbfa}
+  .al-titre-sec{margin:22px 16px 0;font-size:13px;color:var(--gris);text-transform:uppercase;letter-spacing:.5px}
+  .feuille .choix button.on.v-rouge{background:#e53935;color:#fff}
+  .feuille .choix button.on.v-jaune{background:#f2a516;color:#1c2420}
+  .al-rep > div{flex:none}
+  .al-rep > div:not(.avatar){flex:1}
 </style>
 </head>
 <body>
@@ -437,7 +462,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.2</div>
+  <div class="version">Eureden · version 1.3</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -513,7 +538,8 @@
   <div class="legende" id="legende"></div>
 </main>
 <main id="alertes" class="vue">
-  <div class="entete-vue" style="background:#c0392b"><h1>🚨 Alertes</h1><p class="sous-entete">Remontées des passages de relais (3 derniers jours)</p></div>
+  <div class="entete-vue" style="background:#c0392b"><h1>🚨 Alertes</h1><p class="sous-entete">Signalements et passages de relais des 3 derniers jours</p></div>
+  <div style="padding:16px 16px 0"><button class="btn" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Lancer une alerte</button></div>
   <div id="listeAlertes"></div>
 </main>
 <main id="annonces" class="vue"><div class="entete-vue"><h1>📢 Annonces</h1></div><div class="bientot"><div class="gros">📣</div><h2>Bientôt ici</h2><p>Toutes les annonces du site.</p></div></main>
@@ -647,7 +673,7 @@
 <div class="modale feuille" id="feuilleGen"><div class="boite">
   <h3 id="fgTitre"></h3>
   <div id="fgCorps"></div>
-  <button class="btn" onclick="feuilleValider()">Enregistrer</button>
+  <button class="btn" id="fgOk" onclick="feuilleValider()">Enregistrer</button>
   <button class="btn rouge cache" id="fgSuppr" style="margin-top:10px" onclick="feuilleSupprimer()">🗑 Supprimer</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleGen')">Annuler</button>
 </div></div>
@@ -1256,8 +1282,8 @@ $('palCodes').addEventListener('click', e=>{ const b=e.target.closest('button');
 
 // ---------------------------------------------------------------- Admin : feuille générique
 let feuilleOk=null, feuilleSuppr=null;
-function ouvrirFeuille(titre, html, ok, suppr){
-  $('fgTitre').textContent=titre; $('fgCorps').innerHTML=html; feuilleOk=ok; feuilleSuppr=suppr;
+function ouvrirFeuille(titre, html, ok, suppr, libOk){
+  $('fgTitre').textContent=titre; $('fgOk').textContent=libOk||'Enregistrer'; $('fgCorps').innerHTML=html; feuilleOk=ok; feuilleSuppr=suppr;
   $('fgSuppr').classList.toggle('cache', !suppr); $('feuilleGen').classList.add('vu');
 }
 async function feuilleValider(){ if(feuilleOk && await feuilleOk()!==false) fermer('feuilleGen'); }
@@ -1586,55 +1612,140 @@ function imprimerRelais(){
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
 
-// ---------------------------------------------------------------- Alertes (tirées des passages de relais)
+// ---------------------------------------------------------------- Alertes
 const LIB_QUALITE={qualite_dinde:'Dinde', qualite_porc:'Porc', qualite_ruminant:'Ruminant', qualite_pondeuse:'Pondeuse'};
 function alertesDuRelais(d){
   const a=[], rem=k=>d[k]?{titre:RELAIS.flatMap(s=>s.champs).find(c=>c.k===k)?.q||'', texte:d[k]}:null;
-  if(d.secu_situations==='oui') a.push({n:'rouge', t:'Situation dangereuse relevée', r:rem('secu_rem')});
-  if(d.secu_accidents==='oui') a.push({n:'rouge', t:'Événement / accident signalé', r:rem('secu_rem')});
-  Object.keys(LIB_QUALITE).forEach(k=>{ if(d[k]==='non_conforme') a.push({n:'rouge', t:`Qualité ${LIB_QUALITE[k]} non conforme`, r:rem('qualite_rem')}); });
+  if(d.secu_situations==='oui') a.push({id:'secu_situations', n:'rouge', t:'Situation dangereuse relevée', r:rem('secu_rem')});
+  if(d.secu_accidents==='oui') a.push({id:'secu_accidents', n:'rouge', t:'Événement / accident signalé', r:rem('secu_rem')});
+  Object.keys(LIB_QUALITE).forEach(k=>{ if(d[k]==='non_conforme') a.push({id:k, n:'rouge', t:`Qualité ${LIB_QUALITE[k]} non conforme`, r:rem('qualite_rem')}); });
   [1,2,3,4,5,6].forEach(n=>{
     const v=d['ligne'+n], imp=d[`ligne${n}_impact`]==='oui' ? ' · impact matériel' : '';
-    if(v==='rouge') a.push({n:'rouge', t:`Ligne ${n} en problème${imp}`, r:rem('perf_rem')});
-    if(v==='jaune') a.push({n:'orange', t:`Ligne ${n} à surveiller${imp}`, r:rem('perf_rem')});
+    if(v==='rouge') a.push({id:'ligne'+n, n:'rouge', t:`Ligne ${n} en problème${imp}`, r:rem('perf_rem')});
+    if(v==='jaune') a.push({id:'ligne'+n, n:'orange', t:`Ligne ${n} à surveiller${imp}`, r:rem('perf_rem')});
   });
-  [1,2,5].forEach(n=>{ if(d['broyeur_l'+n]==='non') a.push({n:'orange', t:`Broyeur ligne ${n} : grilles non vérifiées`, r:rem('dosage_rem')}); });
+  [1,2,5].forEach(n=>{ if(d['broyeur_l'+n]==='non') a.push({id:'broyeur_l'+n, n:'orange', t:`Broyeur ligne ${n} : grilles non vérifiées`, r:rem('dosage_rem')}); });
   [['maint_interventions','Intervention à surveiller'],['maint_encours','Intervention en cours'],['maint_astreinte','Recours à l\'astreinte'],['maint_pannes','Pannes ou défauts récurrents']]
-    .forEach(([k,l])=>{ if(d[k]==='oui') a.push({n:'orange', t:l, r:rem('maint_rem')}); });
-  if(d.planning_respect==='non') a.push({n:'orange', t:'Planning de fabrication non respecté', r:rem('planning_reste')||rem('planning_rem')});
+    .forEach(([k,l])=>{ if(d[k]==='oui') a.push({id:k, n:'orange', t:l, r:rem('maint_rem')}); });
+  if(d.planning_respect==='non') a.push({id:'planning_respect', n:'orange', t:'Planning de fabrication non respecté', r:rem('planning_reste')||rem('planning_rem')});
   return a;
 }
-let alRelais=[];
+let alRelais=[], alManuelles=[], alReponses={}, alListe=[];
 const vuesLe = () => { try{ return localStorage.getItem('alertesVuesLe')||''; }catch(e){ return ''; } };
-async function majAlertes(){
-  if(!moi) return;
+function ilYa(iso){
+  const min=Math.floor((Date.now()-new Date(iso))/60000);
+  if(min<1) return 'à l\'instant'; if(min<60) return `il y a ${min} min`;
+  const d=new Date(iso), h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const auj=new Date(); auj.setHours(0,0,0,0); const hier=new Date(auj); hier.setDate(hier.getDate()-1);
+  return d>=auj ? `aujourd'hui à ${h}` : d>=hier ? `hier à ${h}` : `${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} à ${h}`;
+}
+async function chargerAlertes(){
   const depuis=new Date(Date.now()-3*864e5).toISOString();
-  const {data,error}=await sb.from('app_relais').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false});
-  if(error) return;
-  alRelais=data;
+  const [a,b,c]=await Promise.all([
+    sb.from('app_relais').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
+    sb.from('app_alertes').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
+    sb.from('app_alertes_reponses').select('*').gte('cree_le',new Date(Date.now()-7*864e5).toISOString()).order('cree_le')]);
+  if(a.error) return false;
+  alRelais=a.data; alManuelles=b.error?[]:b.data; alReponses={};
+  (c.error?[]:c.data).forEach(r=>(alReponses[r.cible]=alReponses[r.cible]||[]).push(r));
+  // Liste unifiée des alertes
+  alListe=[];
+  alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, n:m.niveau, t:m.titre, texte:m.texte, date:m.cree_le, auteur:m}));
+  alRelais.forEach(r=>alertesDuRelais(r.donnees||{}).forEach(x=>alListe.push({cible:`r:${r.id}:${x.id}`, relais:r, n:x.n, t:x.t, r:x.r, date:r.cree_le, auteur:r})));
+  alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); });
+  return true;
+}
+async function majAlertes(){
+  if(!moi || !await chargerAlertes()) return;
   const v=vuesLe();
-  const nb=data.filter(r=>r.cree_le>v).reduce((s,r)=>s+alertesDuRelais(r.donnees||{}).length,0);
+  const nb=alListe.filter(x=>!x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id))).length;
   const p=$('nbAlertes'); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
   document.querySelector('.tuile-alerte').classList.toggle('actif',!!nb);
   $('pointRelais').classList.toggle('cache',!nb);
 }
-async function afficherAlertes(){
-  $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
+function carteAlerte(x, v){
+  const neuf = !x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id));
+  const mini = a => avatarHTML({avatar:a.auteur_avatar, couleur:a.auteur_couleur, libelle:a.auteur_nom}, 'mini');
+  let h=`<div class="al-carte ${x.n==='orange'?'orange':''} ${x.reglee?'reglee':''}" data-cible="${x.cible}">
+    <div class="al-haut"><b>${x.reglee?'✅':x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</div>`;
+  if(x.manuelle && x.texte) h+=`<div class="al-texte">${esc(x.texte)}</div>`;
+  if(x.r) h+=`<div class="rl-texte"><small>${esc(x.r.titre)}</small>${esc(x.r.texte)}</div>`;
+  h+=`<div class="al-signature">${mini(x.auteur)}<span>${x.relais?`Passage de relais ${esc(nomEquipe(x.relais.equipe))} · `:''}${esc(x.auteur.auteur_nom)} · ${ilYa(x.date)}</span></div>`;
+  if(x.reponses.length){
+    h+='<div class="al-reponses">'+x.reponses.map(r=>`<div class="al-rep ${r.regle?'regle':''}">${mini(r)}<div><b>${esc(r.auteur_nom)}</b> <small>${ilYa(r.cree_le)}</small>
+      ${r.regle?'<div class="al-regle-txt">✅ A indiqué que c\'est réglé</div>':''}${r.texte?`<div>${esc(r.texte)}</div>`:''}</div>
+      ${(r.auteur_id===moi.id||moi.est_admin)?`<button class="al-suppr-rep" onclick="supprimerReponse('${r.id}')" aria-label="Supprimer">✕</button>`:''}</div>`).join('')+'</div>';
+  }
+  h+=`<div class="al-actions">
+      <button onclick="ouvrirReponse('${x.cible}')">💬 Répondre</button>
+      ${x.reglee?'':`<button class="ok" onclick="marquerRegle('${x.cible}')">✅ C'est réglé</button>`}
+      ${x.relais?`<button onclick="ouvrirRelaisDepuisAlerte('${x.relais.id}')">📋 Relais</button>`:''}
+      ${x.manuelle&&(x.manuelle.auteur_id===moi.id||moi.est_admin)?`<button class="danger" onclick="supprimerAlerte('${x.manuelle.id}')">🗑</button>`:''}
+    </div>
+    <div class="al-zone-rep cache"><textarea rows="2" placeholder="Ta réponse…"></textarea><div class="al-actions"><button class="ok" onclick="envoyerReponse('${x.cible}')">Envoyer</button><button onclick="ouvrirReponse('${x.cible}')">Annuler</button></div></div>
+  </div>`;
+  return h;
+}
+async function afficherAlertes(garderVues){
+  if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
+  sb.rpc('app_purger_alertes').then(()=>{});
   const v=vuesLe();
-  await majAlertes();
+  if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
+  const ouvertes=alListe.filter(x=>!x.reglee).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
+  const reglees=alListe.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
   let h='';
-  alRelais.forEach(r=>{
-    const al=alertesDuRelais(r.donnees||{}); if(!al.length) return;
-    const dt=new Date(r.cree_le), neuf=r.cree_le>v;
-    h+=`<div class="al-groupe"><h4><span>${esc(nomEquipe(r.equipe))} · ${dt.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} ${dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</span>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</h4>`;
-    al.sort((x,y)=>x.n===y.n?0:x.n==='rouge'?-1:1).forEach(x=>{
-      h+=`<div class="al-carte ${x.n==='orange'?'orange':''}"><b>${x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${x.r?`<div class="rl-texte"><small>${esc(x.r.titre)}</small>${esc(x.r.texte)}</div>`:''}</div>`;
-    });
-    h+=`<button class="al-voir" onclick="ouvrirRelaisDepuisAlerte('${r.id}')">Voir le passage de relais complet ›</button></div>`;
-  });
-  $('listeAlertes').innerHTML = h || '<div class="info-vide">✅ Aucune alerte sur les 3 derniers jours.</div>';
-  try{ localStorage.setItem('alertesVuesLe', new Date().toISOString()); }catch(e){}
+  h+= ouvertes.length ? ouvertes.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">✅ Aucune alerte en cours.</div>';
+  if(reglees.length) h+=`<h4 class="al-titre-sec">Réglées</h4>`+reglees.map(x=>carteAlerte(x,v)).join('');
+  h+='<p class="sous" style="text-align:center;padding:14px 20px 24px">Les alertes s\'effacent toutes seules au bout de 3 jours.</p>';
+  $('listeAlertes').innerHTML=h;
+  if(!garderVues){ try{ localStorage.setItem('alertesVuesLe', new Date().toISOString()); }catch(e){} }
   majAlertes();
+}
+const signature = () => ({auteur_id:moi.id, auteur_nom:moi.libelle||moi.login, auteur_avatar:moi.avatar||'', auteur_couleur:moi.couleur||''});
+function nouvelleAlerte(){
+  ouvrirFeuille('🚨 Lancer une alerte', `
+    <label>Niveau</label>
+    <div class="choix" id="fgNiveau" data-v="rouge">
+      <button type="button" class="on v-rouge" data-v="rouge" onclick="this.parentNode.dataset.v='rouge';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🔴 Urgent</button>
+      <button type="button" class="v-jaune" data-v="orange" onclick="this.parentNode.dataset.v='orange';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🟠 À surveiller</button>
+    </div>
+    <label for="fgAlTitre">En quelques mots</label><input id="fgAlTitre" maxlength="60" placeholder="ex. Fuite d'huile au pied du BR3">
+    <label for="fgTexte">Détails (facultatif)</label><textarea id="fgTexte" rows="3" maxlength="600" style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa" placeholder="Où ? Qu'est-ce qui a été fait ? Qui est prévenu ?"></textarea>
+    <p class="sous" style="margin-top:8px">Tout le monde la verra. Elle s'effacera toute seule au bout de 3 jours.</p>`,
+    async ()=>{
+      const titre=$('fgAlTitre').value.trim(); if(!titre){ toast('Écris au moins quelques mots'); return false; }
+      const {error}=await sb.from('app_alertes').insert({...signature(), niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim()});
+      if(error){ toast('Pas envoyée : '+error.message); return false; }
+      toast('Alerte envoyée 🚨'); afficherAlertes(true);
+    }, null, '🚨 Envoyer l\'alerte');
+  setTimeout(()=>$('fgAlTitre').focus(),200);
+}
+function zoneRep(cible){ return $('listeAlertes').querySelector(`.al-carte[data-cible="${cible}"] .al-zone-rep`); }
+function ouvrirReponse(cible){ const z=zoneRep(cible); z.classList.toggle('cache'); if(!z.classList.contains('cache')) z.querySelector('textarea').focus(); }
+async function envoyerReponse(cible){
+  const t=zoneRep(cible).querySelector('textarea').value.trim(); if(!t) return toast('Écris ta réponse');
+  const {error}=await sb.from('app_alertes_reponses').insert({...signature(), cible, texte:t});
+  if(error) return toast('Pas envoyée : '+error.message);
+  afficherAlertes(true);
+}
+async function marquerRegle(cible){
+  const z=zoneRep(cible), t=z && !z.classList.contains('cache') ? z.querySelector('textarea').value.trim() : '';
+  if(!await demander('Indiquer que cette situation est réglée ? Ton nom sera affiché.','C\'est réglé')) return;
+  const {error}=await sb.from('app_alertes_reponses').insert({...signature(), cible, texte:t, regle:true});
+  if(error) return toast('Erreur : '+error.message);
+  toast('Merci ! Marquée comme réglée ✅'); afficherAlertes(true);
+}
+async function supprimerReponse(id){
+  if(!await demander('Supprimer cette réponse ?','Supprimer')) return;
+  const {error}=await sb.from('app_alertes_reponses').delete().eq('id',id);
+  if(error) return toast('Erreur : '+error.message);
+  afficherAlertes(true);
+}
+async function supprimerAlerte(id){
+  if(!await demander('Supprimer cette alerte pour tout le monde ?','Supprimer')) return;
+  const {error}=await sb.from('app_alertes').delete().eq('id',id);
+  if(error) return toast('Erreur : '+error.message);
+  toast('Alerte supprimée'); afficherAlertes(true);
 }
 function ouvrirRelaisDepuisAlerte(id){
   aller('relais');
