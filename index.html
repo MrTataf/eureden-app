@@ -332,7 +332,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 0.6</div>
+  <div class="version">Eureden · version 0.7</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -391,7 +391,7 @@
   </div>
   <div id="planMoi"></div>
   <div id="planEquipe" class="cache">
-    <div class="seulAdmin cache" style="padding:0 16px 10px"><button class="btn clair" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture()">🖌️ Remplir le planning</button></div>
+    <div class="seulAdmin cache" style="padding:0 16px 10px"><button class="btn clair" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture('usine')">🖌️ Remplir le planning</button></div>
     <div class="grille-plan" id="grillePlan"></div>
   </div>
   <div class="legende" id="legende"></div>
@@ -808,7 +808,7 @@ async function supprimer(id){
 }
 
 // ---------------------------------------------------------------- Planning
-let codes=[], groupes=[], salaries=[], plan={}, modePlan='moi', peinture=false, codeChoisi=null;
+let codes=[], groupes=[], salaries=[], plan={}, perso={}, modePlan='moi', peinture=false, ctxPeinture='', codeChoisi=null;
 let moisAff=(()=>{ const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const JOURS=['D','L','M','M','J','V','S'];
@@ -816,6 +816,8 @@ const couleurHex = c => /^#[0-9a-f]{6}$/i.test(c||'') ? c : '#bdbdbd';
 function texteSur(hex){ const c=couleurHex(hex); const r=parseInt(c.substr(1,2),16), g=parseInt(c.substr(3,2),16), b=parseInt(c.substr(5,2),16); return (r*299+g*587+b*114)/1000>155 ? '#1c2420' : '#fff'; }
 const styleCode = c => `background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}`;
 const codeDe = id => codes.find(c=>c.id===id);
+const codesGeneraux = () => codes.filter(c=>!c.compte_id);
+const mesCodes = () => codes.filter(c=>c.compte_id===moi.id);
 function semaineISO(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
 function joursDuMois(){ const r=[], d=new Date(moisAff); while(d.getMonth()===moisAff.getMonth()){ r.push(new Date(d)); d.setDate(d.getDate()+1); } return r; }
 const trier = l => l.sort((a,b)=>a.ordre-b.ordre);
@@ -827,7 +829,6 @@ async function chargerRef(){
     sb.from('app_salaries').select('*').order('ordre')]);
   if(a.error||b.error||c.error){ toast('Erreur de chargement du planning'); return false; }
   codes=a.data; groupes=b.data; salaries=c.data;
-  if(!codeDe(codeChoisi)) codeChoisi = codes[0]?.id || null;
   return true;
 }
 async function chargerPlanning(){
@@ -841,6 +842,9 @@ async function chargerPlanning(){
     data.forEach(x=>plan[x.salarie_id+'|'+x.jour]=x.code_id);
     if(data.length<1000) break;
   }
+  perso={};
+  const rp = await sb.from('app_perso').select('jour,code_id').eq('compte_id', moi.id).gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1]));
+  if(rp.error) toast('Erreur : '+rp.error.message); else rp.data.forEach(x=>perso[x.jour]=x.code_id);
   dessinerPlanning();
 }
 function changerMois(n){ moisAff=new Date(moisAff.getFullYear(), moisAff.getMonth()+n, 1); chargerPlanning(); }
@@ -848,25 +852,69 @@ function modePlanning(m){
   modePlan=m;
   $('segPlan').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
   $('planMoi').classList.toggle('cache', m!=='moi'); $('planEquipe').classList.toggle('cache', m!=='equipe');
-  if(m!=='equipe' && peinture) basculerPeinture();
+  if(peinture) basculerPeinture();
   dessinerPlanning();
 }
 function dessinerPlanning(){
   if(modePlan==='moi') dessinerMoi(); else dessinerEquipe();
-  const utilises=new Set(Object.values(plan));
+  const utilises=new Set(Object.values(modePlan==='moi'?perso:plan));
   $('legende').innerHTML = codes.filter(c=>utilises.has(c.id)).map(c=>`<span style="${styleCode(c)}">${esc(c.code)} · ${esc(c.libelle||c.code)}${c.horaire?' · '+esc(c.horaire):''}</span>`).join('');
 }
 function dessinerMoi(){
-  const mes=salaries.filter(s=>s.compte_id===moi.id).map(s=>s.id);
-  if(!mes.length){ $('planMoi').innerHTML='<div class="info-vide">Ton nom n\'est pas encore relié au planning.<br>Regarde dans « Toute l\'usine ».</div>'; return; }
-  const jours=joursDuMois(), auj=iso(new Date());
-  let h='<div class="cal">'+['L','M','M','J','V','S','D'].map((x,i)=>`<div class="jsem ${i>4?'we':''}">${x}</div>`).join('');
+  const jours=joursDuMois(), auj=iso(new Date()), actif=peinture&&ctxPeinture==='moi';
+  let h='<div class="cal" id="calMoi">'+['L','M','M','J','V','S','D'].map((x,i)=>`<div class="jsem ${i>4?'we':''}">${x}</div>`).join('');
   for(let i=0;i<(jours[0].getDay()+6)%7;i++) h+='<div class="jour vide"></div>';
   jours.forEach(d=>{
-    const k=iso(d), c=codeDe(plan[mes[0]+'|'+k]);
-    h+=`<div class="jour ${k===auj?'auj':''}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
+    const k=iso(d), c=codeDe(perso[k]);
+    h+=`<div class="jour ${k===auj?'auj':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
   });
-  $('planMoi').innerHTML=h+'</div>';
+  h+='</div><div style="padding:0 16px">'
+    +`<button class="btn ${actif?'':'or'}" onclick="basculerPeinture('moi')">${actif?'✓ Terminé':'🖌️ Modifier mon planning'}</button>`
+    +'<button class="btn clair" style="margin-top:10px" onclick="ouvrirCopie()">📥 Remplir depuis le planning général</button></div>'
+    +`<div class="bloc"><h3>Mes boutons</h3><p class="sous">Tes propres raccourcis, en plus des horaires de l'usine.</p>
+      <div style="margin-top:6px">${mesCodes().map(c=>`<div class="ligne-cfg">
+        <span class="pastille-code" style="${styleCode(c)}">${esc(c.code)}</span>
+        <div class="corps" onclick="editerCode('${c.id}',true)"><b>${esc(c.libelle||c.code)}</b><small>${esc(c.horaire||'')}</small></div>
+        <button onclick="editerCode('${c.id}',true)">✏️</button></div>`).join('') || '<p class="sous">Aucun bouton perso pour l\'instant.</p>'}</div>
+      <button class="btn clair" onclick="editerCode(null,true)">➕ Ajouter un bouton</button></div>`;
+  $('planMoi').innerHTML=h;
+}
+$('planMoi').addEventListener('click', e=>{
+  const cell=e.target.closest('.jour[data-d]'); if(!cell) return;
+  const k=cell.dataset.d;
+  if(!(peinture && ctxPeinture==='moi')){ const c=codeDe(perso[k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
+  poserPerso(datesAPeindre(k), codeChoisi);
+});
+function datesAPeindre(k){
+  if(!$('optSemaine').checked) return [k];
+  const x=new Date(k+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7));
+  return [0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
+}
+async function poserPerso(dates, codeId){
+  const avant=dates.map(k=>perso[k]);
+  dates.forEach(k=>{ if(codeId) perso[k]=codeId; else delete perso[k]; });
+  dessinerMoi();
+  const r = codeId
+    ? await sb.from('app_perso').upsert(dates.map(k=>({compte_id:moi.id, jour:k, code_id:codeId})))
+    : await sb.from('app_perso').delete().eq('compte_id', moi.id).in('jour', dates);
+  if(r.error){ dates.forEach((k,i)=>{ if(avant[i]) perso[k]=avant[i]; else delete perso[k]; }); dessinerMoi(); toast('Pas enregistré : '+r.error.message); }
+}
+function ouvrirCopie(){
+  if(peinture) basculerPeinture();
+  let defaut = salaries.find(s=>s.compte_id===moi.id)?.id;
+  try{ defaut = localStorage.getItem('ligneCopie') || defaut; }catch(e){}
+  const opts = groupes.map(g=>{ const l=trier(salaries.filter(s=>s.groupe_id===g.id)); return l.length?`<optgroup label="${esc(g.nom)}">${l.map(s=>`<option value="${s.id}" ${s.id===defaut?'selected':''}>${esc(s.nom)}</option>`).join('')}</optgroup>`:''; }).join('');
+  const mois = moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  ouvrirFeuille('Remplir mon planning', `
+    <label for="fgLigne">En tant que</label><select id="fgLigne">${opts}</select>
+    <p class="sous" style="margin-top:10px">Ton planning sera rempli à partir de <b>${esc(mois)}</b> avec celui de cette ligne. Ce que tu avais mis à partir de ce mois sera remplacé.<br>Le planning général, lui, ne change pas.</p>`,
+    async ()=>{
+      const sid=$('fgLigne').value; if(!sid) return false;
+      try{ localStorage.setItem('ligneCopie', sid); }catch(e){}
+      const {data,error}=await sb.rpc('app_copier_planning',{p_salarie:sid, p_depuis:iso(moisAff)});
+      if(error){ toast('Erreur : '+error.message); return false; }
+      toast(`Planning rempli ✅ (${data} jours)`); chargerPlanning();
+    }, null);
 }
 function celluleHTML(s,d){
   const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()%6===0;
@@ -898,13 +946,8 @@ function majCellule(sid, k){
 $('grillePlan').addEventListener('click', e=>{
   const td=e.target.closest('td.c'); if(!td) return;
   const sid=td.dataset.s, k=td.dataset.d;
-  if(!peinture){ const c=codeDe(plan[sid+'|'+k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
-  let dates=[k];
-  if($('optSemaine').checked){
-    const x=new Date(k+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7));
-    dates=[0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
-  }
-  poser(sid, dates, codeChoisi);
+  if(!(peinture && ctxPeinture==='usine')){ const c=codeDe(plan[sid+'|'+k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
+  poser(sid, datesAPeindre(k), codeChoisi);
 });
 async function poser(sid, dates, codeId){
   const avant=dates.map(k=>plan[sid+'|'+k]);
@@ -917,15 +960,22 @@ async function poser(sid, dates, codeId){
     toast('Pas enregistré : '+r.error.message);
   }
 }
-function basculerPeinture(){
-  peinture=!peinture;
+function basculerPeinture(ctx){
+  peinture = !peinture; ctxPeinture = peinture ? (ctx||'usine') : '';
   document.body.classList.toggle('peinture', peinture);
   $('palette').classList.toggle('cache', !peinture);
-  $('btnPeindre').textContent = peinture ? '✓ Terminé' : '🖌️ Remplir le planning';
-  if(peinture) dessinerPalette();
+  $('btnPeindre').textContent = peinture&&ctxPeinture==='usine' ? '✓ Terminé' : '🖌️ Remplir le planning';
+  if(peinture){
+    const dispo=codesPalette();
+    if(codeChoisi!==null && !dispo.some(c=>c.id===codeChoisi)) codeChoisi = dispo[0]?.id || null;
+    if(codeChoisi===null && dispo.length) codeChoisi=dispo[0].id;
+    dessinerPalette();
+  }
+  if(modePlan==='moi') dessinerMoi();
 }
+const codesPalette = () => ctxPeinture==='moi' ? [...codesGeneraux(), ...mesCodes()] : codesGeneraux();
 function dessinerPalette(){
-  $('palCodes').innerHTML = codes.map(c=>`<button data-id="${c.id}" class="${c.id===codeChoisi?'on':''}" style="${styleCode(c)}">${esc(c.code)}</button>`).join('')
+  $('palCodes').innerHTML = codesPalette().map(c=>`<button data-id="${c.id}" class="${c.id===codeChoisi?'on':''}" style="${styleCode(c)}">${esc(c.code)}</button>`).join('')
     + `<button data-id="" class="${!codeChoisi?'on':''}" style="background:#fff;border-color:${!codeChoisi?'':'var(--bord)'}">🧽</button>`;
 }
 $('palCodes').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; codeChoisi=b.dataset.id||null; dessinerPalette(); });
@@ -970,15 +1020,15 @@ async function deplacer(table, id, sens){
 
 // ---------------------------------------------------------------- Admin : horaires
 function dessinerCodes(){
-  $('listeCodes').innerHTML = codes.map(c=>`<div class="ligne-cfg">
+  $('listeCodes').innerHTML = codesGeneraux().map(c=>`<div class="ligne-cfg">
       <span class="pastille-code" style="${styleCode(c)}">${esc(c.code)}</span>
       <div class="corps" onclick="editerCode('${c.id}')"><b>${esc(c.libelle||c.code)}</b><small>${esc(c.horaire||'Pas d\'horaire indiqué')}</small></div>
       <button onclick="deplacer('app_codes','${c.id}',-1)">↑</button><button onclick="deplacer('app_codes','${c.id}',1)">↓</button>
     </div>`).join('') || '<p class="sous">Aucun horaire.</p>';
 }
-function editerCode(id){
+function editerCode(id, estPerso){
   const c = id ? codeDe(id) : {code:'', libelle:'', horaire:'', couleur:COUL_CODES[0]};
-  ouvrirFeuille(id?'Modifier l\'horaire':'Nouvel horaire', `
+  ouvrirFeuille(estPerso?(id?'Modifier mon bouton':'Nouveau bouton'):(id?'Modifier l\'horaire':'Nouvel horaire'), `
     <label for="fgCode">Code affiché dans la case (court)</label><input id="fgCode" maxlength="5" value="${esc(c.code)}" placeholder="ex. M">
     <label for="fgLib">Nom</label><input id="fgLib" maxlength="30" value="${esc(c.libelle)}" placeholder="ex. Matin">
     <label for="fgHor">Horaires</label><input id="fgHor" maxlength="30" value="${esc(c.horaire)}" placeholder="ex. 5h00 - 13h00">
@@ -987,15 +1037,15 @@ function editerCode(id){
       const v={code:$('fgCode').value.trim(), libelle:$('fgLib').value.trim(), horaire:$('fgHor').value.trim(), couleur:$('fgCoul').dataset.v};
       if(!v.code){ toast('Indique un code'); return false; }
       const r = id ? await sb.from('app_codes').update(v).eq('id',id)
-                   : await sb.from('app_codes').insert({...v, ordre:codes.length+1});
+                   : await sb.from('app_codes').insert({...v, ordre:codes.length+1, ...(estPerso?{compte_id:moi.id}:{})});
       if(r.error){ toast('Erreur : '+r.error.message); return false; }
-      toast('Horaire enregistré ✅'); chargerAdminPlanning();
+      toast('Enregistré ✅'); if(estPerso){ await chargerRef(); dessinerMoi(); } else chargerAdminPlanning();
     },
     id ? async ()=>{
-      if(!await demander(`Supprimer « ${c.code} » ? Toutes les cases de cet horaire seront effacées du planning.`,'Supprimer')) return false;
+      if(!await demander(`Supprimer « ${c.code} » ? Toutes les cases de cet horaire seront effacées${estPerso?' de ton planning':' du planning'}.`,'Supprimer')) return false;
       const r=await sb.from('app_codes').delete().eq('id',id);
       if(r.error){ toast('Erreur : '+r.error.message); return false; }
-      chargerAdminPlanning();
+      if(estPerso){ await chargerRef(); chargerPlanning(); } else chargerAdminPlanning();
     } : null);
 }
 
