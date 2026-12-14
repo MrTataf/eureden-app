@@ -294,6 +294,11 @@
     body.impression .plan td, body.impression .plan th, body.impression .plan tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body.impression *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
+  .plan th.ferie{background:#e53935!important;color:#fff}
+  .plan th.ferie small{color:#fff}
+  .plan td.fe{background:#fdecea}
+  .cal .jour.fe b{color:#e53935;opacity:1;font-weight:800}
+  .cal .jour.fe:not([style]){background:#fdecea}
 </style>
 </head>
 <body>
@@ -370,7 +375,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 0.9</div>
+  <div class="version">Eureden · version 1.0</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -852,7 +857,7 @@ async function supprimer(id){
 }
 
 // ---------------------------------------------------------------- Planning
-let codes=[], groupes=[], salaries=[], plan={}, perso={}, modePlan='moi', peinture=false, ctxPeinture='', codeChoisi=null;
+let codes=[], groupes=[], salaries=[], plan={}, perso={}, feriesModif={}, modePlan='moi', peinture=false, ctxPeinture='', codeChoisi=null;
 let moisAff=(()=>{ const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const JOURS=['D','L','M','M','J','V','S'];
@@ -865,6 +870,16 @@ const mesCodes = () => codes.filter(c=>c.compte_id===moi.id);
 function semaineISO(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
 function joursDuMois(){ const r=[], d=new Date(moisAff); while(d.getMonth()===moisAff.getMonth()){ r.push(new Date(d)); d.setDate(d.getDate()+1); } return r; }
 const trier = l => l.sort((a,b)=>a.ordre-b.ordre);
+// Jours fériés : calculés automatiquement + modifiables par l'admin
+function paques(a){ const b=a%19,c=Math.floor(a/100),d=a%100,e=Math.floor(c/4),f=c%4,g=Math.floor((c+8)/25),h=Math.floor((c-g+1)/3),i=(19*b+c-e-h+15)%30,k=Math.floor(d/4),l=d%4,m=(32+2*f+2*k-i-l)%7,n=Math.floor((b+11*i+22*m)/451),mo=Math.floor((i+m-7*n+114)/31),jo=((i+m-7*n+114)%31)+1; return new Date(a,mo-1,jo,12); }
+const cacheFeries={};
+function feriesAuto(a){
+  if(cacheFeries[a]) return cacheFeries[a];
+  const s=new Set(['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].map(x=>`${a}-${x}`));
+  const p=paques(a); [1,39,50].forEach(n=>{ const d=new Date(p); d.setDate(p.getDate()+n); s.add(iso(d)); });
+  return cacheFeries[a]=s;
+}
+function estFerie(k){ return k in feriesModif ? feriesModif[k] : feriesAuto(+k.slice(0,4)).has(k); }
 
 async function chargerRef(){
   const [a,b,c] = await Promise.all([
@@ -886,6 +901,9 @@ async function chargerPlanning(){
     data.forEach(x=>plan[x.salarie_id+'|'+x.jour]=x.code_id);
     if(data.length<1000) break;
   }
+  feriesModif={};
+  const rf = await sb.from('app_feries').select('jour,ferie').gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1]));
+  if(!rf.error) rf.data.forEach(x=>feriesModif[x.jour]=x.ferie);
   perso={};
   const rp = await sb.from('app_perso').select('jour,code_id').eq('compte_id', moi.id).gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1]));
   if(rp.error) toast('Erreur : '+rp.error.message); else rp.data.forEach(x=>perso[x.jour]=x.code_id);
@@ -910,7 +928,7 @@ function dessinerMoi(){
   for(let i=0;i<(jours[0].getDay()+6)%7;i++) h+='<div class="jour vide"></div>';
   jours.forEach(d=>{
     const k=iso(d), c=codeDe(perso[k]);
-    h+=`<div class="jour ${k===auj?'auj':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
+    h+=`<div class="jour ${k===auj?'auj':''} ${estFerie(k)?'fe':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
   });
   h+='</div><div style="padding:0 16px">'
     +`<button class="btn ${actif?'':'or'}" onclick="basculerPeinture('moi')">${actif?'✓ Terminé':'🖌️ Modifier mon planning'}</button>`
@@ -964,15 +982,15 @@ function ouvrirCopie(){
 }
 function celluleHTML(s,d){
   const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()%6===0;
-  const lun = d.getDay()===1 ? 'lun' : '';
+  const lun = d.getDay()===1 ? 'lun' : '', fe = estFerie(k) ? 'fe' : '';
   return c ? `<td class="c ${lun}" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
-           : `<td class="c ${we?'we':''} ${lun}" data-s="${s.id}" data-d="${k}"></td>`;
+           : `<td class="c ${we?'we':''} ${fe} ${lun}" data-s="${s.id}" data-d="${k}"></td>`;
 }
-function tableHTML(){
+function tableHTML(pourExport){
   const jours=joursDuMois(), auj=iso(new Date());
   let h='<table class="plan"><thead><tr><th class="nom sem">Semaine</th>';
   for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem ${jours[i].getDay()===1?'lun':''}">${w}</th>`; i+=n; }
-  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th class="${d.getDay()%6===0?'we':''} ${iso(d)===auj?'auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
+  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th data-d="${iso(d)}" class="${d.getDay()%6===0?'we':''} ${iso(d)===auj&&!pourExport?'auj':''} ${estFerie(iso(d))?'ferie':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
   const blocs=groupes.map(g=>({nom:g.nom, l:trier(salaries.filter(s=>s.groupe_id===g.id))}));
   const orph=salaries.filter(s=>!groupes.some(g=>g.id===s.groupe_id));
   if(orph.length) blocs.push({nom:'Sans poste', l:trier(orph)});
@@ -993,7 +1011,7 @@ function dessinerEquipe(){
 async function ouvrirPage(){
   if(peinture) basculerPeinture();
   const mois=moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
-  $('peContenu').innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Planning · ${esc(mois)}</b></div>`+tableHTML()
+  $('peContenu').innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Planning · ${esc(mois)}</b></div>`+tableHTML(true)
 ;
   $('pageEntiere').classList.remove('cache');
   try{ if(document.documentElement.requestFullscreen){ await $('pageEntiere').requestFullscreen(); await screen.orientation.lock('landscape'); } }catch(e){}
@@ -1112,7 +1130,20 @@ function majCellule(sid, k){
   const s=salaries.find(x=>x.id===sid); const tmp=document.createElement('tbody');
   tmp.innerHTML='<tr>'+celluleHTML(s, new Date(k+'T12:00'))+'</tr>'; td.replaceWith(tmp.querySelector('td'));
 }
-$('grillePlan').addEventListener('click', e=>{
+let tapEntete={k:'',t:0};
+$('grillePlan').addEventListener('click', async e=>{
+  const th=e.target.closest('th[data-d]');
+  if(th){
+    const k=th.dataset.d, maintenant=Date.now();
+    if(!(tapEntete.k===k && maintenant-tapEntete.t<400)){ tapEntete={k,t:maintenant}; if(estFerie(k)) toast('Jour férié'); return; }
+    tapEntete={k:'',t:0};
+    if(!moi.est_admin) return;
+    const f=estFerie(k), jour=new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+    if(!await demander(f?`Retirer le jour férié du ${jour} ?`:`Marquer le ${jour} comme jour férié ?`, f?'Retirer':'Jour férié')) return;
+    const r=await sb.from('app_feries').upsert({jour:k, ferie:!f});
+    if(r.error) return toast('Erreur : '+r.error.message);
+    feriesModif[k]=!f; dessinerPlanning(); return;
+  }
   const td=e.target.closest('td.c'); if(!td) return;
   const sid=td.dataset.s, k=td.dataset.d;
   if(!(peinture && ctxPeinture==='usine')){ const c=codeDe(plan[sid+'|'+k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
