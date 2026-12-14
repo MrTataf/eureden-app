@@ -344,6 +344,22 @@
     body.impression .rl-impr .avatar{border:1px solid #ccc}
   }
   .rl-impr{width:720px}
+
+  /* ---------- Alertes ---------- */
+  .tuile .e{position:relative}
+  .pastille-nb{position:absolute;top:-6px;right:-8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e53935;color:#fff;font-style:normal;font-size:12px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(229,57,53,.4)}
+  .tuile-alerte.actif{border-color:#f5b7b1;background:#fff7f6;animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.25)}50%{box-shadow:0 0 0 6px rgba(229,57,53,0)}}
+  nav.onglets .centre i{position:relative}
+  .point-nav{position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#e53935;border:2px solid #fff}
+  .al-groupe{margin:16px 16px 0}
+  .al-groupe h4{font-size:13px;color:var(--gris);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .al-nouveau{background:#e53935;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;letter-spacing:.5px}
+  .al-carte{background:#fff;border:1px solid var(--bord);border-left:6px solid #e53935;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+  .al-carte.orange{border-left-color:#f2a516}
+  .al-carte b{font-size:15px;display:block}
+  .al-carte .rl-texte{margin-top:8px}
+  .al-voir{display:block;margin:2px 0 6px auto;color:var(--vert2);font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
@@ -407,6 +423,7 @@
   </div>
   <ul>
     <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
+    <li><button onclick="aller('alertes')"><span class="e">🚨</span>Alertes</button></li>
     <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning 3x8</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
@@ -420,7 +437,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.1</div>
+  <div class="version">Eureden · version 1.2</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -452,10 +469,10 @@
   <section>
     <div class="titre"><h2>Accès rapide</h2></div>
     <div class="grille">
+      <button class="tuile tuile-alerte" onclick="aller('alertes')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbAlertes"></i></div><span>Alertes</span></button>
       <button class="tuile" onclick="aller('relais')"><div class="e" style="background:#e7f4ec">🔄</div><span>Passage de relais</span></button>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" onclick="aller('planning')"><div class="e" style="background:#e6efff">📅</div><span>Planning 3x8</span></button>
-      <button class="tuile" onclick="bientot('Expéditions')"><div class="e" style="background:#f1e9ff">🚚</div><span>Expéditions</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
     </div>
@@ -494,6 +511,10 @@
     <div class="grille-plan" id="grillePlan"></div>
   </div>
   <div class="legende" id="legende"></div>
+</main>
+<main id="alertes" class="vue">
+  <div class="entete-vue" style="background:#c0392b"><h1>🚨 Alertes</h1><p class="sous-entete">Remontées des passages de relais (3 derniers jours)</p></div>
+  <div id="listeAlertes"></div>
 </main>
 <main id="annonces" class="vue"><div class="entete-vue"><h1>📢 Annonces</h1></div><div class="bientot"><div class="gros">📣</div><h2>Bientôt ici</h2><p>Toutes les annonces du site.</p></div></main>
 
@@ -584,7 +605,7 @@
 <nav class="onglets">
   <button data-v="accueil" class="on" onclick="aller('accueil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button data-v="planning" onclick="aller('planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</button>
-  <button data-v="relais" class="centre" onclick="aller('relais')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
+  <button data-v="relais" class="centre" onclick="aller('relais')"><i><b class="point-nav cache" id="pointRelais"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
   <button data-v="annonces" onclick="aller('annonces')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Annonces</button>
   <button data-v="profil" onclick="aller('profil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav>
@@ -733,7 +754,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence();
+  remplirProfil(); dernierSignal=0; presence(); majAlertes();
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -1565,6 +1586,63 @@ function imprimerRelais(){
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
 
+// ---------------------------------------------------------------- Alertes (tirées des passages de relais)
+const LIB_QUALITE={qualite_dinde:'Dinde', qualite_porc:'Porc', qualite_ruminant:'Ruminant', qualite_pondeuse:'Pondeuse'};
+function alertesDuRelais(d){
+  const a=[], rem=k=>d[k]?{titre:RELAIS.flatMap(s=>s.champs).find(c=>c.k===k)?.q||'', texte:d[k]}:null;
+  if(d.secu_situations==='oui') a.push({n:'rouge', t:'Situation dangereuse relevée', r:rem('secu_rem')});
+  if(d.secu_accidents==='oui') a.push({n:'rouge', t:'Événement / accident signalé', r:rem('secu_rem')});
+  Object.keys(LIB_QUALITE).forEach(k=>{ if(d[k]==='non_conforme') a.push({n:'rouge', t:`Qualité ${LIB_QUALITE[k]} non conforme`, r:rem('qualite_rem')}); });
+  [1,2,3,4,5,6].forEach(n=>{
+    const v=d['ligne'+n], imp=d[`ligne${n}_impact`]==='oui' ? ' · impact matériel' : '';
+    if(v==='rouge') a.push({n:'rouge', t:`Ligne ${n} en problème${imp}`, r:rem('perf_rem')});
+    if(v==='jaune') a.push({n:'orange', t:`Ligne ${n} à surveiller${imp}`, r:rem('perf_rem')});
+  });
+  [1,2,5].forEach(n=>{ if(d['broyeur_l'+n]==='non') a.push({n:'orange', t:`Broyeur ligne ${n} : grilles non vérifiées`, r:rem('dosage_rem')}); });
+  [['maint_interventions','Intervention à surveiller'],['maint_encours','Intervention en cours'],['maint_astreinte','Recours à l\'astreinte'],['maint_pannes','Pannes ou défauts récurrents']]
+    .forEach(([k,l])=>{ if(d[k]==='oui') a.push({n:'orange', t:l, r:rem('maint_rem')}); });
+  if(d.planning_respect==='non') a.push({n:'orange', t:'Planning de fabrication non respecté', r:rem('planning_reste')||rem('planning_rem')});
+  return a;
+}
+let alRelais=[];
+const vuesLe = () => { try{ return localStorage.getItem('alertesVuesLe')||''; }catch(e){ return ''; } };
+async function majAlertes(){
+  if(!moi) return;
+  const depuis=new Date(Date.now()-3*864e5).toISOString();
+  const {data,error}=await sb.from('app_relais').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false});
+  if(error) return;
+  alRelais=data;
+  const v=vuesLe();
+  const nb=data.filter(r=>r.cree_le>v && r.auteur_id!==moi.id).reduce((s,r)=>s+alertesDuRelais(r.donnees||{}).length,0);
+  const p=$('nbAlertes'); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
+  document.querySelector('.tuile-alerte').classList.toggle('actif',!!nb);
+  $('pointRelais').classList.toggle('cache',!nb);
+}
+async function afficherAlertes(){
+  $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
+  const v=vuesLe();
+  await majAlertes();
+  let h='';
+  alRelais.forEach(r=>{
+    const al=alertesDuRelais(r.donnees||{}); if(!al.length) return;
+    const dt=new Date(r.cree_le), neuf=r.cree_le>v && r.auteur_id!==moi.id;
+    h+=`<div class="al-groupe"><h4><span>${esc(nomEquipe(r.equipe))} · ${dt.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} ${dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</span>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</h4>`;
+    al.sort((x,y)=>x.n===y.n?0:x.n==='rouge'?-1:1).forEach(x=>{
+      h+=`<div class="al-carte ${x.n==='orange'?'orange':''}"><b>${x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${x.r?`<div class="rl-texte"><small>${esc(x.r.titre)}</small>${esc(x.r.texte)}</div>`:''}</div>`;
+    });
+    h+=`<button class="al-voir" onclick="ouvrirRelaisDepuisAlerte('${r.id}')">Voir le passage de relais complet ›</button></div>`;
+  });
+  $('listeAlertes').innerHTML = h || '<div class="info-vide">✅ Aucune alerte sur les 3 derniers jours.</div>';
+  try{ localStorage.setItem('alertesVuesLe', new Date().toISOString()); }catch(e){}
+  majAlertes();
+}
+function ouvrirRelaisDepuisAlerte(id){
+  aller('relais');
+  (window._chRelais||Promise.resolve()).then(()=>{ if(!rlListe.some(x=>x.id===id)) rlListe=[...rlListe,...alRelais]; voirRelais(id); });
+}
+setInterval(majAlertes, 5*60000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') majAlertes(); });
+
 // ---------------------------------------------------------------- Navigation
 function aller(v){
   if(v==='admin' && !moi?.est_admin) v='accueil';
@@ -1573,7 +1651,9 @@ function aller(v){
   menu(false); window.scrollTo(0,0);
   if(v!=='planning' && peinture) basculerPeinture();
   if(v==='planning') chargerPlanning();
-  if(v==='relais') chargerRelais();
+  if(v==='relais') window._chRelais=chargerRelais();
+  if(v==='alertes') afficherAlertes();
+  if(v==='accueil') majAlertes();
   if(v==='admin') ongletAdmin('comptes');
 }
 function menu(ouvrir){ document.body.classList.toggle('menu-ouvert',ouvrir); }
