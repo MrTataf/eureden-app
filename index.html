@@ -1613,7 +1613,7 @@ async function majAlertes(){
   if(error) return;
   alRelais=data;
   const v=vuesLe();
-  const nb=data.filter(r=>r.cree_le>v && r.auteur_id!==moi.id).reduce((s,r)=>s+alertesDuRelais(r.donnees||{}).length,0);
+  const nb=data.filter(r=>r.cree_le>v).reduce((s,r)=>s+alertesDuRelais(r.donnees||{}).length,0);
   const p=$('nbAlertes'); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
   document.querySelector('.tuile-alerte').classList.toggle('actif',!!nb);
   $('pointRelais').classList.toggle('cache',!nb);
@@ -1625,7 +1625,7 @@ async function afficherAlertes(){
   let h='';
   alRelais.forEach(r=>{
     const al=alertesDuRelais(r.donnees||{}); if(!al.length) return;
-    const dt=new Date(r.cree_le), neuf=r.cree_le>v && r.auteur_id!==moi.id;
+    const dt=new Date(r.cree_le), neuf=r.cree_le>v;
     h+=`<div class="al-groupe"><h4><span>${esc(nomEquipe(r.equipe))} · ${dt.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} ${dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</span>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</h4>`;
     al.sort((x,y)=>x.n===y.n?0:x.n==='rouge'?-1:1).forEach(x=>{
       h+=`<div class="al-carte ${x.n==='orange'?'orange':''}"><b>${x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${x.r?`<div class="rl-texte"><small>${esc(x.r.titre)}</small>${esc(x.r.texte)}</div>`:''}</div>`;
