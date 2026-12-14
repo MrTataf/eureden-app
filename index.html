@@ -201,6 +201,61 @@
   .ajout input{flex:1}
   .ajout button{padding:0 16px;border-radius:14px;background:var(--vert);color:#fff;font-weight:700}
   .b-admin{background:#e6efff;color:#2f5fb3;margin-left:4px}
+
+  /* ---------- Planning ---------- */
+  .segment{display:flex;background:#e5eae7;border-radius:14px;padding:4px;margin:14px 16px 4px}
+  .segment button{flex:1;padding:10px 4px;border-radius:11px;font-weight:700;font-size:13px;color:var(--gris)}
+  .segment button.on{background:#fff;color:var(--vert);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .nav-mois{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+  .nav-mois button{width:44px;height:44px;border-radius:14px;background:#fff;border:1px solid var(--bord);font-size:26px;line-height:1}
+  .nav-mois b{font-size:19px;text-transform:capitalize}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:10px 12px 0}
+  .cal .jsem{font-size:11px;font-weight:800;color:var(--gris);text-align:center;padding:2px 0}
+  .cal .jsem.we{color:#c0392b}
+  .cal .jour{min-height:62px;border-radius:12px;background:#fff;border:1px solid var(--bord);display:flex;flex-direction:column;padding:4px 5px}
+  .cal .jour b{font-size:12px;align-self:flex-end;opacity:.75}
+  .cal .jour span{margin:auto;font-weight:800;font-size:14px}
+  .cal .vide{background:transparent;border:none}
+  .cal .auj{box-shadow:0 0 0 3px var(--texte)}
+  .info-vide{margin:16px;padding:18px;background:#fff;border:1px dashed var(--bord);border-radius:16px;color:var(--gris);font-size:14px;text-align:center;line-height:1.45}
+  .grille-plan{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px;background:#fff;border-top:1px solid var(--bord);border-bottom:1px solid var(--bord)}
+  table.plan{border-collapse:separate;border-spacing:0;font-size:11px}
+  .plan th,.plan td{min-width:34px;width:34px;height:30px;text-align:center;border-right:1px solid #e6ebe8;border-bottom:1px solid #e6ebe8;padding:0;font-weight:800}
+  .plan th{background:#f7f9f8;font-size:11px;line-height:1.15}
+  .plan th small{font-weight:600;color:var(--gris);font-size:10px}
+  .plan th.sem{background:var(--vert);color:#fff;font-size:10px;height:20px}
+  .plan .nom{position:sticky;left:0;z-index:2;background:#fff;min-width:122px;max-width:122px;text-align:left;padding:0 8px;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:2px solid #cfd8d3}
+  .plan th.nom{background:#f7f9f8}
+  .plan th.nom.sem{background:var(--vert)}
+  .plan .we{background:#eceeed}
+  .plan th.auj{background:var(--or);color:#fff}
+  .plan th.auj small{color:#fff}
+  .plan tr.groupe td{background:#1c2420;color:#fff;height:22px;font-size:11px;letter-spacing:.4px}
+  .plan tr.groupe td.nom{background:#1c2420;color:#fff;font-weight:800}
+  .plan tr.moi td.nom{background:var(--vert-clair);color:var(--vert);font-weight:800}
+  .plan td.c{cursor:pointer}
+  .legende{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px 24px}
+  .legende span{font-size:12px;padding:5px 9px;border-radius:9px;font-weight:700}
+  .palette{position:fixed;left:0;right:0;bottom:76px;background:#fff;border-top:1px solid var(--bord);box-shadow:0 -6px 20px rgba(0,0,0,.1);z-index:25;padding:10px 10px 8px}
+  .pal-haut{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+  .pal-haut button{background:var(--vert);color:#fff;font-weight:700;padding:9px 14px;border-radius:10px;font-size:13px;flex-shrink:0}
+  .coche-mini{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin:0;color:var(--texte)}
+  .coche-mini input{width:20px;height:20px;accent-color:var(--vert)}
+  .pal-codes{display:flex;gap:6px;overflow-x:auto;padding:3px 2px 4px}
+  .pal-codes button{flex-shrink:0;min-width:50px;height:46px;border-radius:12px;font-weight:800;font-size:14px;border:3px solid transparent;padding:0 8px}
+  .pal-codes button.on{border-color:var(--texte);box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  body.peinture{padding-bottom:210px}
+  .ligne-cfg{display:flex;align-items:center;gap:6px;padding:10px 0;border-top:1px solid var(--bord)}
+  .ligne-cfg .corps{flex:1;min-width:0;cursor:pointer}
+  .ligne-cfg .corps b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ligne-cfg .corps small{color:var(--gris);font-size:12px}
+  .ligne-cfg button{width:34px;height:34px;border-radius:10px;background:#f1f3f2;font-size:14px;flex-shrink:0}
+  .pastille-code{min-width:48px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:13px;padding:0 6px;flex-shrink:0}
+  .poste-cfg{border:1px solid var(--bord);border-radius:16px;padding:10px 12px 6px;margin-top:12px;background:#fafbfa}
+  .poste-titre{display:flex;align-items:center;gap:6px;padding-bottom:6px}
+  .poste-titre b{flex:1;font-size:15px}
+  .poste-titre button{width:34px;height:34px;border-radius:10px;background:var(--vert-clair);flex-shrink:0}
+  .poste-cfg .lien{margin:6px 0 4px}
 </style>
 </head>
 <body>
@@ -277,7 +332,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 0.5</div>
+  <div class="version">Eureden · version 0.6</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -327,7 +382,20 @@
 
 <!-- AUTRES ONGLETS -->
 <main id="relais" class="vue"><div class="entete-vue"><h1>🔄 Passage de relais</h1></div><div class="bientot"><div class="gros">🛠️</div><h2>Bientôt ici</h2><p>La fiche de relais entre équipes arrive à la prochaine étape.</p></div></main>
-<main id="planning" class="vue"><div class="entete-vue"><h1>📅 Planning 3x8</h1></div><div class="bientot"><div class="gros">🗓️</div><h2>Bientôt ici</h2><p>Le planning des postes matin / après-midi / nuit.</p></div></main>
+<main id="planning" class="vue">
+  <div class="entete-vue"><h1>📅 Planning</h1></div>
+  <div class="nav-mois"><button onclick="changerMois(-1)">‹</button><b id="moisTitre"></b><button onclick="changerMois(1)">›</button></div>
+  <div class="segment" id="segPlan">
+    <button data-m="moi" class="on" onclick="modePlanning('moi')">Mon planning</button>
+    <button data-m="equipe" onclick="modePlanning('equipe')">Toute l'usine</button>
+  </div>
+  <div id="planMoi"></div>
+  <div id="planEquipe" class="cache">
+    <div class="seulAdmin cache" style="padding:0 16px 10px"><button class="btn clair" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture()">🖌️ Remplir le planning</button></div>
+    <div class="grille-plan" id="grillePlan"></div>
+  </div>
+  <div class="legende" id="legende"></div>
+</main>
 <main id="annonces" class="vue"><div class="entete-vue"><h1>📢 Annonces</h1></div><div class="bientot"><div class="gros">📣</div><h2>Bientôt ici</h2><p>Toutes les annonces du site.</p></div></main>
 
 <!-- PROFIL -->
@@ -364,6 +432,28 @@
 <!-- ADMIN -->
 <main id="admin" class="vue">
   <div class="entete-vue"><h1>⚙️ Administration</h1></div>
+  <div class="segment" id="segAdmin">
+    <button data-t="comptes" class="on" onclick="ongletAdmin('comptes')">👥 Comptes</button>
+    <button data-t="horaires" onclick="ongletAdmin('horaires')">🕒 Horaires</button>
+    <button data-t="postes" onclick="ongletAdmin('postes')">🏭 Postes</button>
+  </div>
+  <div id="adm_horaires" class="cache">
+    <div class="bloc">
+      <h3>Horaires</h3>
+      <p class="sous">Les cases que tu pourras « peindre » dans le planning. Touche une ligne pour la modifier.</p>
+      <div id="listeCodes" style="margin-top:8px"></div>
+      <button class="btn clair" onclick="editerCode()">➕ Ajouter un horaire</button>
+    </div>
+  </div>
+  <div id="adm_postes" class="cache">
+    <div class="bloc">
+      <h3>Postes et salariés</h3>
+      <p class="sous">L'ordre ici est celui du planning. Relie un salarié à son compte pour qu'il voie « Mon planning ».</p>
+      <div id="listePostes"></div>
+      <button class="btn clair" onclick="editerGroupe()">➕ Ajouter un poste</button>
+    </div>
+  </div>
+  <div id="adm_comptes">
   <div class="bloc">
     <h3>Nouveau compte</h3>
     <p class="sous">Le collègue choisira lui-même son mot de passe avec le code.</p>
@@ -387,6 +477,7 @@
   <div class="bloc">
     <div style="display:flex;justify-content:space-between;align-items:center"><h3>Comptes</h3><span class="sous" id="nbComptes"></span></div>
     <div id="listeComptes"><p class="sous" style="padding:14px 0">Chargement…</p></div>
+  </div>
   </div>
 </main>
 
@@ -418,6 +509,24 @@
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
   <button class="btn" onclick="sauverEdition()">Enregistrer</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleCompte')">Annuler</button>
+</div></div>
+
+<!-- PALETTE DE PEINTURE -->
+<div id="palette" class="palette cache">
+  <div class="pal-haut">
+    <label class="coche-mini"><input type="checkbox" id="optSemaine"> Semaine entière (lun → ven)</label>
+    <button onclick="basculerPeinture()">✓ Terminé</button>
+  </div>
+  <div class="pal-codes" id="palCodes"></div>
+</div>
+
+<!-- FEUILLE GÉNÉRIQUE -->
+<div class="modale feuille" id="feuilleGen"><div class="boite">
+  <h3 id="fgTitre"></h3>
+  <div id="fgCorps"></div>
+  <button class="btn" onclick="feuilleValider()">Enregistrer</button>
+  <button class="btn rouge cache" id="fgSuppr" style="margin-top:10px" onclick="feuilleSupprimer()">🗑 Supprimer</button>
+  <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleGen')">Annuler</button>
 </div></div>
 
 <div class="modale" id="modale"><div class="boite">
@@ -698,13 +807,269 @@ async function supprimer(id){
   toast('Compte supprimé'); chargerComptes();
 }
 
+// ---------------------------------------------------------------- Planning
+let codes=[], groupes=[], salaries=[], plan={}, modePlan='moi', peinture=false, codeChoisi=null;
+let moisAff=(()=>{ const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const JOURS=['D','L','M','M','J','V','S'];
+const couleurHex = c => /^#[0-9a-f]{6}$/i.test(c||'') ? c : '#bdbdbd';
+function texteSur(hex){ const c=couleurHex(hex); const r=parseInt(c.substr(1,2),16), g=parseInt(c.substr(3,2),16), b=parseInt(c.substr(5,2),16); return (r*299+g*587+b*114)/1000>155 ? '#1c2420' : '#fff'; }
+const styleCode = c => `background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}`;
+const codeDe = id => codes.find(c=>c.id===id);
+function semaineISO(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
+function joursDuMois(){ const r=[], d=new Date(moisAff); while(d.getMonth()===moisAff.getMonth()){ r.push(new Date(d)); d.setDate(d.getDate()+1); } return r; }
+const trier = l => l.sort((a,b)=>a.ordre-b.ordre);
+
+async function chargerRef(){
+  const [a,b,c] = await Promise.all([
+    sb.from('app_codes').select('*').order('ordre'),
+    sb.from('app_groupes').select('*').order('ordre'),
+    sb.from('app_salaries').select('*').order('ordre')]);
+  if(a.error||b.error||c.error){ toast('Erreur de chargement du planning'); return false; }
+  codes=a.data; groupes=b.data; salaries=c.data;
+  if(!codeDe(codeChoisi)) codeChoisi = codes[0]?.id || null;
+  return true;
+}
+async function chargerPlanning(){
+  $('moisTitre').textContent = moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  if(!await chargerRef()) return;
+  const j=joursDuMois(); plan={};
+  for(let p=0;;p+=1000){
+    const {data,error} = await sb.from('app_planning').select('salarie_id,jour,code_id')
+      .gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1])).range(p,p+999);
+    if(error) return toast('Erreur : '+error.message);
+    data.forEach(x=>plan[x.salarie_id+'|'+x.jour]=x.code_id);
+    if(data.length<1000) break;
+  }
+  dessinerPlanning();
+}
+function changerMois(n){ moisAff=new Date(moisAff.getFullYear(), moisAff.getMonth()+n, 1); chargerPlanning(); }
+function modePlanning(m){
+  modePlan=m;
+  $('segPlan').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.m===m));
+  $('planMoi').classList.toggle('cache', m!=='moi'); $('planEquipe').classList.toggle('cache', m!=='equipe');
+  if(m!=='equipe' && peinture) basculerPeinture();
+  dessinerPlanning();
+}
+function dessinerPlanning(){
+  if(modePlan==='moi') dessinerMoi(); else dessinerEquipe();
+  const utilises=new Set(Object.values(plan));
+  $('legende').innerHTML = codes.filter(c=>utilises.has(c.id)).map(c=>`<span style="${styleCode(c)}">${esc(c.code)} · ${esc(c.libelle||c.code)}${c.horaire?' · '+esc(c.horaire):''}</span>`).join('');
+}
+function dessinerMoi(){
+  const mes=salaries.filter(s=>s.compte_id===moi.id).map(s=>s.id);
+  if(!mes.length){ $('planMoi').innerHTML='<div class="info-vide">Ton nom n\'est pas encore relié au planning.<br>Regarde dans « Toute l\'usine ».</div>'; return; }
+  const jours=joursDuMois(), auj=iso(new Date());
+  let h='<div class="cal">'+['L','M','M','J','V','S','D'].map((x,i)=>`<div class="jsem ${i>4?'we':''}">${x}</div>`).join('');
+  for(let i=0;i<(jours[0].getDay()+6)%7;i++) h+='<div class="jour vide"></div>';
+  jours.forEach(d=>{
+    const k=iso(d), c=codeDe(plan[mes[0]+'|'+k]);
+    h+=`<div class="jour ${k===auj?'auj':''}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
+  });
+  $('planMoi').innerHTML=h+'</div>';
+}
+function celluleHTML(s,d){
+  const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()%6===0;
+  return c ? `<td class="c" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
+           : `<td class="c ${we?'we':''}" data-s="${s.id}" data-d="${k}"></td>`;
+}
+function dessinerEquipe(){
+  const jours=joursDuMois(), auj=iso(new Date());
+  let h='<table class="plan"><thead><tr><th class="nom sem">Semaine</th>';
+  for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem">${w}</th>`; i+=n; }
+  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th class="${d.getDay()%6===0?'we':''} ${iso(d)===auj?'auj':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
+  const blocs=groupes.map(g=>({nom:g.nom, l:trier(salaries.filter(s=>s.groupe_id===g.id))}));
+  const orph=salaries.filter(s=>!groupes.some(g=>g.id===s.groupe_id));
+  if(orph.length) blocs.push({nom:'Sans poste', l:trier(orph)});
+  blocs.forEach(b=>{
+    if(!b.l.length) return;
+    h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td><td colspan="${jours.length}"></td></tr>`;
+    b.l.forEach(s=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
+  });
+  const g=$('grillePlan'), x=g.scrollLeft;
+  g.innerHTML = salaries.length ? h+'</tbody></table>' : '<div class="info-vide">Aucun salarié dans le planning pour l\'instant.</div>';
+  g.scrollLeft=x;
+}
+function majCellule(sid, k){
+  const td=$('grillePlan').querySelector(`td[data-s="${sid}"][data-d="${k}"]`); if(!td) return;
+  const s=salaries.find(x=>x.id===sid); const tmp=document.createElement('tbody');
+  tmp.innerHTML='<tr>'+celluleHTML(s, new Date(k+'T12:00'))+'</tr>'; td.replaceWith(tmp.querySelector('td'));
+}
+$('grillePlan').addEventListener('click', e=>{
+  const td=e.target.closest('td.c'); if(!td) return;
+  const sid=td.dataset.s, k=td.dataset.d;
+  if(!peinture){ const c=codeDe(plan[sid+'|'+k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
+  let dates=[k];
+  if($('optSemaine').checked){
+    const x=new Date(k+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7));
+    dates=[0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
+  }
+  poser(sid, dates, codeChoisi);
+});
+async function poser(sid, dates, codeId){
+  const avant=dates.map(k=>plan[sid+'|'+k]);
+  dates.forEach(k=>{ if(codeId) plan[sid+'|'+k]=codeId; else delete plan[sid+'|'+k]; majCellule(sid,k); });
+  const r = codeId
+    ? await sb.from('app_planning').upsert(dates.map(k=>({salarie_id:sid, jour:k, code_id:codeId})))
+    : await sb.from('app_planning').delete().eq('salarie_id', sid).in('jour', dates);
+  if(r.error){
+    dates.forEach((k,i)=>{ if(avant[i]) plan[sid+'|'+k]=avant[i]; else delete plan[sid+'|'+k]; majCellule(sid,k); });
+    toast('Pas enregistré : '+r.error.message);
+  }
+}
+function basculerPeinture(){
+  peinture=!peinture;
+  document.body.classList.toggle('peinture', peinture);
+  $('palette').classList.toggle('cache', !peinture);
+  $('btnPeindre').textContent = peinture ? '✓ Terminé' : '🖌️ Remplir le planning';
+  if(peinture) dessinerPalette();
+}
+function dessinerPalette(){
+  $('palCodes').innerHTML = codes.map(c=>`<button data-id="${c.id}" class="${c.id===codeChoisi?'on':''}" style="${styleCode(c)}">${esc(c.code)}</button>`).join('')
+    + `<button data-id="" class="${!codeChoisi?'on':''}" style="background:#fff;border-color:${!codeChoisi?'':'var(--bord)'}">🧽</button>`;
+}
+$('palCodes').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; codeChoisi=b.dataset.id||null; dessinerPalette(); });
+
+// ---------------------------------------------------------------- Admin : feuille générique
+let feuilleOk=null, feuilleSuppr=null;
+function ouvrirFeuille(titre, html, ok, suppr){
+  $('fgTitre').textContent=titre; $('fgCorps').innerHTML=html; feuilleOk=ok; feuilleSuppr=suppr;
+  $('fgSuppr').classList.toggle('cache', !suppr); $('feuilleGen').classList.add('vu');
+}
+async function feuilleValider(){ if(feuilleOk && await feuilleOk()!==false) fermer('feuilleGen'); }
+async function feuilleSupprimer(){ if(feuilleSuppr && await feuilleSuppr()!==false) fermer('feuilleGen'); }
+const COUL_CODES=['#5cb85c','#2e7d32','#e89ac0','#d81b60','#9a6324','#5d4037','#ffe14d','#f7a541','#f4a29a','#e53935','#4fc3f7','#1e88e5','#7e57c2','#00a3a3','#90a4ae','#bdbdbd','#212121','#ffffff'];
+function choixCouleurs(actuelle){
+  return `<label>Couleur</label><div class="couleurs" id="fgCoul" data-v="${actuelle}" style="justify-content:flex-start">`+
+    COUL_CODES.map(c=>`<button type="button" data-c="${c}" class="${c===actuelle?'on':''}" style="background:${c}" onclick="this.parentNode.dataset.v='${c}';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))"></button>`).join('')+'</div>';
+}
+
+// ---------------------------------------------------------------- Admin : onglets
+function ongletAdmin(t){
+  ['comptes','horaires','postes'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  if(t==='comptes') chargerComptes(); else chargerAdminPlanning();
+}
+async function chargerAdminPlanning(){
+  if(!listeComptes.length) await chargerComptes();
+  if(!await chargerRef()) return;
+  dessinerCodes(); dessinerPostes();
+}
+async function deplacer(table, id, sens){
+  let liste = table==='app_codes' ? codes : table==='app_groupes' ? groupes : null;
+  if(!liste){ const s=salaries.find(x=>x.id===id); liste=trier(salaries.filter(x=>x.groupe_id===s.groupe_id)); }
+  liste=[...liste]; const i=liste.findIndex(x=>x.id===id), j=i+sens;
+  if(j<0||j>=liste.length) return;
+  [liste[i],liste[j]]=[liste[j],liste[i]];
+  const maj=liste.map((x,n)=>({x,n})).filter(o=>o.x.ordre!==o.n+1);
+  maj.forEach(o=>o.x.ordre=o.n+1);
+  const r=await Promise.all(maj.map(o=>sb.from(table).update({ordre:o.n+1}).eq('id',o.x.id)));
+  if(r.some(x=>x.error)) toast('Erreur de déplacement');
+  chargerAdminPlanning();
+}
+
+// ---------------------------------------------------------------- Admin : horaires
+function dessinerCodes(){
+  $('listeCodes').innerHTML = codes.map(c=>`<div class="ligne-cfg">
+      <span class="pastille-code" style="${styleCode(c)}">${esc(c.code)}</span>
+      <div class="corps" onclick="editerCode('${c.id}')"><b>${esc(c.libelle||c.code)}</b><small>${esc(c.horaire||'Pas d\'horaire indiqué')}</small></div>
+      <button onclick="deplacer('app_codes','${c.id}',-1)">↑</button><button onclick="deplacer('app_codes','${c.id}',1)">↓</button>
+    </div>`).join('') || '<p class="sous">Aucun horaire.</p>';
+}
+function editerCode(id){
+  const c = id ? codeDe(id) : {code:'', libelle:'', horaire:'', couleur:COUL_CODES[0]};
+  ouvrirFeuille(id?'Modifier l\'horaire':'Nouvel horaire', `
+    <label for="fgCode">Code affiché dans la case (court)</label><input id="fgCode" maxlength="5" value="${esc(c.code)}" placeholder="ex. M">
+    <label for="fgLib">Nom</label><input id="fgLib" maxlength="30" value="${esc(c.libelle)}" placeholder="ex. Matin">
+    <label for="fgHor">Horaires</label><input id="fgHor" maxlength="30" value="${esc(c.horaire)}" placeholder="ex. 5h00 - 13h00">
+    ${choixCouleurs(couleurHex(c.couleur))}`,
+    async ()=>{
+      const v={code:$('fgCode').value.trim(), libelle:$('fgLib').value.trim(), horaire:$('fgHor').value.trim(), couleur:$('fgCoul').dataset.v};
+      if(!v.code){ toast('Indique un code'); return false; }
+      const r = id ? await sb.from('app_codes').update(v).eq('id',id)
+                   : await sb.from('app_codes').insert({...v, ordre:codes.length+1});
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      toast('Horaire enregistré ✅'); chargerAdminPlanning();
+    },
+    id ? async ()=>{
+      if(!await demander(`Supprimer « ${c.code} » ? Toutes les cases de cet horaire seront effacées du planning.`,'Supprimer')) return false;
+      const r=await sb.from('app_codes').delete().eq('id',id);
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      chargerAdminPlanning();
+    } : null);
+}
+
+// ---------------------------------------------------------------- Admin : postes et salariés
+const nomCompte = id => { const c=listeComptes.find(x=>x.id===id); return c ? (c.libelle||c.login) : '?'; };
+function dessinerPostes(){
+  const bloc=(g,l)=>`<div class="poste-cfg">
+      <div class="poste-titre"><b>${esc(g.nom)}</b>${g.id?`
+        <button onclick="deplacer('app_groupes','${g.id}',-1)">↑</button><button onclick="deplacer('app_groupes','${g.id}',1)">↓</button>
+        <button onclick="editerGroupe('${g.id}')">✏️</button>`:''}</div>
+      ${l.map(s=>`<div class="ligne-cfg">
+        <div class="corps" onclick="editerSalarie('${s.id}')"><b>${esc(s.nom)}</b>${s.compte_id?`<small>📱 relié à ${esc(nomCompte(s.compte_id))}</small>`:''}</div>
+        <button onclick="deplacer('app_salaries','${s.id}',-1)">↑</button><button onclick="deplacer('app_salaries','${s.id}',1)">↓</button>
+      </div>`).join('')}
+      ${g.id?`<button class="lien" onclick="editerSalarie(null,'${g.id}')">➕ Ajouter un salarié</button>`:''}
+    </div>`;
+  let h=groupes.map(g=>bloc(g, trier(salaries.filter(s=>s.groupe_id===g.id)))).join('');
+  const orph=salaries.filter(s=>!groupes.some(g=>g.id===s.groupe_id));
+  if(orph.length) h+=bloc({nom:'Sans poste'}, trier(orph));
+  $('listePostes').innerHTML = h || '<p class="sous">Aucun poste.</p>';
+}
+function editerGroupe(id){
+  const g = id ? groupes.find(x=>x.id===id) : {nom:''};
+  ouvrirFeuille(id?'Modifier le poste':'Nouveau poste',
+    `<label for="fgNom">Nom du poste</label><input id="fgNom" maxlength="30" value="${esc(g.nom)}" placeholder="ex. Fabrication">`,
+    async ()=>{
+      const nom=$('fgNom').value.trim(); if(!nom){ toast('Indique un nom'); return false; }
+      const r = id ? await sb.from('app_groupes').update({nom}).eq('id',id)
+                   : await sb.from('app_groupes').insert({nom, ordre:groupes.length+1});
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      chargerAdminPlanning();
+    },
+    id ? async ()=>{
+      if(salaries.some(s=>s.groupe_id===id)){ toast('Déplace ou supprime d\'abord ses salariés'); return false; }
+      const r=await sb.from('app_groupes').delete().eq('id',id);
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      chargerAdminPlanning();
+    } : null);
+}
+function editerSalarie(id, groupeId){
+  const s = id ? salaries.find(x=>x.id===id) : {nom:'', groupe_id:groupeId, compte_id:null};
+  const optG = groupes.map(g=>`<option value="${g.id}" ${g.id===s.groupe_id?'selected':''}>${esc(g.nom)}</option>`).join('');
+  const optC = '<option value="">— Aucun —</option>'+[...listeComptes].sort((a,b)=>nomDe(a).localeCompare(nomDe(b)))
+    .map(c=>`<option value="${c.id}" ${c.id===s.compte_id?'selected':''}>${esc(nomDe(c))} (@${esc(c.login)})</option>`).join('');
+  ouvrirFeuille(id?'Modifier le salarié':'Nouveau salarié', `
+    <label for="fgNom">Nom dans le planning</label><input id="fgNom" maxlength="40" value="${esc(s.nom)}" placeholder="ex. Dupont Jean">
+    <label for="fgGrp">Poste</label><select id="fgGrp">${optG}</select>
+    <label for="fgCpt">Compte de l'appli relié</label><select id="fgCpt">${optC}</select>
+    <p class="sous" style="margin-top:6px">Le compte relié verra ces cases dans « Mon planning ».</p>`,
+    async ()=>{
+      const v={nom:$('fgNom').value.trim(), groupe_id:$('fgGrp').value||null, compte_id:$('fgCpt').value||null};
+      if(!v.nom){ toast('Indique un nom'); return false; }
+      if(!id || v.groupe_id!==s.groupe_id) v.ordre = salaries.filter(x=>x.groupe_id===v.groupe_id).length+1;
+      const r = id ? await sb.from('app_salaries').update(v).eq('id',id) : await sb.from('app_salaries').insert(v);
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      chargerAdminPlanning();
+    },
+    id ? async ()=>{
+      if(!await demander(`Retirer ${s.nom} du planning ? Toutes ses cases seront effacées.`,'Retirer')) return false;
+      const r=await sb.from('app_salaries').delete().eq('id',id);
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      chargerAdminPlanning();
+    } : null);
+}
+
 // ---------------------------------------------------------------- Navigation
 function aller(v){
   if(v==='admin' && !moi?.est_admin) v='accueil';
   document.querySelectorAll('.vue').forEach(e=>e.classList.toggle('active',e.id===v));
   document.querySelectorAll('nav.onglets button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   menu(false); window.scrollTo(0,0);
-  if(v==='admin') chargerComptes();
+  if(v!=='planning' && peinture) basculerPeinture();
+  if(v==='planning') chargerPlanning();
+  if(v==='admin') ongletAdmin('comptes');
 }
 function menu(ouvrir){ document.body.classList.toggle('menu-ouvert',ouvrir); }
 function bientot(nom){ menu(false); toast('« '+nom+' » arrive bientôt 🚧'); }
