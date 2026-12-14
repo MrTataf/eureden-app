@@ -499,7 +499,9 @@
   </div>
   <ul>
     <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
-    <li><button onclick="aller('alertes')"><span class="e">🚨</span>Alertes</button></li>
+    <li><button onclick="ouvrirAlertes('alerte')"><span class="e">🚨</span>Alertes</button></li>
+    <li><button onclick="ouvrirAlertes('maintenance')"><span class="e">🔧</span>Maintenance</button></li>
+    <li><button onclick="ouvrirAlertes('qualite')"><span class="e">🧪</span>Qualité</button></li>
     <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning 3x8</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
@@ -513,7 +515,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.5</div>
+  <div class="version">Eureden · version 1.6</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -545,12 +547,15 @@
   <section>
     <div class="titre"><h2>Accès rapide</h2></div>
     <div class="grille">
-      <button class="tuile tuile-alerte" onclick="aller('alertes')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbAlertes"></i></div><span>Alertes</span></button>
+      <button class="tuile tuile-alerte" onclick="ouvrirAlertes('alerte')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbAlertes"></i></div><span>Alertes</span></button>
+      <button class="tuile tuile-alerte" onclick="ouvrirAlertes('maintenance')"><div class="e" style="background:#e6efff">🔧<i class="pastille-nb cache" id="nbMaint"></i></div><span>Maintenance</span></button>
+      <button class="tuile tuile-alerte" onclick="ouvrirAlertes('qualite')"><div class="e" style="background:#f1e9ff">🧪<i class="pastille-nb cache" id="nbQual"></i></div><span>Qualité</span></button>
       <button class="tuile" onclick="aller('relais')"><div class="e" style="background:#e7f4ec">🔄</div><span>Passage de relais</span></button>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
-      <button class="tuile" onclick="aller('planning')"><div class="e" style="background:#e6efff">📅</div><span>Planning 3x8</span></button>
+      <button class="tuile" onclick="aller('planning')"><div class="e" style="background:#e3f6f7">📅</div><span>Planning 3x8</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
+      <button class="tuile" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
     </div>
   </section>
 
@@ -589,8 +594,8 @@
   <div class="legende" id="legende"></div>
 </main>
 <main id="alertes" class="vue">
-  <div class="entete-vue" style="background:#c0392b"><h1>🚨 Alertes</h1><p class="sous-entete">Signalements de l'usine et des passages de relais</p></div>
-  <div style="padding:16px 16px 0"><button class="btn" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Lancer une alerte</button></div>
+  <div class="entete-vue" id="alEntete" style="background:#c0392b"></div>
+  <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Lancer une alerte</button></div>
   <div id="listeAlertes"></div>
 </main>
 <main id="annonces" class="vue"><div class="entete-vue"><h1>📢 Annonces</h1></div><div class="bientot"><div class="gros">📣</div><h2>Bientôt ici</h2><p>Toutes les annonces du site.</p></div></main>
@@ -682,7 +687,7 @@
 <nav class="onglets">
   <button data-v="accueil" class="on" onclick="aller('accueil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button data-v="planning" onclick="aller('planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</button>
-  <button data-v="relais" class="centre" onclick="aller('relais')"><i><b class="point-nav cache" id="pointRelais"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
+  <button data-v="relais" class="centre" onclick="aller('relais')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
   <button data-v="annonces" onclick="aller('annonces')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Annonces</button>
   <button data-v="profil" onclick="aller('profil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav>
@@ -1481,9 +1486,9 @@ const RELAIS = [
     {k:'qualite_pondeuse', q:'Pondeuse — durabilité / granulométrie', t:'conforme'},
     {k:'qualite_rem', q:'Remarques qualité', t:'texte'}]},
   {titre:'Performance', ico:'⚙️', champs:[
-    {k:'broyeur_l1', q:'Broyeur Ligne 1 — vérification grilles faite ?', t:'ouinon'},
-    {k:'broyeur_l2', q:'Broyeur Ligne 2 — vérification grilles faite ?', t:'ouinon'},
-    {k:'broyeur_l5', q:'Broyeur Ligne 5 — vérification grilles faite ?', t:'ouinon'},
+    {k:'broyeur_l1', q:'Broyeur Ligne 1 — vérification grilles faite ?', t:'ouinon', nonOrange:true},
+    {k:'broyeur_l2', q:'Broyeur Ligne 2 — vérification grilles faite ?', t:'ouinon', nonOrange:true},
+    {k:'broyeur_l5', q:'Broyeur Ligne 5 — vérification grilles faite ?', t:'ouinon', nonOrange:true},
     {k:'dosage_rem', q:'Commentaires dosage / broyeurs', t:'texte'},
     ...[1,2,3,4,5,6].flatMap(n=>[
       {k:'ligne'+n, q:`Ligne ${n} — état général`, t:'jauge'},
@@ -1571,7 +1576,7 @@ function dessinerFormRelais(){
     h+=`<div class="rl-section"><h3>${s.ico} ${i+1} · ${esc(s.titre)}</h3>`;
     s.champs.forEach(c=>{
       if(c.t==='texte') h+=`<div class="rl-q"><p>${esc(c.q)} <span class="sous" style="font-weight:500">(facultatif)</span></p><textarea data-k="${c.k}" rows="2" placeholder="Rien à signaler…">${esc(d[c.k]||'')}</textarea></div>`;
-      else h+=`<div class="rl-q ${visible(c,d)?'':'cache'}" data-k="${c.k}"><p>${esc(c.q)}</p><div class="choix">${CHOIX[c.t].map(([v,l,cl])=>`<button data-v="${v}" class="${cl||''} ${v==='oui'&&c.alerte?'v-oui-alerte':''} ${d[c.k]===v?'on':''}">${l}</button>`).join('')}</div></div>`;
+      else h+=`<div class="rl-q ${visible(c,d)?'':'cache'}" data-k="${c.k}"><p>${esc(c.q)}</p><div class="choix">${CHOIX[c.t].map(([v,l,cl])=>`<button data-v="${v}" class="${cl||''} ${v==='oui'&&c.alerte?'v-oui-alerte':''} ${v==='non'&&c.nonOrange?'v-jaune':''} ${d[c.k]===v?'on':''}">${l}</button>`).join('')}</div></div>`;
     });
     h+='</div>';
   });
@@ -1712,22 +1717,26 @@ async function purgerPhotos(){
 const LIB_QUALITE={qualite_dinde:'Dinde', qualite_porc:'Porc', qualite_ruminant:'Ruminant', qualite_pondeuse:'Pondeuse'};
 function alertesDuRelais(d){
   const a=[], rem=k=>d[k]?{titre:RELAIS.flatMap(s=>s.champs).find(c=>c.k===k)?.q||'', texte:d[k]}:null;
-  if(d.secu_situations==='oui') a.push({id:'secu_situations', n:'rouge', t:'Situation dangereuse relevée', r:rem('secu_rem')});
-  if(d.secu_accidents==='oui') a.push({id:'secu_accidents', n:'rouge', t:'Événement / accident signalé', r:rem('secu_rem')});
-  Object.keys(LIB_QUALITE).forEach(k=>{ if(d[k]==='non_conforme') a.push({id:k, n:'rouge', t:`Qualité ${LIB_QUALITE[k]} non conforme`, r:rem('qualite_rem')}); });
+  if(d.secu_situations==='oui') a.push({id:'secu_situations', cat:'alerte', n:'rouge', t:'Situation dangereuse relevée', r:rem('secu_rem')});
+  if(d.secu_accidents==='oui') a.push({id:'secu_accidents', cat:'alerte', n:'rouge', t:'Événement / accident signalé', r:rem('secu_rem')});
   [1,2,3,4,5,6].forEach(n=>{
     const v=d['ligne'+n], imp=d[`ligne${n}_impact`]==='oui' ? ' · impact matériel' : '';
-    if(v==='rouge') a.push({id:'ligne'+n, n:'rouge', t:`Ligne ${n} en problème${imp}`, r:rem('perf_rem')});
-    if(v==='jaune') a.push({id:'ligne'+n, n:'orange', t:`Ligne ${n} à surveiller${imp}`, r:rem('perf_rem')});
+    if(v==='rouge') a.push({id:'ligne'+n, cat:'alerte', n:'rouge', t:`Ligne ${n} en problème${imp}`, r:rem('perf_rem')});
+    if(v==='jaune') a.push({id:'ligne'+n, cat:'alerte', n:'orange', t:`Ligne ${n} à surveiller${imp}`, r:rem('perf_rem')});
   });
-  [1,2,5].forEach(n=>{ if(d['broyeur_l'+n]==='non') a.push({id:'broyeur_l'+n, n:'orange', t:`Broyeur ligne ${n} : grilles non vérifiées`, r:rem('dosage_rem')}); });
-  [['maint_interventions','Intervention à surveiller'],['maint_encours','Intervention en cours'],['maint_astreinte','Recours à l\'astreinte'],['maint_pannes','Pannes ou défauts récurrents']]
-    .forEach(([k,l])=>{ if(d[k]==='oui') a.push({id:k, n:'orange', t:l, r:rem('maint_rem')}); });
-  if(d.planning_respect==='non') a.push({id:'planning_respect', n:'orange', t:'Planning de fabrication non respecté', r:rem('planning_reste')||rem('planning_rem')});
+  Object.keys(LIB_QUALITE).forEach(k=>{ if(d[k]==='non_conforme') a.push({id:k, cat:'qualite', n:'rouge', t:`${LIB_QUALITE[k]} non conforme (durabilité / granulométrie)`, r:rem('qualite_rem')}); });
+  [['maint_interventions','Intervention réalisée à surveiller'],['maint_encours','Intervention en cours'],['maint_astreinte','Recours à l\'astreinte'],['maint_pannes','Pannes ou défauts récurrents']]
+    .forEach(([k,l])=>{ if(d[k]==='oui') a.push({id:k, cat:'maintenance', n:'orange', t:l, r:rem('maint_rem')}); });
   return a;
 }
+const CATS={
+  alerte:      {nom:'Alertes',     ico:'🚨', coul:'#c0392b', sous:'Sécurité, lignes et signalements de l\'usine', bouton:'Lancer une alerte', badge:'nbAlertes'},
+  maintenance: {nom:'Maintenance', ico:'🔧', coul:'#2f5fb3', sous:'Interventions, pannes et astreinte', bouton:'Signaler un souci de maintenance', badge:'nbMaint'},
+  qualite:     {nom:'Qualité',     ico:'🧪', coul:'#7b3fa0', sous:'Non-conformités et remarques qualité', bouton:'Signaler un souci qualité', badge:'nbQual'},
+};
+let alCat='alerte';
 let alRelais=[], alManuelles=[], alReponses={}, alListe=[];
-const vuesLe = () => { try{ return localStorage.getItem('alertesVuesLe')||''; }catch(e){ return ''; } };
+const vuesLe = (cat=alCat) => { try{ return localStorage.getItem('alertesVuesLe_'+cat)||''; }catch(e){ return ''; } };
 function ilYa(iso){
   const min=Math.floor((Date.now()-new Date(iso))/60000);
   if(min<1) return 'à l\'instant'; if(min<60) return `il y a ${min} min`;
@@ -1747,8 +1756,8 @@ async function chargerAlertes(){
   (c.error?[]:c.data).forEach(r=>(alReponses[r.cible]=alReponses[r.cible]||[]).push(r));
   // Liste unifiée des alertes
   alListe=[];
-  alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, n:m.niveau, t:m.titre, texte:m.texte, photo:m.photo, date:m.cree_le, auteur:m}));
-  alRelais.forEach(r=>alertesDuRelais(r.donnees||{}).forEach(x=>alListe.push({cible:`r:${r.id}:${x.id}`, relais:r, n:x.n, t:x.t, r:x.r, date:r.cree_le, auteur:r})));
+  alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, cat:m.categorie||'alerte', n:m.niveau, t:m.titre, texte:m.texte, photo:m.photo, date:m.cree_le, auteur:m}));
+  alRelais.forEach(r=>alertesDuRelais(r.donnees||{}).forEach(x=>alListe.push({cible:`r:${r.id}:${x.id}`, relais:r, cat:x.cat, n:x.n, t:x.t, r:x.r, date:r.cree_le, auteur:r})));
   alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); x.age=(Date.now()-new Date(x.date))/864e5; });
   // une alerte réglée reste visible 15 jours après sa résolution ; une non réglée, 15 jours après sa création
   alListe=alListe.filter(x=>x.reglee ? (Date.now()-new Date(x.reglee.cree_le))/864e5 < JOURS_VISIBLES : x.age < JOURS_VISIBLES);
@@ -1756,11 +1765,12 @@ async function chargerAlertes(){
 }
 async function majAlertes(){
   if(!moi || !await chargerAlertes()) return;
-  const v=vuesLe();
-  const nb=alListe.filter(x=>!x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id))).length;
-  const p=$('nbAlertes'); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
-  document.querySelector('.tuile-alerte').classList.toggle('actif',!!nb);
-  $('pointRelais').classList.toggle('cache',!nb);
+  Object.entries(CATS).forEach(([cat,c])=>{
+    const v=vuesLe(cat);
+    const nb=alListe.filter(x=>x.cat===cat && !x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id))).length;
+    const p=$(c.badge); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
+    p.closest('.tuile').classList.toggle('actif',!!nb);
+  });
 }
 function carteAlerte(x, v){
   const neuf = !x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id));
@@ -1791,22 +1801,31 @@ function carteAlerte(x, v){
 let alOnglet='cours';
 function dureeTxt(h){ return h<1 ? `${Math.max(1,Math.round(h*60))} min` : h<48 ? `${Math.round(h)} h` : `${Math.round(h/24)} jours`; }
 function ongletAlertes(o){ alOnglet=o; afficherAlertes(true); }
+function ouvrirAlertes(cat){ alCat=cat; alOnglet='cours'; aller('alertes'); }
+function enteteAlertes(){
+  const c=CATS[alCat];
+  $('alEntete').style.background=c.coul;
+  $('alEntete').innerHTML=`<h1>${c.ico} ${c.nom}</h1><p class="sous-entete">${c.sous}</p>`;
+  $('btnLancerAlerte').textContent='➕ '+c.bouton; $('btnLancerAlerte').style.background=c.coul;
+}
 async function afficherAlertes(garderVues){
+  enteteAlertes();
   if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
   sb.rpc('app_purger_alertes').then(()=>{}); purgerPhotos();
   const v=vuesLe();
   if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
   await chargerUrlsPhotos([...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))]);
-  const enCours=alListe.filter(x=>!x.reglee && x.age<JOURS_FRAIS).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
-  const attente=alListe.filter(x=>!x.reglee && x.age>=JOURS_FRAIS).sort((a,b)=>a.date.localeCompare(b.date));
-  const resolues=alListe.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
+  const liste=alListe.filter(x=>x.cat===alCat);
+  const enCours=liste.filter(x=>!x.reglee && x.age<JOURS_FRAIS).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
+  const attente=liste.filter(x=>!x.reglee && x.age>=JOURS_FRAIS).sort((a,b)=>a.date.localeCompare(b.date));
+  const resolues=liste.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
   const onglets=[['cours','🔴 En cours',enCours.length],['attente','⏳ Attente',attente.length],['resolues','✅ Résolues',resolues.length]];
   let h=`<div class="al-onglets">${onglets.map(([k,l,n])=>{ const [ico,...mots]=l.split(' '); return `<button class="${alOnglet===k?'on':''}" onclick="ongletAlertes('${k}')"><em>${ico}${n!==''&&n>0?`<span>${n}</span>`:''}</em>${mots.join(' ')}</button>`; }).join('')}</div>`;
-  if(alOnglet==='cours') h+= enCours.length ? enCours.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">✅ Aucune alerte récente.<br>Tout roule !</div>';
+  if(alOnglet==='cours') h+= enCours.length ? enCours.map(x=>carteAlerte(x,v)).join('') : `<div class="info-vide">✅ Rien de récent en ${CATS[alCat].nom.toLowerCase()}.<br>Tout roule !</div>`;
   if(alOnglet==='attente') h+= '<p class="sous al-expl">Alertes de plus de 3 jours toujours pas réglées. Elles s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">Rien en attente 👌</div>');
   if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les alertes réglées restent ici 15 jours.</p>' + (resolues.length ? resolues.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">Aucune alerte résolue ces 15 derniers jours.</div>');
   $('listeAlertes').innerHTML=h;
-  if(!garderVues){ try{ localStorage.setItem('alertesVuesLe', new Date().toISOString()); }catch(e){} }
+  if(!garderVues){ try{ localStorage.setItem('alertesVuesLe_'+alCat, new Date().toISOString()); }catch(e){} }
   majAlertes();
 }
 
@@ -1817,7 +1836,7 @@ async function photoAlerte(){ const b=await choisirPhoto(); if(b){ photoAlerteBl
 async function photoReponse(cible){ const b=await choisirPhoto(); if(b){ photosRep[cible]=b; zoneRep(cible).querySelector('.al-apercu').innerHTML=apercuHTML(b,`delete photosRep['${cible}'];this.parentNode.remove()`); } }
 function nouvelleAlerte(){
   photoAlerteBlob=null;
-  ouvrirFeuille('🚨 Lancer une alerte', `
+  ouvrirFeuille(`${CATS[alCat].ico} ${CATS[alCat].bouton}`, `
     <label>Niveau</label>
     <div class="choix" id="fgNiveau" data-v="rouge">
       <button type="button" class="on v-rouge" data-v="rouge" onclick="this.parentNode.dataset.v='rouge';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🔴 Urgent</button>
@@ -1831,7 +1850,7 @@ function nouvelleAlerte(){
       const titre=$('fgAlTitre').value.trim(); if(!titre){ toast('Écris au moins quelques mots'); return false; }
       let photo='';
       if(photoAlerteBlob){ try{ photo=await envoyerPhoto(photoAlerteBlob); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
-      const {error}=await sb.from('app_alertes').insert({...signature(), niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim(), photo});
+      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:alCat, niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim(), photo});
       if(error){ toast('Pas envoyée : '+error.message); return false; }
       toast('Alerte envoyée 🚨'); afficherAlertes(true);
     }, null, '🚨 Envoyer l\'alerte');
