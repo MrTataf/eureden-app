@@ -256,6 +256,17 @@
   .poste-titre b{flex:1;font-size:15px}
   .poste-titre button{width:34px;height:34px;border-radius:10px;background:var(--vert-clair);flex-shrink:0}
   .poste-cfg .lien{margin:6px 0 4px}
+
+  /* ---------- Page entière ---------- */
+  .page-entiere{position:fixed;inset:0;z-index:70;background:#e9ecea;overflow:hidden}
+  #peContenu{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;padding:14px;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.15);width:max-content}
+  .pe-titre{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .pe-titre img{height:34px}
+  .pe-titre b{font-size:20px;text-transform:capitalize}
+  .pe-legende{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-width:100%}
+  .pe-legende span{font-size:12px;padding:5px 9px;border-radius:9px;font-weight:700}
+  .page-entiere .plan .nom{position:static}
+  .pe-fermer{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;width:44px;height:44px;border-radius:50%;background:rgba(28,36,32,.85);color:#fff;font-size:20px;z-index:2}
 </style>
 </head>
 <body>
@@ -332,7 +343,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 0.7</div>
+  <div class="version">Eureden · version 0.8</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -391,7 +402,10 @@
   </div>
   <div id="planMoi"></div>
   <div id="planEquipe" class="cache">
-    <div class="seulAdmin cache" style="padding:0 16px 10px"><button class="btn clair" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture('usine')">🖌️ Remplir le planning</button></div>
+    <div style="padding:0 16px 10px;display:flex;gap:8px">
+      <button class="btn clair" style="margin-top:0" onclick="ouvrirPage()">🔄 Page entière</button>
+      <button class="btn clair seulAdmin cache" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture('usine')">🖌️ Remplir le planning</button>
+    </div>
     <div class="grille-plan" id="grillePlan"></div>
   </div>
   <div class="legende" id="legende"></div>
@@ -510,6 +524,9 @@
   <button class="btn" onclick="sauverEdition()">Enregistrer</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleCompte')">Annuler</button>
 </div></div>
+
+<!-- VUE PAGE ENTIÈRE -->
+<div id="pageEntiere" class="page-entiere cache"><div id="peContenu"></div><button class="pe-fermer" onclick="fermerPage()">✕</button></div>
 
 <!-- PALETTE DE PEINTURE -->
 <div id="palette" class="palette cache">
@@ -921,7 +938,7 @@ function celluleHTML(s,d){
   return c ? `<td class="c" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
            : `<td class="c ${we?'we':''}" data-s="${s.id}" data-d="${k}"></td>`;
 }
-function dessinerEquipe(){
+function tableHTML(){
   const jours=joursDuMois(), auj=iso(new Date());
   let h='<table class="plan"><thead><tr><th class="nom sem">Semaine</th>';
   for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem">${w}</th>`; i+=n; }
@@ -934,10 +951,44 @@ function dessinerEquipe(){
     h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td><td colspan="${jours.length}"></td></tr>`;
     b.l.forEach(s=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
   });
+  return h+'</tbody></table>';
+}
+function dessinerEquipe(){
   const g=$('grillePlan'), x=g.scrollLeft;
-  g.innerHTML = salaries.length ? h+'</tbody></table>' : '<div class="info-vide">Aucun salarié dans le planning pour l\'instant.</div>';
+  g.innerHTML = salaries.length ? tableHTML() : '<div class="info-vide">Aucun salarié dans le planning pour l\'instant.</div>';
   g.scrollLeft=x;
 }
+
+// ---------------------------------------------------------------- Vue page entière
+async function ouvrirPage(){
+  if(peinture) basculerPeinture();
+  const mois=moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  $('peContenu').innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Planning · ${esc(mois)}</b></div>`+tableHTML()
+    +`<div class="pe-legende">${$('legende').innerHTML}</div>`;
+  $('pageEntiere').classList.remove('cache');
+  try{ if(document.documentElement.requestFullscreen){ await $('pageEntiere').requestFullscreen(); await screen.orientation.lock('landscape'); } }catch(e){}
+  setTimeout(placerPage,60); setTimeout(placerPage,400);
+}
+function placerPage(){
+  const p=$('pageEntiere'); if(p.classList.contains('cache')) return;
+  const c=$('peContenu'); c.style.transform='none';
+  const W=c.offsetWidth, H=c.offsetHeight, vw=p.clientWidth, vh=p.clientHeight, m=10;
+  if(vh>vw){
+    const s=Math.min((vh-2*m)/W, (vw-2*m)/H);
+    c.style.transform=`translate(${(vw+H*s)/2}px,${(vh-W*s)/2}px) rotate(90deg) scale(${s})`;
+  } else {
+    const s=Math.min((vw-2*m)/W, (vh-2*m)/H);
+    c.style.transform=`translate(${(vw-W*s)/2}px,${(vh-H*s)/2}px) scale(${s})`;
+  }
+}
+async function fermerPage(){
+  $('pageEntiere').classList.add('cache');
+  try{ screen.orientation.unlock(); }catch(e){}
+  try{ if(document.fullscreenElement) await document.exitFullscreen(); }catch(e){}
+}
+window.addEventListener('resize', ()=>setTimeout(placerPage,50));
+document.addEventListener('fullscreenchange', ()=>{ if(!document.fullscreenElement && !$('pageEntiere').classList.contains('cache')) fermerPage(); });
+
 function majCellule(sid, k){
   const td=$('grillePlan').querySelector(`td[data-s="${sid}"][data-d="${k}"]`); if(!td) return;
   const s=salaries.find(x=>x.id===sid); const tmp=document.createElement('tbody');
