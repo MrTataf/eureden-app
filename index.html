@@ -279,6 +279,21 @@
   .pe-fermer{top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;right:8px!important}
   .page-entiere{touch-action:none}
   #peZoom{position:absolute;inset:0;transform-origin:0 0}
+  .pe-boutons{position:absolute;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:3}
+  .pe-boutons button{width:40px;height:40px;border-radius:50%;background:rgba(28,36,32,.6);color:#fff;font-size:17px}
+  .pe-export-boite{position:fixed;left:-20000px;top:0;background:#fff}
+  .pe-export{width:max-content;padding:16px;background:#fff}
+  .pe-export .plan .nom{position:static;max-width:none;min-width:0;overflow:visible}
+  .pe-export .plan th:not(.nom):not(.sem), .pe-export .plan td.c{min-width:var(--pe-col);width:var(--pe-col)}
+  .pe-export .pe-titre img{height:34px}
+  @media print{
+    @page{size:A4 landscape;margin:8mm}
+    body.impression > *:not(.pe-export-boite){display:none!important}
+    body.impression{padding:0!important;background:#fff}
+    body.impression .pe-export-boite{position:static;zoom:var(--zoom-impr,1)}
+    body.impression .plan td, body.impression .plan th, body.impression .plan tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body.impression *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
 </style>
 </head>
 <body>
@@ -355,7 +370,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 0.8</div>
+  <div class="version">Eureden · version 0.9</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -538,12 +553,12 @@
 </div></div>
 
 <!-- VUE PAGE ENTIÈRE -->
-<div id="pageEntiere" class="page-entiere cache"><div id="peZoom"><div id="peContenu"></div></div><button class="pe-fermer" onclick="fermerPage()">✕</button></div>
+<div id="pageEntiere" class="page-entiere cache"><div id="peZoom"><div id="peContenu"></div></div><div class="pe-boutons"><button onclick="imprimerPlanning()" aria-label="Imprimer">🖨️</button><button onclick="enregistrerImage()" aria-label="Enregistrer">💾</button><button onclick="fermerPage()" aria-label="Fermer">✕</button></div></div>
 
 <!-- PALETTE DE PEINTURE -->
 <div id="palette" class="palette cache">
   <div class="pal-haut">
-    <label class="coche-mini"><input type="checkbox" id="optSemaine"> Semaine entière (lun → ven)</label>
+    <label class="coche-mini"><input type="checkbox" id="optSemaine"> Semaine (cases vides, lun → ven)</label>
     <button onclick="basculerPeinture()">✓ Terminé</button>
   </div>
   <div class="pal-codes" id="palCodes"></div>
@@ -912,12 +927,14 @@ $('planMoi').addEventListener('click', e=>{
   const cell=e.target.closest('.jour[data-d]'); if(!cell) return;
   const k=cell.dataset.d;
   if(!(peinture && ctxPeinture==='moi')){ const c=codeDe(perso[k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
-  poserPerso(datesAPeindre(k), codeChoisi);
+  const ds=datesAPeindre(k, d=>!!perso[d]); if(ds.length) poserPerso(ds, codeChoisi);
 });
-function datesAPeindre(k){
+function datesAPeindre(k, estRemplie){
   if(!$('optSemaine').checked) return [k];
   const x=new Date(k+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7));
-  return [0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
+  const semaine=[0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
+  if(!codeChoisi) return semaine;              // gomme : efface toute la semaine
+  return semaine.filter(d=>!estRemplie(d));    // sinon : seulement les cases vides
 }
 async function poserPerso(dates, codeId){
   const avant=dates.map(k=>perso[k]);
@@ -1004,6 +1021,42 @@ function placerPage(){
     c.style.transform=`translate(${(vw-W*s)/2}px,${(vh-H*s)/2}px) scale(${s})`;
   }
 }
+function clonePourExport(){
+  const c=$('peContenu').cloneNode(true);
+  c.id=''; c.className='pe-export'; c.style.cssText='';
+  c.style.setProperty('--pe-col','40px');
+  const boite=document.createElement('div'); boite.className='pe-export-boite'; boite.appendChild(c);
+  document.body.appendChild(boite); return boite;
+}
+const nomFichier = () => 'planning-'+moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/\s+/g,'-').normalize('NFD').replace(/[̀-ͯ]/g,'');
+function chargerScript(url){ return new Promise((ok,ko)=>{ if(window.html2canvas) return ok(); const s=document.createElement('script'); s.src=url; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+async function enregistrerImage(){
+  toast('Création de l\'image…');
+  let boite;
+  try{
+    await chargerScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+    boite=clonePourExport();
+    const canvas=await html2canvas(boite.firstChild,{scale:2, backgroundColor:'#ffffff'});
+    const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));
+    const fichier=new File([blob], nomFichier()+'.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[fichier]})){
+      try{ await navigator.share({files:[fichier], title:'Planning'}); } catch(e){ if(e.name!=='AbortError') throw e; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fichier.name; document.body.appendChild(a); a.click(); a.remove();
+      toast('Image enregistrée dans Téléchargements ✅');
+    }
+  }catch(e){ toast('Impossible de créer l\'image'); }
+  finally{ boite?.remove(); }
+}
+function imprimerPlanning(){
+  const boite=clonePourExport(); boite.classList.add('pour-impression');
+  const t=boite.querySelector('.pe-export'), W=t.offsetWidth, H=t.offsetHeight;
+  boite.style.setProperty('--zoom-impr', Math.min(1, 1050/W, 730/H));
+  document.body.classList.add('impression');
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); window.removeEventListener('afterprint',fin); };
+  window.addEventListener('afterprint',fin);
+  setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); }, 1500); }, 100);
+}
 async function fermerPage(){
   $('pageEntiere').classList.add('cache');
   try{ screen.orientation.unlock(); }catch(e){}
@@ -1028,7 +1081,7 @@ function etatGeste(){
 }
 const pe=$('pageEntiere');
 pe.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.pe-fermer')) return;
+  if(e.target.closest('.pe-boutons')) return;
   try{ pe.setPointerCapture(e.pointerId); }catch(_){}
   doigts.set(e.pointerId,{x:e.clientX,y:e.clientY}); geste=etatGeste();
   if(doigts.size===1){
@@ -1063,7 +1116,7 @@ $('grillePlan').addEventListener('click', e=>{
   const td=e.target.closest('td.c'); if(!td) return;
   const sid=td.dataset.s, k=td.dataset.d;
   if(!(peinture && ctxPeinture==='usine')){ const c=codeDe(plan[sid+'|'+k]); if(c) toast(`${c.code} · ${c.libelle||c.code}${c.horaire?' · '+c.horaire:''}`); return; }
-  poser(sid, datesAPeindre(k), codeChoisi);
+  const ds=datesAPeindre(k, d=>!!plan[sid+'|'+d]); if(ds.length) poser(sid, ds, codeChoisi);
 });
 async function poser(sid, dates, codeId){
   const avant=dates.map(k=>plan[sid+'|'+k]);
