@@ -1385,7 +1385,7 @@ const RELAIS = [
     {k:'dosage_rem', q:'Commentaires dosage / broyeurs', t:'texte'},
     ...[1,2,3,4,5,6].flatMap(n=>[
       {k:'ligne'+n, q:`Ligne ${n} — état général`, t:'jauge'},
-      {k:`ligne${n}_impact`, q:`Ligne ${n} — impact matériel ?`, t:'ouinon', alerte:true}]),
+      {k:`ligne${n}_impact`, q:`Ligne ${n} — impact matériel ?`, t:'ouinon', alerte:true, si:['ligne'+n,['jaune','rouge']]}]),
     {k:'perf_rem', q:'Commentaires performance / lignes', t:'texte'}]},
   {titre:'Maintenance', ico:'🔧', champs:[
     {k:'maint_interventions', q:'Interventions réalisées nécessitant une surveillance ?', t:'ouinon', alerte:true},
@@ -1410,7 +1410,8 @@ const CHOIX = {
   conforme: [['conforme','Conforme','v-vert'],['non_conforme','Non conforme','v-rouge']],
   jauge:    [['vert','🟢 OK','v-vert'],['jaune','🟡 À surveiller','v-jaune'],['rouge','🔴 Problème','v-rouge']],
 };
-const champsObligatoires = () => RELAIS.flatMap(s=>s.champs).filter(c=>c.t!=='texte');
+const visible = (c,d) => !c.si || c.si[1].includes(d[c.si[0]]);
+const champsObligatoires = () => RELAIS.flatMap(s=>s.champs).filter(c=>c.t!=='texte' && visible(c, rlBrouillon||{}));
 let rlBrouillon=null, rlListe=[], rlCourant=null;
 
 function equipeProbable(){ const h=new Date().getHours(); return h>=3&&h<9?'nuit_matin':h>=11&&h<16?'matin_aprem':h>=19||h<1?'aprem_nuit':''; }
@@ -1468,7 +1469,7 @@ function dessinerFormRelais(){
     h+=`<div class="rl-section"><h3>${s.ico} ${i+1} · ${esc(s.titre)}</h3>`;
     s.champs.forEach(c=>{
       if(c.t==='texte') h+=`<div class="rl-q"><p>${esc(c.q)} <span class="sous" style="font-weight:500">(facultatif)</span></p><textarea data-k="${c.k}" rows="2" placeholder="Rien à signaler…">${esc(d[c.k]||'')}</textarea></div>`;
-      else h+=`<div class="rl-q" data-k="${c.k}"><p>${esc(c.q)}</p><div class="choix">${CHOIX[c.t].map(([v,l,cl])=>`<button data-v="${v}" class="${cl||''} ${v==='oui'&&c.alerte?'v-oui-alerte':''} ${d[c.k]===v?'on':''}">${l}</button>`).join('')}</div></div>`;
+      else h+=`<div class="rl-q ${visible(c,d)?'':'cache'}" data-k="${c.k}"><p>${esc(c.q)}</p><div class="choix">${CHOIX[c.t].map(([v,l,cl])=>`<button data-v="${v}" class="${cl||''} ${v==='oui'&&c.alerte?'v-oui-alerte':''} ${d[c.k]===v?'on':''}">${l}</button>`).join('')}</div></div>`;
     });
     h+='</div>';
   });
@@ -1481,7 +1482,14 @@ $('rlForm').addEventListener('click', e=>{
   const q=b.closest('.rl-q'), k=q.dataset.k;
   rlBrouillon[k] = rlBrouillon[k]===b.dataset.v && k!=='equipe' ? undefined : b.dataset.v;
   q.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.v===rlBrouillon[k]));
-  q.classList.remove('manque'); sauverBrouillon();
+  q.classList.remove('manque');
+  // questions qui dépendent de cette réponse (ex. impact matériel si ligne jaune/rouge)
+  RELAIS.flatMap(s=>s.champs).filter(c=>c.si && c.si[0]===k).forEach(c=>{
+    const el=$('rlForm').querySelector(`.rl-q[data-k="${c.k}"]`), vis=visible(c,rlBrouillon);
+    el.classList.toggle('cache',!vis);
+    if(!vis){ delete rlBrouillon[c.k]; el.querySelectorAll('button').forEach(x=>x.classList.remove('on')); el.classList.remove('manque'); }
+  });
+  sauverBrouillon();
 });
 $('rlForm').addEventListener('input', e=>{ const t=e.target.closest('textarea[data-k]'); if(t){ rlBrouillon[t.dataset.k]=t.value; sauverBrouillon(); } });
 function quitterFormRelais(){ chargerRelais(); }
@@ -1523,7 +1531,7 @@ function detailRelaisHTML(r){
     <div><b style="font-size:17px">${esc(nomEquipe(r.equipe))}</b><div class="sous">${dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} à ${dt.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}<br>par ${esc(r.auteur_nom)}</div></div></div>
     <div class="rl-badges" style="margin-top:10px">${badgesRelais(d)}</div></div>`;
   RELAIS.forEach((s,i)=>{
-    const choix=s.champs.filter(c=>c.t!=='texte'), textes=s.champs.filter(c=>c.t==='texte'&&d[c.k]);
+    const choix=s.champs.filter(c=>c.t!=='texte' && visible(c,d)), textes=s.champs.filter(c=>c.t==='texte'&&d[c.k]);
     if(!choix.length && !textes.length) return;
     h+=`<div class="rl-section"><h3>${s.ico} ${i+1} · ${esc(s.titre)}</h3>`;
     choix.forEach(c=>{ h+=`<div class="rl-ligne"><span>${esc(c.q.replace(/ \?$/,''))}</span>${valeurRelais(c,d[c.k])}</div>`; });
