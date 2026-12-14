@@ -385,6 +385,17 @@
   .feuille .choix button.on.v-jaune{background:#f2a516;color:#1c2420}
   .al-rep > div{flex:none}
   .al-rep > div:not(.avatar){flex:1}
+  .al-photo{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:10px;cursor:zoom-in;background:#eee}
+  .al-photo.mini{max-height:150px;width:auto;max-width:100%;margin-top:6px}
+  .apercu-photo{position:relative;display:inline-block;margin-top:10px}
+  .apercu-photo img{height:110px;border-radius:12px;display:block}
+  .apercu-photo button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:#1c2420;color:#fff;font-size:13px}
+  .visionneuse{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.92);overflow:auto;display:flex;align-items:center;justify-content:center}
+  .visionneuse img{max-width:100%;max-height:100%;object-fit:contain}
+  .visionneuse.zoom{display:block}
+  .visionneuse.zoom img{max-width:none;max-height:none;width:250%}
+  .vis-boutons{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:8px}
+  .vis-boutons button{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:18px}
 </style>
 </head>
 <body>
@@ -462,7 +473,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.3</div>
+  <div class="version">Eureden · version 1.4</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -683,6 +694,10 @@
   <button class="btn" id="modaleOui">Confirmer</button>
   <button class="btn clair" id="modaleNon" style="margin-top:10px">Annuler</button>
 </div></div>
+<div id="visionneuse" class="visionneuse cache" onclick="if(event.target===this)this.classList.add('cache')">
+  <img alt="Photo" ondblclick="this.parentNode.classList.toggle('zoom')" onclick="event.stopPropagation()">
+  <div class="vis-boutons"><button onclick="$('visionneuse').classList.toggle('zoom')">🔍</button><button onclick="$('visionneuse').classList.add('cache')">✕</button></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1612,6 +1627,47 @@ function imprimerRelais(){
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
 
+// ---------------------------------------------------------------- Photos
+async function compresserPhoto(fichier, max=1600){
+  let src;
+  try{ src=await createImageBitmap(fichier,{imageOrientation:'from-image'}); }
+  catch(e){ src=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=URL.createObjectURL(fichier); }); }
+  const w=src.width, h=src.height, k=Math.min(1, max/Math.max(w,h));
+  const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.8));
+}
+async function envoyerPhoto(blob){
+  const nom=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const {error}=await sb.storage.from('alertes').upload(nom, blob, {contentType:'image/jpeg'});
+  if(error) throw error;
+  return nom;
+}
+let urlsPhotos={};
+async function chargerUrlsPhotos(chemins){
+  const manquants=[...new Set(chemins.filter(c=>c && !urlsPhotos[c]))];
+  if(!manquants.length) return;
+  const {data}=await sb.storage.from('alertes').createSignedUrls(manquants, 3600*6);
+  (data||[]).forEach(x=>{ if(x.signedUrl) urlsPhotos[x.path]=x.signedUrl; });
+}
+function choisirPhoto(){
+  return new Promise(ok=>{
+    const i=document.createElement('input'); i.type='file'; i.accept='image/*';
+    i.onchange=async()=>{ const f=i.files[0]; if(!f) return ok(null); toast('Préparation de la photo…'); try{ ok(await compresserPhoto(f)); }catch(e){ toast('Photo illisible'); ok(null); } };
+    i.click();
+  });
+}
+function voirPhoto(url){
+  const v=$('visionneuse'); v.querySelector('img').src=url; v.classList.remove('cache','zoom'); v.scrollTo(0,0);
+}
+async function purgerPhotos(){
+  try{
+    const {data}=await sb.storage.from('alertes').list('',{limit:100, sortBy:{column:'created_at', order:'asc'}});
+    const vieux=(data||[]).filter(f=>f.created_at && Date.now()-new Date(f.created_at)>4*864e5).map(f=>f.name);
+    if(vieux.length) await sb.storage.from('alertes').remove(vieux);
+  }catch(e){}
+}
+
 // ---------------------------------------------------------------- Alertes
 const LIB_QUALITE={qualite_dinde:'Dinde', qualite_porc:'Porc', qualite_ruminant:'Ruminant', qualite_pondeuse:'Pondeuse'};
 function alertesDuRelais(d){
@@ -1650,7 +1706,7 @@ async function chargerAlertes(){
   (c.error?[]:c.data).forEach(r=>(alReponses[r.cible]=alReponses[r.cible]||[]).push(r));
   // Liste unifiée des alertes
   alListe=[];
-  alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, n:m.niveau, t:m.titre, texte:m.texte, date:m.cree_le, auteur:m}));
+  alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, n:m.niveau, t:m.titre, texte:m.texte, photo:m.photo, date:m.cree_le, auteur:m}));
   alRelais.forEach(r=>alertesDuRelais(r.donnees||{}).forEach(x=>alListe.push({cible:`r:${r.id}:${x.id}`, relais:r, n:x.n, t:x.t, r:x.r, date:r.cree_le, auteur:r})));
   alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); });
   return true;
@@ -1669,11 +1725,12 @@ function carteAlerte(x, v){
   let h=`<div class="al-carte ${x.n==='orange'?'orange':''} ${x.reglee?'reglee':''}" data-cible="${x.cible}">
     <div class="al-haut"><b>${x.reglee?'✅':x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</div>`;
   if(x.manuelle && x.texte) h+=`<div class="al-texte">${esc(x.texte)}</div>`;
+  if(x.photo && urlsPhotos[x.photo]) h+=`<img class="al-photo" src="${urlsPhotos[x.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`;
   if(x.r) h+=`<div class="rl-texte"><small>${esc(x.r.titre)}</small>${esc(x.r.texte)}</div>`;
   h+=`<div class="al-signature">${mini(x.auteur)}<span>${x.relais?`Passage de relais ${esc(nomEquipe(x.relais.equipe))} · `:''}${esc(x.auteur.auteur_nom)} · ${ilYa(x.date)}</span></div>`;
   if(x.reponses.length){
     h+='<div class="al-reponses">'+x.reponses.map(r=>`<div class="al-rep ${r.regle?'regle':''}">${mini(r)}<div><b>${esc(r.auteur_nom)}</b> <small>${ilYa(r.cree_le)}</small>
-      ${r.regle?'<div class="al-regle-txt">✅ A indiqué que c\'est réglé</div>':''}${r.texte?`<div>${esc(r.texte)}</div>`:''}</div>
+      ${r.regle?'<div class="al-regle-txt">✅ A indiqué que c\'est réglé</div>':''}${r.texte?`<div>${esc(r.texte)}</div>`:''}${r.photo&&urlsPhotos[r.photo]?`<img class="al-photo mini" src="${urlsPhotos[r.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`:''}</div>
       ${(r.auteur_id===moi.id||moi.est_admin)?`<button class="al-suppr-rep" onclick="supprimerReponse('${r.id}')" aria-label="Supprimer">✕</button>`:''}</div>`).join('')+'</div>';
   }
   h+=`<div class="al-actions">
@@ -1682,15 +1739,16 @@ function carteAlerte(x, v){
       ${x.relais?`<button onclick="ouvrirRelaisDepuisAlerte('${x.relais.id}')">📋 Relais</button>`:''}
       ${x.manuelle&&(x.manuelle.auteur_id===moi.id||moi.est_admin)?`<button class="danger" onclick="supprimerAlerte('${x.manuelle.id}')">🗑</button>`:''}
     </div>
-    <div class="al-zone-rep cache"><textarea rows="2" placeholder="Ta réponse…"></textarea><div class="al-actions"><button class="ok" onclick="envoyerReponse('${x.cible}')">Envoyer</button><button onclick="ouvrirReponse('${x.cible}')">Annuler</button></div></div>
+    <div class="al-zone-rep cache"><textarea rows="2" placeholder="Ta réponse…"></textarea><div class="al-apercu"></div><div class="al-actions"><button class="ok" onclick="envoyerReponse('${x.cible}')">Envoyer</button><button onclick="photoReponse('${x.cible}')">📷 Photo</button><button onclick="ouvrirReponse('${x.cible}')">Annuler</button></div></div>
   </div>`;
   return h;
 }
 async function afficherAlertes(garderVues){
   if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
-  sb.rpc('app_purger_alertes').then(()=>{});
+  sb.rpc('app_purger_alertes').then(()=>{}); purgerPhotos();
   const v=vuesLe();
   if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
+  await chargerUrlsPhotos([...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))]);
   const ouvertes=alListe.filter(x=>!x.reglee).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
   const reglees=alListe.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
   let h='';
@@ -1702,7 +1760,12 @@ async function afficherAlertes(garderVues){
   majAlertes();
 }
 const signature = () => ({auteur_id:moi.id, auteur_nom:moi.libelle||moi.login, auteur_avatar:moi.avatar||'', auteur_couleur:moi.couleur||''});
+let photoAlerteBlob=null, photosRep={};
+function apercuHTML(blob, onSuppr){ return blob?`<div class="apercu-photo"><img src="${URL.createObjectURL(blob)}" alt=""><button type="button" onclick="${onSuppr}">✕</button></div>`:''; }
+async function photoAlerte(){ const b=await choisirPhoto(); if(b){ photoAlerteBlob=b; $('apercuAlerte').innerHTML=apercuHTML(b,"photoAlerteBlob=null;this.parentNode.remove()"); } }
+async function photoReponse(cible){ const b=await choisirPhoto(); if(b){ photosRep[cible]=b; zoneRep(cible).querySelector('.al-apercu').innerHTML=apercuHTML(b,`delete photosRep['${cible}'];this.parentNode.remove()`); } }
 function nouvelleAlerte(){
+  photoAlerteBlob=null;
   ouvrirFeuille('🚨 Lancer une alerte', `
     <label>Niveau</label>
     <div class="choix" id="fgNiveau" data-v="rouge">
@@ -1711,10 +1774,13 @@ function nouvelleAlerte(){
     </div>
     <label for="fgAlTitre">En quelques mots</label><input id="fgAlTitre" maxlength="60" placeholder="ex. Fuite d'huile au pied du BR3">
     <label for="fgTexte">Détails (facultatif)</label><textarea id="fgTexte" rows="3" maxlength="600" style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa" placeholder="Où ? Qu'est-ce qui a été fait ? Qui est prévenu ?"></textarea>
+    <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAlerte()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAlerte"></div>
     <p class="sous" style="margin-top:8px">Tout le monde la verra. Elle s'effacera toute seule au bout de 3 jours.</p>`,
     async ()=>{
       const titre=$('fgAlTitre').value.trim(); if(!titre){ toast('Écris au moins quelques mots'); return false; }
-      const {error}=await sb.from('app_alertes').insert({...signature(), niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim()});
+      let photo='';
+      if(photoAlerteBlob){ try{ photo=await envoyerPhoto(photoAlerteBlob); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
+      const {error}=await sb.from('app_alertes').insert({...signature(), niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim(), photo});
       if(error){ toast('Pas envoyée : '+error.message); return false; }
       toast('Alerte envoyée 🚨'); afficherAlertes(true);
     }, null, '🚨 Envoyer l\'alerte');
@@ -1723,28 +1789,37 @@ function nouvelleAlerte(){
 function zoneRep(cible){ return $('listeAlertes').querySelector(`.al-carte[data-cible="${cible}"] .al-zone-rep`); }
 function ouvrirReponse(cible){ const z=zoneRep(cible); z.classList.toggle('cache'); if(!z.classList.contains('cache')) z.querySelector('textarea').focus(); }
 async function envoyerReponse(cible){
-  const t=zoneRep(cible).querySelector('textarea').value.trim(); if(!t) return toast('Écris ta réponse');
-  const {error}=await sb.from('app_alertes_reponses').insert({...signature(), cible, texte:t});
+  const t=zoneRep(cible).querySelector('textarea').value.trim(); if(!t && !photosRep[cible]) return toast('Écris ta réponse ou ajoute une photo');
+  let photo='';
+  if(photosRep[cible]){ toast('Envoi de la photo…'); try{ photo=await envoyerPhoto(photosRep[cible]); }catch(e){ return toast('Photo non envoyée : '+e.message); } }
+  const {error}=await sb.from('app_alertes_reponses').insert({...signature(), cible, texte:t, photo});
+  delete photosRep[cible];
   if(error) return toast('Pas envoyée : '+error.message);
   afficherAlertes(true);
 }
 async function marquerRegle(cible){
   const z=zoneRep(cible), t=z && !z.classList.contains('cache') ? z.querySelector('textarea').value.trim() : '';
   if(!await demander('Indiquer que cette situation est réglée ? Ton nom sera affiché.','C\'est réglé')) return;
-  const {error}=await sb.from('app_alertes_reponses').insert({...signature(), cible, texte:t, regle:true});
+  let photo='';
+  if(photosRep[cible]){ try{ photo=await envoyerPhoto(photosRep[cible]); }catch(e){ return toast('Photo non envoyée : '+e.message); } delete photosRep[cible]; }
+  const {error}=await sb.from('app_alertes_reponses').insert({...signature(), cible, texte:t, regle:true, photo});
   if(error) return toast('Erreur : '+error.message);
   toast('Merci ! Marquée comme réglée ✅'); afficherAlertes(true);
 }
 async function supprimerReponse(id){
   if(!await demander('Supprimer cette réponse ?','Supprimer')) return;
+  const rep=Object.values(alReponses).flat().find(x=>x.id===id);
   const {error}=await sb.from('app_alertes_reponses').delete().eq('id',id);
+  if(!error && rep?.photo) sb.storage.from('alertes').remove([rep.photo]).then(()=>{});
   if(error) return toast('Erreur : '+error.message);
   afficherAlertes(true);
 }
 async function supprimerAlerte(id){
   if(!await demander('Supprimer cette alerte pour tout le monde ?','Supprimer')) return;
+  const al=alManuelles.find(x=>x.id===id);
   const {error}=await sb.from('app_alertes').delete().eq('id',id);
   if(error) return toast('Erreur : '+error.message);
+  if(al?.photo) sb.storage.from('alertes').remove([al.photo]).then(()=>{});
   toast('Alerte supprimée'); afficherAlertes(true);
 }
 function ouvrirRelaisDepuisAlerte(id){
