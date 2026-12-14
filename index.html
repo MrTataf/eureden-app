@@ -396,6 +396,46 @@
   .visionneuse.zoom img{max-width:none;max-height:none;width:250%}
   .vis-boutons{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;display:flex;gap:8px}
   .vis-boutons button{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:18px}
+  .al-onglets{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 2px;scrollbar-width:none}
+  .al-onglets button{flex-shrink:0;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid var(--bord);font-weight:700;font-size:13px;color:var(--gris);display:flex;align-items:center;gap:6px}
+  .al-onglets button span{background:#eceeed;color:var(--texte);border-radius:8px;padding:1px 7px;font-size:12px}
+  .al-onglets button.on{background:#1c2420;color:#fff;border-color:transparent}
+  .al-onglets button.on span{background:rgba(255,255,255,.2);color:#fff}
+  .al-expl{padding:10px 18px 0}
+  .al-age{font-size:12px;font-weight:700;color:#a86b00;background:#fff4dc;border-radius:8px;padding:5px 9px;margin-top:8px;display:inline-block}
+  .al-age.ok{color:var(--vert);background:var(--vert-clair)}
+  .cl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 16px 0}
+  .cl-stats div{background:#fff;border:1px solid var(--bord);border-radius:14px;padding:10px 4px;text-align:center}
+  .cl-stats b{font-size:17px;color:#c0392b;display:block}
+  .cl-stats small{font-size:11px;color:var(--gris)}
+  .cl-bloc{background:#fff;border:1px solid var(--bord);border-radius:20px;padding:16px;margin:14px 16px 0}
+  .cl-bloc h3{font-size:17px}
+  .cl-podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-top:14px}
+  .cl-marche{flex:1;max-width:110px;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .cl-marche .avatar{width:50px;height:50px;font-size:19px;margin:2px 0 4px}
+  .cl-marche.m0 .avatar{width:64px;height:64px;font-size:24px;box-shadow:0 0 0 3px #f2c94c}
+  .cl-marche b{font-size:13px}
+  .cl-marche span{font-size:11px;color:var(--gris);font-weight:600}
+  .cl-med{font-size:24px}
+  .cl-socle{width:100%;border-radius:10px 10px 0 0;margin-top:6px;background:linear-gradient(#e7f4ec,#cfe8d8)}
+  .m0 .cl-socle{height:56px;background:linear-gradient(#fff3c4,#f2d56b)}
+  .m1 .cl-socle{height:38px;background:linear-gradient(#f1f3f2,#d6dbd8)}
+  .m2 .cl-socle{height:26px;background:linear-gradient(#fbe3d1,#e9b48c)}
+  .cl-ligne{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bord);font-size:14px}
+  .cl-ligne:first-of-type{margin-top:12px}
+  .cl-ligne > span{width:20px;color:var(--gris);font-weight:800;text-align:center}
+  .cl-ligne b{flex:1}
+  .cl-ligne i{font-style:normal;color:var(--gris);font-size:12px;font-weight:700}
+  .al-onglets{gap:5px;padding:14px 12px 2px}
+  .al-onglets button{padding:8px 9px;font-size:12px;gap:4px}
+  .al-onglets button span{padding:1px 6px;font-size:11px}
+  .al-onglets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 16px 2px;overflow:visible}
+  .al-onglets button{flex-direction:column;justify-content:center;padding:8px 2px;font-size:12px;gap:2px;white-space:nowrap}
+  .al-onglets button em{font-style:normal;font-size:18px;position:relative;line-height:1.1}
+  .al-onglets button em span{position:absolute;top:-6px;left:16px;background:#e53935;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;line-height:18px}
+  .al-onglets button.on em span{background:#e53935}
+  .al-onglets button:nth-child(3) em span{background:#2e9d5b!important}
+  .al-onglets{grid-template-columns:repeat(3,1fr)}
 </style>
 </head>
 <body>
@@ -473,7 +513,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.4</div>
+  <div class="version">Eureden · version 1.5</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -549,7 +589,7 @@
   <div class="legende" id="legende"></div>
 </main>
 <main id="alertes" class="vue">
-  <div class="entete-vue" style="background:#c0392b"><h1>🚨 Alertes</h1><p class="sous-entete">Signalements et passages de relais des 3 derniers jours</p></div>
+  <div class="entete-vue" style="background:#c0392b"><h1>🚨 Alertes</h1><p class="sous-entete">Signalements de l'usine et des passages de relais</p></div>
   <div style="padding:16px 16px 0"><button class="btn" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Lancer une alerte</button></div>
   <div id="listeAlertes"></div>
 </main>
@@ -1663,7 +1703,7 @@ function voirPhoto(url){
 async function purgerPhotos(){
   try{
     const {data}=await sb.storage.from('alertes').list('',{limit:100, sortBy:{column:'created_at', order:'asc'}});
-    const vieux=(data||[]).filter(f=>f.created_at && Date.now()-new Date(f.created_at)>4*864e5).map(f=>f.name);
+    const vieux=(data||[]).filter(f=>f.created_at && Date.now()-new Date(f.created_at)>16*864e5).map(f=>f.name);
     if(vieux.length) await sb.storage.from('alertes').remove(vieux);
   }catch(e){}
 }
@@ -1695,12 +1735,13 @@ function ilYa(iso){
   const auj=new Date(); auj.setHours(0,0,0,0); const hier=new Date(auj); hier.setDate(hier.getDate()-1);
   return d>=auj ? `aujourd'hui à ${h}` : d>=hier ? `hier à ${h}` : `${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} à ${h}`;
 }
+const JOURS_VISIBLES=15, JOURS_FRAIS=3;
 async function chargerAlertes(){
-  const depuis=new Date(Date.now()-3*864e5).toISOString();
+  const depuis=new Date(Date.now()-JOURS_VISIBLES*864e5).toISOString();
   const [a,b,c]=await Promise.all([
     sb.from('app_relais').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
     sb.from('app_alertes').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
-    sb.from('app_alertes_reponses').select('*').gte('cree_le',new Date(Date.now()-7*864e5).toISOString()).order('cree_le')]);
+    sb.from('app_alertes_reponses').select('*').gte('cree_le',new Date(Date.now()-2*JOURS_VISIBLES*864e5).toISOString()).order('cree_le')]);
   if(a.error) return false;
   alRelais=a.data; alManuelles=b.error?[]:b.data; alReponses={};
   (c.error?[]:c.data).forEach(r=>(alReponses[r.cible]=alReponses[r.cible]||[]).push(r));
@@ -1708,7 +1749,9 @@ async function chargerAlertes(){
   alListe=[];
   alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, n:m.niveau, t:m.titre, texte:m.texte, photo:m.photo, date:m.cree_le, auteur:m}));
   alRelais.forEach(r=>alertesDuRelais(r.donnees||{}).forEach(x=>alListe.push({cible:`r:${r.id}:${x.id}`, relais:r, n:x.n, t:x.t, r:x.r, date:r.cree_le, auteur:r})));
-  alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); });
+  alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); x.age=(Date.now()-new Date(x.date))/864e5; });
+  // une alerte réglée reste visible 15 jours après sa résolution ; une non réglée, 15 jours après sa création
+  alListe=alListe.filter(x=>x.reglee ? (Date.now()-new Date(x.reglee.cree_le))/864e5 < JOURS_VISIBLES : x.age < JOURS_VISIBLES);
   return true;
 }
 async function majAlertes(){
@@ -1724,6 +1767,8 @@ function carteAlerte(x, v){
   const mini = a => avatarHTML({avatar:a.auteur_avatar, couleur:a.auteur_couleur, libelle:a.auteur_nom}, 'mini');
   let h=`<div class="al-carte ${x.n==='orange'?'orange':''} ${x.reglee?'reglee':''}" data-cible="${x.cible}">
     <div class="al-haut"><b>${x.reglee?'✅':x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</div>`;
+  if(!x.reglee && x.age>=JOURS_FRAIS) h+=`<div class="al-age">⏳ Ouverte depuis ${Math.floor(x.age)} jours · s'effacera dans ${Math.max(1,Math.ceil(JOURS_VISIBLES-x.age))} j</div>`;
+  if(x.reglee){ const dur=(new Date(x.reglee.cree_le)-new Date(x.date))/36e5; h+=`<div class="al-age ok">✅ Réglée en ${dureeTxt(dur)} par ${esc(x.reglee.auteur_nom)}</div>`; }
   if(x.manuelle && x.texte) h+=`<div class="al-texte">${esc(x.texte)}</div>`;
   if(x.photo && urlsPhotos[x.photo]) h+=`<img class="al-photo" src="${urlsPhotos[x.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`;
   if(x.r) h+=`<div class="rl-texte"><small>${esc(x.r.titre)}</small>${esc(x.r.texte)}</div>`;
@@ -1743,22 +1788,28 @@ function carteAlerte(x, v){
   </div>`;
   return h;
 }
+let alOnglet='cours';
+function dureeTxt(h){ return h<1 ? `${Math.max(1,Math.round(h*60))} min` : h<48 ? `${Math.round(h)} h` : `${Math.round(h/24)} jours`; }
+function ongletAlertes(o){ alOnglet=o; afficherAlertes(true); }
 async function afficherAlertes(garderVues){
   if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
   sb.rpc('app_purger_alertes').then(()=>{}); purgerPhotos();
   const v=vuesLe();
   if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
   await chargerUrlsPhotos([...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))]);
-  const ouvertes=alListe.filter(x=>!x.reglee).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
-  const reglees=alListe.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
-  let h='';
-  h+= ouvertes.length ? ouvertes.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">✅ Aucune alerte en cours.</div>';
-  if(reglees.length) h+=`<h4 class="al-titre-sec">Réglées</h4>`+reglees.map(x=>carteAlerte(x,v)).join('');
-  h+='<p class="sous" style="text-align:center;padding:14px 20px 24px">Les alertes s\'effacent toutes seules au bout de 3 jours.</p>';
+  const enCours=alListe.filter(x=>!x.reglee && x.age<JOURS_FRAIS).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
+  const attente=alListe.filter(x=>!x.reglee && x.age>=JOURS_FRAIS).sort((a,b)=>a.date.localeCompare(b.date));
+  const resolues=alListe.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
+  const onglets=[['cours','🔴 En cours',enCours.length],['attente','⏳ Attente',attente.length],['resolues','✅ Résolues',resolues.length]];
+  let h=`<div class="al-onglets">${onglets.map(([k,l,n])=>{ const [ico,...mots]=l.split(' '); return `<button class="${alOnglet===k?'on':''}" onclick="ongletAlertes('${k}')"><em>${ico}${n!==''&&n>0?`<span>${n}</span>`:''}</em>${mots.join(' ')}</button>`; }).join('')}</div>`;
+  if(alOnglet==='cours') h+= enCours.length ? enCours.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">✅ Aucune alerte récente.<br>Tout roule !</div>';
+  if(alOnglet==='attente') h+= '<p class="sous al-expl">Alertes de plus de 3 jours toujours pas réglées. Elles s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">Rien en attente 👌</div>');
+  if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les alertes réglées restent ici 15 jours.</p>' + (resolues.length ? resolues.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">Aucune alerte résolue ces 15 derniers jours.</div>');
   $('listeAlertes').innerHTML=h;
   if(!garderVues){ try{ localStorage.setItem('alertesVuesLe', new Date().toISOString()); }catch(e){} }
   majAlertes();
 }
+
 const signature = () => ({auteur_id:moi.id, auteur_nom:moi.libelle||moi.login, auteur_avatar:moi.avatar||'', auteur_couleur:moi.couleur||''});
 let photoAlerteBlob=null, photosRep={};
 function apercuHTML(blob, onSuppr){ return blob?`<div class="apercu-photo"><img src="${URL.createObjectURL(blob)}" alt=""><button type="button" onclick="${onSuppr}">✕</button></div>`:''; }
