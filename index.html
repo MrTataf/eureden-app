@@ -467,6 +467,24 @@
   .plan td.fe{background:#f9cfd3}
   .cal .jour.dim:not([style]){background:#ececec}
   .cal .jour.fe:not([style]){background:#f9cfd3}
+
+  /* ---------- Météo ---------- */
+  .meteo{margin:-50px 16px 0;background:linear-gradient(160deg,#ffffff 0%,#f2f8ff 100%);border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(11,93,59,.15);position:relative;z-index:2;cursor:pointer}
+  .mt-haut{display:flex;align-items:center;gap:12px}
+  .mt-ico{font-size:46px;line-height:1;width:58px;text-align:center}
+  .mt-info{flex:1;min-width:0}
+  .mt-info small{color:var(--gris);font-size:11px;text-transform:uppercase;letter-spacing:.5px;display:block}
+  .mt-info b{font-size:32px;line-height:1.1;color:var(--texte)}
+  .mt-info span{display:block;font-size:13px;color:var(--gris);font-weight:600}
+  .mt-minmax{display:flex;flex-direction:column;gap:3px;font-weight:800;font-size:14px;text-align:right}
+  .mt-minmax span:first-child{color:#e2622c}.mt-minmax span:last-child{color:#2f80ed}
+  .mt-details{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;font-weight:700;color:var(--texte);background:#f1f5f8;border-radius:10px;padding:7px 10px;flex-wrap:wrap}
+  .mt-heures{display:flex;justify-content:space-between;margin-top:10px}
+  .mt-h{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1}
+  .mt-h small{font-size:11px;color:var(--gris);font-weight:700}
+  .mt-h span{font-size:20px}
+  .mt-h b{font-size:13px}
+  .mt-h i{font-style:normal;font-size:10px;color:#2f80ed;font-weight:700}
 </style>
 </head>
 <body>
@@ -546,7 +564,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.9</div>
+  <div class="version">Eureden · version 2.0</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -565,14 +583,14 @@
     </div>
   </header>
 
-  <div class="poste">
-    <div class="ico" id="posteIco">🌅</div>
-    <div class="info">
-      <small>Poste en cours</small>
-      <b id="posteNom">Poste du matin</b>
-      <div class="progress"><div id="posteBar" style="width:0%"></div></div>
+  <div class="meteo" id="meteo" onclick="majMeteo(true)">
+    <div class="mt-haut">
+      <div class="mt-ico" id="mtIco">⛅</div>
+      <div class="mt-info"><small>Météo · Saint-Allouestre</small><b id="mtTemp">--°</b><span id="mtDesc">Chargement…</span></div>
+      <div class="mt-minmax" id="mtMinMax"></div>
     </div>
-    <div class="heure" id="horloge">--:--</div>
+    <div class="mt-details" id="mtDetails"></div>
+    <div class="mt-heures" id="mtHeures"></div>
   </div>
 
   <section>
@@ -2051,18 +2069,57 @@ function bientot(nom){ menu(false); toast('« '+nom+' » arrive bientôt 🚧');
 
 // ---------------------------------------------------------------- Accueil
 // Postes : matin 5h-13h, après-midi 13h-21h, nuit 21h-5h (à ajuster)
-const POSTES=[{nom:'Poste du matin',ico:'🌅',debut:5},{nom:"Poste d'après-midi",ico:'☀️',debut:13},{nom:'Poste de nuit',ico:'🌙',debut:21}];
+const POSTES=[{nom:'Équipe du matin',ico:'🌅',debut:5},{nom:"Équipe d'après-midi",ico:'☀️',debut:13},{nom:'Équipe de nuit',ico:'🌙',debut:21}];
 function maj(){
-  const d=new Date(), h=d.getHours(), m=d.getMinutes();
-  $('horloge').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
-  $('date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const d=new Date(), h=d.getHours();
+  $('date').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
   const prenom = moi ? (moi.libelle||moi.login).split(/\s+/)[0] : '';
   $('bonjour').textContent=(h>=18||h<5?'Bonsoir':'Bonjour')+(prenom?' '+prenom:'')+' 👋';
-  const p=h>=5&&h<13?POSTES[0]:h>=13&&h<21?POSTES[1]:POSTES[2];
-  $('posteNom').textContent=p.nom; $('posteIco').textContent=p.ico;
-  $('posteBar').style.width=Math.min(100,(((h-p.debut+24)%24)*60+m)/480*100)+'%';
 }
+
+// ---------------------------------------------------------------- Météo (Open-Meteo, comme le bot)
+const CODES_METEO={0:['☀️','Ciel dégagé'],1:['🌤️','Peu nuageux'],2:['⛅','Partiellement nuageux'],3:['☁️','Couvert'],45:['🌫️','Brouillard'],48:['🌫️','Brouillard givrant'],
+  51:['🌦️','Bruine légère'],53:['🌦️','Bruine modérée'],55:['🌧️','Bruine forte'],56:['🌧️','Bruine verglaçante'],57:['🌧️','Bruine verglaçante'],
+  61:['🌧️','Pluie légère'],63:['🌧️','Pluie modérée'],65:['🌧️','Pluie forte'],66:['🌧️','Pluie verglaçante'],67:['🌧️','Pluie verglaçante'],
+  71:['🌨️','Neige légère'],73:['🌨️','Neige modérée'],75:['❄️','Neige forte'],77:['🌨️','Grains de neige'],
+  80:['🌦️','Averses légères'],81:['🌧️','Averses modérées'],82:['⛈️','Averses violentes'],85:['🌨️','Averses de neige'],86:['❄️','Fortes averses de neige'],
+  95:['⛈️','Orage'],96:['⛈️','Orage avec grêle'],99:['⛈️','Orage violent']};
+function icoMeteo(code, jour){ const c=CODES_METEO[code]||['🌡️','Variable']; let e=c[0]; if(!jour){ if(code===0) e='🌙'; else if(code<=2) e='☁️'; } return [e,c[1]]; }
+let meteoMaj=0;
+async function majMeteo(force){
+  if(!force && Date.now()-meteoMaj<15*60000) return;
+  let d=null;
+  try{
+    const url='https://api.open-meteo.com/v1/forecast?latitude=47.8167&longitude=-2.7167'
+      +'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day'
+      +'&hourly=temperature_2m,weather_code,precipitation_probability,is_day'
+      +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max'
+      +'&timezone=Europe%2FParis&forecast_days=2';
+    const r=await fetch(url); if(!r.ok) throw 0; d=await r.json();
+    meteoMaj=Date.now(); try{ localStorage.setItem('meteo', JSON.stringify({t:meteoMaj, d})); }catch(e){}
+  }catch(e){
+    try{ const c=JSON.parse(localStorage.getItem('meteo')||'null'); if(c) d=c.d; }catch(_){}
+    if(!d){ $('mtDesc').textContent='Météo indisponible (touche pour réessayer)'; return; }
+  }
+  const c=d.current, j=d.daily, [ico,desc]=icoMeteo(c.weather_code, c.is_day);
+  $('mtIco').textContent=ico;
+  $('mtTemp').textContent=Math.round(c.temperature_2m)+'°';
+  $('mtDesc').textContent=desc+' · ressenti '+Math.round(c.apparent_temperature)+'°';
+  $('mtMinMax').innerHTML=`<span>↑ ${Math.round(j.temperature_2m_max[0])}°</span><span>↓ ${Math.round(j.temperature_2m_min[0])}°</span>`;
+  $('mtDetails').innerHTML=`<span>🌧️ ${j.precipitation_sum[0]} mm · ${j.precipitation_probability_max[0]??0}%</span><span>💨 ${Math.round(c.wind_speed_10m)} km/h (max ${Math.round(j.wind_speed_10m_max[0])})</span>`;
+  // les prochaines heures, toutes les 3 h
+  const maintenant=new Date(), idx=d.hourly.time.findIndex(t=>new Date(t)>maintenant);
+  let h='';
+  for(let i=Math.max(0,idx); i<d.hourly.time.length && h.split('mt-h').length<7; i+=3){
+    const [e]=icoMeteo(d.hourly.weather_code[i], d.hourly.is_day[i]);
+    h+=`<div class="mt-h"><small>${new Date(d.hourly.time[i]).getHours()}h</small><span>${e}</span><b>${Math.round(d.hourly.temperature_2m[i])}°</b><i>${d.hourly.precipitation_probability[i]??0}%</i></div>`;
+  }
+  $('mtHeures').innerHTML=h;
+}
+setInterval(()=>majMeteo(),5*60000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ maj(); majMeteo(); } });
 setInterval(maj,15000);
+majMeteo();
 
 // Touche Entrée
 $('champLogin').addEventListener('keydown',e=>{ if(e.key==='Enter') continuer(); });
