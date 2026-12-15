@@ -339,8 +339,13 @@
   .rl-entete-detail{display:flex;gap:12px;align-items:center}
   .rl-entete-detail .avatar{width:52px;height:52px;font-size:20px}
   @media print{
-    body.impression .rl-impr{width:190mm}
-    body.impression .rl-impr .rl-section{break-inside:avoid;margin:8px 0;border:1px solid #ccc}
+    body.impression .rl-impr{width:auto;zoom:1!important;columns:2;column-gap:6mm}
+    body.impression .rl-impr .pe-titre, body.impression .rl-impr > .rl-section:nth-child(2){column-span:all}
+    body.impression .rl-impr .rl-section{break-inside:avoid;margin:0 0 4mm;padding:10px 12px;border:1px solid #ccc;border-radius:12px}
+    body.impression .rl-impr .rl-section h3{font-size:14px}
+    body.impression .rl-impr .rl-ligne{font-size:11.5px;padding:5px 0;gap:6px}
+    body.impression .rl-impr .rl-ligne b{font-size:10.5px;padding:2px 6px}
+    body.impression .rl-impr .rl-texte{font-size:11.5px;padding:6px 9px;margin-top:5px}
     body.impression .rl-impr .avatar{border:1px solid #ccc}
   }
   .rl-impr{width:720px}
@@ -621,7 +626,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.8</div>
+  <div class="version">Eureden · version 2.9</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1917,9 +1922,10 @@ async function supprimerRelais(id){
 function imprimerRelais(){
   const boite=document.createElement('div'); boite.className='pe-export-boite rl-impr';
   boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Pupitre</b></div>`+detailRelaisHTML(rlCourant);
-  document.body.appendChild(boite); boite.style.setProperty('--zoom-impr','0.82');
+  document.body.appendChild(boite);
+  const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
   document.body.classList.add('impression');
-  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); window.removeEventListener('afterprint',fin); };
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
