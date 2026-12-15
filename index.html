@@ -1144,7 +1144,7 @@ async function chargerComptes(){
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
       : !c.user_id ? `<span class="badge b-attente">À activer · code ${esc(c.code)}</span>`
-      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.peut_annoncer&&!c.est_admin?'<span class="badge b-admin">📢 Annonces</span>':'');
+      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'');
     const actions = `<div class="actions"><button onclick="ouvrirEdition('${c.id}')">✏️ Modifier</button>` + (soi ? '' : `
         <button onclick="reinitialiser('${c.id}')">🔑 Réinitialiser</button>
         <button onclick="basculer('${c.id}')">${c.actif?'⏸ Désactiver':'▶ Réactiver'}</button>
@@ -1183,7 +1183,7 @@ function ouvrirEdition(id){
   $('eTitre').textContent='Modifier '+nomDe(compteEdite);
   $('eNom').value=compteEdite.libelle||'';
   $('eAdmin').checked=!!compteEdite.est_admin;
-  $('eAnnonce').checked=!!compteEdite.peut_annoncer;
+  $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
   $('ligneAdmin').classList.toggle('cache', compteEdite.id===moi.id);
   $('feuilleCompte').classList.add('vu');
 }
@@ -2104,7 +2104,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 // ---------------------------------------------------------------- Annonces
 let anListe=[], photoAnnonceBlob=null;
 const anVuesLe = () => { try{ return localStorage.getItem('annoncesVuesLe')||''; }catch(e){ return ''; } };
-const peutAnnoncer = () => moi && (moi.est_admin || moi.peut_annoncer);
+const peutAnnoncer = () => moi && (moi.est_admin || moi.peut_annoncer!==false);
 const anVisible = a => !a.expire_le || new Date(a.expire_le) > new Date();
 function texteAvecLiens(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
 async function chargerAnnonces(){
