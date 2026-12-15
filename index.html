@@ -463,6 +463,10 @@
   .plan tr.groupe td.gj-auj{background:var(--or);color:#fff}
   .plan tr.groupe td.lun{border-left:2px solid #fff}
   .plan tr.groupe td{height:26px}
+  .plan .we{background:#ececec}
+  .plan td.fe{background:#f9cfd3}
+  .cal .jour.dim:not([style]){background:#ececec}
+  .cal .jour.fe:not([style]){background:#f9cfd3}
 </style>
 </head>
 <body>
@@ -542,7 +546,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.8</div>
+  <div class="version">Eureden · version 1.9</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1217,7 +1221,7 @@ function dessinerMoi(){
   for(let i=0;i<(jours[0].getDay()+6)%7;i++) h+='<div class="jour vide"></div>';
   jours.forEach(d=>{
     const k=iso(d), c=codeDe(perso[k]);
-    h+=`<div class="jour ${k===auj?'auj':''} ${estFerie(k)?'fe':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
+    h+=`<div class="jour ${k===auj?'auj':''} ${estFerie(k)?'fe':''} ${d.getDay()===0?'dim':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
   });
   h+='</div><div style="padding:0 16px">'
     +`<button class="btn ${actif?'':'or'}" onclick="basculerPeinture('moi')">${actif?'✓ Terminé':'🖌️ Modifier mon planning'}</button>`
@@ -1270,7 +1274,7 @@ function ouvrirCopie(){
     }, null);
 }
 function celluleHTML(s,d){
-  const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()%6===0;
+  const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()===0;
   const lun = d.getDay()===1 ? 'lun' : '', fe = estFerie(k) ? 'fe' : '';
   return c ? `<td class="c ${lun}" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
            : `<td class="c ${we?'we':''} ${fe} ${lun}" data-s="${s.id}" data-d="${k}"></td>`;
@@ -1279,14 +1283,14 @@ function tableHTML(pourExport){
   const jours=joursDuMois(), auj=iso(new Date());
   let h='<table class="plan"><thead><tr><th class="nom sem">Semaine</th>';
   for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem ${jours[i].getDay()===1?'lun':''}">${w}</th>`; i+=n; }
-  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th data-d="${iso(d)}" class="${d.getDay()%6===0?'we':''} ${iso(d)===auj&&!pourExport?'auj':''} ${estFerie(iso(d))?'ferie':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
+  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th data-d="${iso(d)}" class="${d.getDay()===0?'we':''} ${iso(d)===auj&&!pourExport?'auj':''} ${estFerie(iso(d))?'ferie':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
   const blocs=groupes.map(g=>({nom:g.nom, l:trier(salaries.filter(s=>s.groupe_id===g.id))}));
   const orph=salaries.filter(s=>!groupes.some(g=>g.id===s.groupe_id));
   if(orph.length) blocs.push({nom:'Sans poste', l:trier(orph)});
   blocs.forEach(b=>{
     if(!b.l.length) return;
     h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td>${pourExport ? `<td colspan="${jours.length}"></td>`
-      : jours.map(d=>{ const k=iso(d); return `<td class="gj ${d.getDay()%6===0?'gj-we':''} ${estFerie(k)?'gj-fe':''} ${k===auj?'gj-auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small>${d.getDate()}</td>`; }).join('')}</tr>`;
+      : jours.map(d=>{ const k=iso(d); return `<td class="gj ${d.getDay()===0?'gj-we':''} ${estFerie(k)?'gj-fe':''} ${k===auj?'gj-auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small>${d.getDate()}</td>`; }).join('')}</tr>`;
     b.l.forEach(s=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
   });
   return h+'</tbody></table>';
