@@ -534,6 +534,14 @@
   .bandeau-notif{display:flex;align-items:center;gap:10px;margin:14px 16px 0;background:#fff4dc;border:1px solid #f2d08a;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600}
   .bandeau-notif span{flex:1}
   .bandeau-notif button{background:var(--or);color:#fff;font-weight:800;padding:8px 12px;border-radius:10px;flex-shrink:0}
+  .types-notif{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px 14px;background:#f4f7f5;border-radius:14px}
+  .types-notif .sous{margin:0}
+  .lien-aide{margin-top:12px;color:var(--vert);font-weight:700;font-size:14px;background:none;padding:0}
+  .aide-notif ol{margin:14px 0 4px;padding-left:22px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.4}
+  .onglets-aide{display:flex;gap:8px;background:#f1f4f2;padding:4px;border-radius:12px}
+  .onglets-aide button{flex:1;padding:9px;border-radius:9px;font-weight:700;font-size:14px;background:none;color:var(--texte)}
+  .onglets-aide button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .aide-encart{margin:12px 0;padding:12px 14px;background:#f4f7f5;border-radius:14px;font-size:14px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -613,7 +621,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.4</div>
+  <div class="version">Eureden · version 2.6</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -723,8 +731,10 @@
   </div>
   <div class="bloc">
     <h3>🔔 Notifications</h3>
-    <label class="coche" style="margin-top:8px"><input type="checkbox" id="pNotif" onchange="basculerNotifs(this)"> Recevoir les alertes et les annonces sur ce téléphone</label>
+    <label class="coche" style="margin-top:8px"><input type="checkbox" id="pNotif" onchange="basculerNotifs(this)"> Recevoir des notifications sur ce téléphone</label>
     <p class="sous" id="pNotifEtat" style="margin-top:8px"></p>
+    <div class="types-notif cache" id="pNotifTypes"><p class="sous">Je veux être prévenu pour :</p></div>
+    <button class="lien-aide" onclick="ouvrirAideNotif()">❓ Comment activer les notifications ?</button>
   </div>
   <div class="bloc">
     <h3>Changer mon mot de passe</h3>
@@ -823,13 +833,37 @@
   <button class="lien" onclick="fermer('feuilleBonhomme')">Annuler</button>
 </div></div>
 
+<!-- FEUILLE : aide notifications -->
+<div class="modale feuille" id="feuilleAideNotif"><div class="boite aide-notif">
+  <h3>🔔 Activer les notifications</h3>
+  <div class="onglets-aide"><button id="aideAndroid" onclick="ongletAide('android')">🤖 Android</button><button id="aideIphone" onclick="ongletAide('iphone')">🍎 iPhone</button></div>
+  <ol id="aideTxtAndroid">
+    <li><b>Installe l'appli</b> sur ton écran d'accueil : dans Chrome, ouvre le site, touche <b>⋮</b> en haut à droite puis <b>Ajouter à l'écran d'accueil</b> (ou <b>Installer</b>).</li>
+    <li><b>Ouvre l'appli</b> depuis l'icône Eureden de ton écran d'accueil.</li>
+    <li>Va dans <b>Profil</b> et coche <b>Recevoir des notifications</b>.</li>
+    <li>Le téléphone demande la permission : touche <b>Autoriser</b>.</li>
+    <li>Choisis les sujets qui t'intéressent dans la liste.</li>
+  </ol>
+  <ol id="aideTxtIphone" class="cache">
+    <li>Ouvre le site dans <b>Safari</b> (pas un autre navigateur).</li>
+    <li>Touche le bouton <b>Partager</b> (carré avec une flèche) puis <b>Sur l'écran d'accueil</b>.</li>
+    <li><b>Ouvre l'appli</b> depuis l'icône Eureden de ton écran d'accueil.</li>
+    <li>Va dans <b>Profil</b> et coche <b>Recevoir des notifications</b>.</li>
+    <li>Touche <b>Autoriser</b> quand l'iPhone le demande, puis choisis tes sujets.</li>
+  </ol>
+  <div class="aide-encart"><b>⛔ Écrit « Bloquées » ?</b><br><span id="aideBloqueAndroid">Fais un appui long sur l'icône Eureden → <b>ⓘ Infos sur l'appli</b> → <b>Notifications</b> → active <b>Autoriser</b>. Puis reviens cocher la case.</span><span id="aideBloqueIphone" class="cache">Va dans <b>Réglages</b> → <b>Notifications</b> → <b>Eureden</b> → active <b>Autoriser les notifications</b>.</span></div>
+  <div class="aide-encart"><b>💡 Bon à savoir</b><br>Tu ne reçois pas de notification pour ce que <b>tu</b> publies toi-même. Ça marche même appli fermée. Pour arrêter, il suffit de décocher la case.</div>
+  <button class="btn" onclick="fermer('feuilleAideNotif')">J'ai compris</button>
+</div></div>
+
 <!-- FEUILLE : modifier un compte (admin) -->
 <div class="modale feuille" id="feuilleCompte"><div class="boite">
   <h3 id="eTitre">Modifier</h3>
   <label for="eNom">Nom affiché</label>
   <input id="eNom" maxlength="40">
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
-  <label class="coche"><input type="checkbox" id="eNotif"> 🔔 Notifications activées</label>
+  <label class="coche"><input type="checkbox" id="eNotif" onchange="$('eNotifTypes').classList.toggle('cache',!this.checked)"> 🔔 Notifications activées</label>
+  <div class="types-notif" id="eNotifTypes"></div>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
   <button class="btn" onclick="sauverEdition()">Enregistrer</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleCompte')">Annuler</button>
@@ -1196,6 +1230,8 @@ function ouvrirEdition(id){
   $('eAdmin').checked=!!compteEdite.est_admin;
   $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
   $('eNotif').checked=!!compteEdite.notif;
+  cochesTypes($('eNotifTypes'),'eNt_',typesDe(compteEdite));
+  $('eNotifTypes').classList.toggle('cache',!compteEdite.notif);
   $('ligneAdmin').classList.toggle('cache', compteEdite.id===moi.id);
   $('feuilleCompte').classList.add('vu');
 }
@@ -1206,6 +1242,7 @@ async function sauverEdition(){
   if(compteEdite.id!==moi.id) maj.est_admin=$('eAdmin').checked;
   maj.peut_annoncer=$('eAnnonce').checked;
   maj.notif=$('eNotif').checked;
+  maj.notif_types=typesCoches('eNt_');
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
   if(error) return toast('Erreur : '+error.message);
   if(compteEdite.id===moi.id){ Object.assign(moi, maj); remplirProfil(); }
@@ -2201,6 +2238,24 @@ setInterval(majAnnonces, 5*60000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') majAnnonces(); });
 
 // ---------------------------------------------------------------- Notifications
+const TYPES_NOTIF=[['alerte','🚨 Alertes (sécurité, lignes)'],['maintenance','🔧 Maintenance'],['qualite','🧪 Qualité'],['annonces','📢 Annonces'],['relais','🔄 Relais avec des points à voir']];
+const typesDe = c => Array.isArray(c?.notif_types) ? c.notif_types : TYPES_NOTIF.map(t=>t[0]);
+function cochesTypes(boite, prefixe, choisis, auChangement){
+  boite.querySelectorAll('.coche-mini').forEach(e=>e.remove());
+  TYPES_NOTIF.forEach(([k,txt])=>{
+    const l=document.createElement('label'); l.className='coche-mini';
+    l.innerHTML=`<input type="checkbox" id="${prefixe}${k}" ${choisis.includes(k)?'checked':''}> ${txt}`;
+    if(auChangement) l.querySelector('input').onchange=auChangement;
+    boite.appendChild(l);
+  });
+}
+const typesCoches = prefixe => TYPES_NOTIF.map(t=>t[0]).filter(k=>$(prefixe+k)?.checked);
+async function sauverMesTypes(){
+  const t=typesCoches('pNt_');
+  const {error}=await sb.rpc('app_modifier_notif_types',{p_types:t});
+  if(error) return toast('Erreur : '+error.message);
+  moi.notif_types=t; toast(t.length?'Choix enregistré ✅':'⚠️ Aucun sujet coché : tu ne recevras rien');
+}
 const VAPID_PUBLIC='BJ45KKHzFhaRks-V2iWsM7aAzAlUWlMx0tTVoz0hklFdOa__5XpFlcpimFsAVDUJBHxeWFivfJIbNxNiPzU2Nkc';
 const notifPossible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let swReg=null;
@@ -2243,6 +2298,13 @@ async function desactiverNotifs(){
   await sb.rpc('app_modifier_notif',{p_actif:false});
   moi.notif=false; toast('🔕 Notifications désactivées'); majEtatNotif();
 }
+function ongletAide(os){
+  const i=os==='iphone';
+  $('aideAndroid').classList.toggle('on',!i); $('aideIphone').classList.toggle('on',i);
+  $('aideTxtAndroid').classList.toggle('cache',i); $('aideTxtIphone').classList.toggle('cache',!i);
+  $('aideBloqueAndroid').classList.toggle('cache',i); $('aideBloqueIphone').classList.toggle('cache',!i);
+}
+function ouvrirAideNotif(){ ongletAide(/iPhone|iPad|iPod/.test(navigator.userAgent)?'iphone':'android'); $('feuilleAideNotif').classList.add('vu'); }
 function basculerNotifs(c){ c.checked ? activerNotifs() : desactiverNotifs(); }
 async function majEtatNotif(){
   if(!moi || !$('pNotif')) return;
@@ -2256,6 +2318,10 @@ async function majEtatNotif(){
     else etat='Désactivées.';
   }
   $('pNotif').checked=!!moi.notif; $('pNotifEtat').textContent=etat;
+  const bt=$('pNotifTypes');
+  if(!bt.querySelector('.coche-mini')) cochesTypes(bt,'pNt_',typesDe(moi),sauverMesTypes);
+  else TYPES_NOTIF.forEach(([k])=>$('pNt_'+k).checked=typesDe(moi).includes(k));
+  bt.classList.toggle('cache',!moi.notif);
   const besoin = notifPossible() && moi.notif && !sub && Notification.permission!=='denied';
   $('bandeauNotif').classList.toggle('cache', !besoin);
 }
