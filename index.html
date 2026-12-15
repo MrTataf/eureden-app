@@ -626,7 +626,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.9</div>
+  <div class="version">Eureden · version 2.10</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2103,7 +2103,7 @@ function nouvelleAlerte(){
     <label for="fgAlTitre">En quelques mots</label><input id="fgAlTitre" maxlength="60" placeholder="ex. ${alCat==='qualite'?'De la farine dans la dinde':"Fuite d'huile au pied du BR3"}">
     <label for="fgTexte">Détails (facultatif)</label><textarea id="fgTexte" rows="3" maxlength="600" style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa" placeholder="Où ? Qu'est-ce qui a été fait ? Qui est prévenu ?"></textarea>
     <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAlerte()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAlerte"></div>
-    <p class="sous" style="margin-top:8px">Tout le monde la verra. Elle s'effacera toute seule au bout de 3 jours.</p>`,
+    <p class="sous" style="margin-top:8px">Tout le monde la verra. Si elle n'est pas réglée au bout de 3 jours, elle passe dans « Attente », puis s'efface après 15 jours.</p>`,
     async ()=>{
       const titre=$('fgAlTitre').value.trim(); if(!titre){ toast('Écris au moins quelques mots'); return false; }
       let photo='';
