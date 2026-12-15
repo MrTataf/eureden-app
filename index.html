@@ -517,6 +517,20 @@
   .mt-lieu span:last-child{flex-shrink:0}
   #mtDetails{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   header.compact .salut p{white-space:nowrap;font-size:12px}
+
+  /* ---------- Annonces ---------- */
+  .an-carte{background:#fff;border:1px solid var(--bord);border-left:6px solid var(--or);border-radius:14px;padding:14px;margin:12px 16px 0}
+  .an-carte.epinglee{border-left-color:#e53935;background:#fffaf9}
+  .an-carte.expiree{opacity:.55}
+  .an-carte .al-haut b{font-size:16px}
+  .an-carte .al-texte a{color:var(--vert2);word-break:break-all}
+  .annonce{cursor:pointer;align-items:flex-start}
+  .an-court{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .an-vignette{width:58px;height:58px;border-radius:10px;object-fit:cover;flex-shrink:0}
+  .champ-texte{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa}
+  nav.onglets button{position:relative}
+  .nav-ico{position:absolute;top:2px;left:50%;width:0;height:0;font-style:normal}
+  .nav-nb{top:-4px;right:auto;left:6px;min-width:18px;height:18px;font-size:10px;padding:0 5px}
 </style>
 </head>
 <body>
@@ -596,7 +610,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.2</div>
+  <div class="version">Eureden · version 2.3</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -640,7 +654,7 @@
 
   <section>
     <div class="titre"><h2>Dernières annonces</h2><a href="#" onclick="aller('annonces');return false">Tout voir</a></div>
-    <div class="annonce"><div class="tag" style="background:var(--or)"></div><div><b>Bienvenue sur l'appli 🎉</b><p>Première version de l'application Eureden. Les rubriques arrivent petit à petit.</p><time>Aujourd'hui</time></div></div>
+    <div id="accueilAnnonces"></div>
   </section>
 </main>
 
@@ -676,7 +690,11 @@
   <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Lancer une alerte</button></div>
   <div id="listeAlertes"></div>
 </main>
-<main id="annonces" class="vue"><div class="entete-vue"><h1>📢 Annonces</h1></div><div class="bientot"><div class="gros">📣</div><h2>Bientôt ici</h2><p>Toutes les annonces du site.</p></div></main>
+<main id="annonces" class="vue">
+  <div class="entete-vue" style="background:#c77d0a"><h1>📢 Annonces</h1><p class="sous-entete">Les infos du site</p></div>
+  <div style="padding:16px 16px 0"><button class="btn or cache" id="btnPublier" style="margin-top:0" onclick="nouvelleAnnonce()">➕ Publier une annonce</button></div>
+  <div id="listeAnnonces"></div>
+</main>
 
 <!-- PROFIL -->
 <main id="profil" class="vue">
@@ -766,7 +784,7 @@
   <button data-v="accueil" class="on" onclick="aller('accueil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button data-v="planning" onclick="aller('planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</button>
   <button data-v="relais" class="centre" onclick="aller('relais')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
-  <button data-v="annonces" onclick="aller('annonces')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Annonces</button>
+  <button data-v="annonces" onclick="aller('annonces')"><i class="nav-ico"><i class="pastille-nb nav-nb cache" id="nbAnnonces"></i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Annonces</button>
   <button data-v="profil" onclick="aller('profil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav>
 </div>
@@ -800,6 +818,7 @@
   <h3 id="eTitre">Modifier</h3>
   <label for="eNom">Nom affiché</label>
   <input id="eNom" maxlength="40">
+  <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
   <button class="btn" onclick="sauverEdition()">Enregistrer</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleCompte')">Annuler</button>
@@ -944,7 +963,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence(); majAlertes();
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces();
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -1125,7 +1144,7 @@ async function chargerComptes(){
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
       : !c.user_id ? `<span class="badge b-attente">À activer · code ${esc(c.code)}</span>`
-      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'');
+      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.peut_annoncer&&!c.est_admin?'<span class="badge b-admin">📢 Annonces</span>':'');
     const actions = `<div class="actions"><button onclick="ouvrirEdition('${c.id}')">✏️ Modifier</button>` + (soi ? '' : `
         <button onclick="reinitialiser('${c.id}')">🔑 Réinitialiser</button>
         <button onclick="basculer('${c.id}')">${c.actif?'⏸ Désactiver':'▶ Réactiver'}</button>
@@ -1164,6 +1183,7 @@ function ouvrirEdition(id){
   $('eTitre').textContent='Modifier '+nomDe(compteEdite);
   $('eNom').value=compteEdite.libelle||'';
   $('eAdmin').checked=!!compteEdite.est_admin;
+  $('eAnnonce').checked=!!compteEdite.peut_annoncer;
   $('ligneAdmin').classList.toggle('cache', compteEdite.id===moi.id);
   $('feuilleCompte').classList.add('vu');
 }
@@ -1172,6 +1192,7 @@ async function sauverEdition(){
   if(!libelle) return toast('Le nom ne peut pas être vide');
   const maj={libelle};
   if(compteEdite.id!==moi.id) maj.est_admin=$('eAdmin').checked;
+  maj.peut_annoncer=$('eAnnonce').checked;
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
   if(error) return toast('Erreur : '+error.message);
   if(compteEdite.id===moi.id){ Object.assign(moi, maj); remplirProfil(); }
@@ -1863,8 +1884,8 @@ async function compresserPhoto(fichier, max=1600){
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.8));
 }
-async function envoyerPhoto(blob){
-  const nom=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+async function envoyerPhoto(blob, dossier=''){
+  const nom=`${dossier}${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
   const {error}=await sb.storage.from('alertes').upload(nom, blob, {contentType:'image/jpeg'});
   if(error) throw error;
   return nom;
@@ -2080,6 +2101,92 @@ function ouvrirRelaisDepuisAlerte(id){
 setInterval(majAlertes, 5*60000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') majAlertes(); });
 
+// ---------------------------------------------------------------- Annonces
+let anListe=[], photoAnnonceBlob=null;
+const anVuesLe = () => { try{ return localStorage.getItem('annoncesVuesLe')||''; }catch(e){ return ''; } };
+const peutAnnoncer = () => moi && (moi.est_admin || moi.peut_annoncer);
+const anVisible = a => !a.expire_le || new Date(a.expire_le) > new Date();
+function texteAvecLiens(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+async function chargerAnnonces(){
+  const {data,error}=await sb.from('app_annonces').select('*').order('cree_le',{ascending:false}).limit(60);
+  if(error) return false;
+  anListe=data.sort((a,b)=>(b.epinglee-a.epinglee) || b.cree_le.localeCompare(a.cree_le));
+  await chargerUrlsPhotos(anListe.map(a=>a.photo));
+  return true;
+}
+async function majAnnonces(){
+  if(!moi || !await chargerAnnonces()) return;
+  const v=anVuesLe(), nb=anListe.filter(a=>anVisible(a) && a.cree_le>v).length;
+  const p=$('nbAnnonces'); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
+  // accueil : les 2 dernières
+  const l=anListe.filter(anVisible).slice(0,2);
+  $('accueilAnnonces').innerHTML = l.length ? l.map(a=>`<div class="annonce" onclick="aller('annonces')">
+      <div class="tag" style="background:${a.epinglee?'#e53935':'var(--or)'}"></div>
+      <div style="min-width:0;flex:1"><b>${a.epinglee?'📌 ':''}${esc(a.titre)}</b>${a.cree_le>v?' <span class="al-nouveau">NOUVEAU</span>':''}
+      ${a.texte?`<p class="an-court">${esc(a.texte)}</p>`:''}<time>${ilYa(a.cree_le)} · ${esc(a.auteur_nom)}</time></div>
+      ${a.photo&&urlsPhotos[a.photo]?`<img class="an-vignette" src="${urlsPhotos[a.photo]}" alt="">`:''}</div>`).join('')
+    : '<div class="annonce"><div class="tag" style="background:#ccc"></div><div><b>Aucune annonce pour l\'instant</b></div></div>';
+}
+async function afficherAnnonces(){
+  $('btnPublier').classList.toggle('cache', !peutAnnoncer());
+  if(!anListe.length) $('listeAnnonces').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
+  if(!await chargerAnnonces()){ $('listeAnnonces').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
+  const v=anVuesLe(), visibles=anListe.filter(anVisible), expirees=anListe.filter(a=>!anVisible(a) && (moi.est_admin || a.auteur_id===moi.id));
+  const carte=a=>{
+    const gere = a.auteur_id===moi.id || moi.est_admin;
+    return `<div class="an-carte ${a.epinglee?'epinglee':''} ${anVisible(a)?'':'expiree'}">
+      <div class="al-haut"><b>${a.epinglee?'📌 ':''}${esc(a.titre)}</b>${a.cree_le>v&&anVisible(a)?'<span class="al-nouveau">NOUVEAU</span>':''}</div>
+      ${a.texte?`<div class="al-texte">${texteAvecLiens(a.texte)}</div>`:''}
+      ${a.photo&&urlsPhotos[a.photo]?`<img class="al-photo" src="${urlsPhotos[a.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`:''}
+      <div class="al-signature">${avatarHTML({avatar:a.auteur_avatar,couleur:a.auteur_couleur,libelle:a.auteur_nom},'mini')}<span>${esc(a.auteur_nom)} · ${ilYa(a.cree_le)}${a.expire_le?` · ${anVisible(a)?'jusqu\'au':'expirée le'} ${new Date(a.expire_le).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}`:''}</span></div>
+      ${gere?`<div class="al-actions">
+        ${moi.est_admin?`<button onclick="epinglerAnnonce('${a.id}',${!a.epinglee})">${a.epinglee?'📌 Désépingler':'📌 Épingler'}</button>`:''}
+        <button class="danger" onclick="supprimerAnnonce('${a.id}')">🗑 Supprimer</button></div>`:''}
+    </div>`;
+  };
+  let h = visibles.length ? visibles.map(carte).join('') : '<div class="info-vide">📭 Aucune annonce pour l\'instant.</div>';
+  if(expirees.length) h+='<h4 class="al-titre-sec">Expirées (visibles par toi seul)</h4>'+expirees.map(carte).join('');
+  $('listeAnnonces').innerHTML=h+'<div style="height:20px"></div>';
+  try{ localStorage.setItem('annoncesVuesLe', new Date().toISOString()); }catch(e){}
+  majAnnonces();
+}
+async function photoAnnonce(){ const b=await choisirPhoto(); if(b){ photoAnnonceBlob=b; $('apercuAnnonce').innerHTML=apercuHTML(b,"photoAnnonceBlob=null;this.parentNode.remove()"); } }
+function nouvelleAnnonce(){
+  photoAnnonceBlob=null;
+  ouvrirFeuille('📢 Nouvelle annonce', `
+    <label for="fgAnTitre">Titre</label><input id="fgAnTitre" maxlength="80" placeholder="ex. Repas de fin d'année le 19 décembre">
+    <label for="fgAnTexte">Message</label><textarea id="fgAnTexte" rows="5" maxlength="2000" class="champ-texte" placeholder="Les détails…"></textarea>
+    <label for="fgAnDuree">Afficher pendant</label>
+    <select id="fgAnDuree"><option value="">Sans limite</option><option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>1 semaine</option><option value="14">2 semaines</option><option value="31">1 mois</option></select>
+    ${moi.est_admin?'<label class="coche"><input type="checkbox" id="fgAnEpingle"> 📌 Épingler en haut</label>':''}
+    <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAnnonce()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAnnonce"></div>`,
+    async ()=>{
+      const titre=$('fgAnTitre').value.trim(); if(!titre){ toast('Indique un titre'); return false; }
+      const j=$('fgAnDuree').value, expire_le = j ? new Date(Date.now()+j*864e5).toISOString() : null;
+      let photo='';
+      if(photoAnnonceBlob){ try{ photo=await envoyerPhoto(photoAnnonceBlob,'annonces/'); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
+      const {error}=await sb.from('app_annonces').insert({...signature(), titre, texte:$('fgAnTexte').value.trim(), photo, expire_le, epinglee:!!$('fgAnEpingle')?.checked});
+      if(error){ toast('Pas publiée : '+error.message); return false; }
+      toast('Annonce publiée 📢'); afficherAnnonces();
+    }, null, '📢 Publier');
+  setTimeout(()=>$('fgAnTitre').focus(),200);
+}
+async function epinglerAnnonce(id, v){
+  const {error}=await sb.from('app_annonces').update({epinglee:v}).eq('id',id);
+  if(error) return toast('Erreur : '+error.message);
+  afficherAnnonces();
+}
+async function supprimerAnnonce(id){
+  if(!await demander('Supprimer cette annonce pour tout le monde ?','Supprimer')) return;
+  const a=anListe.find(x=>x.id===id);
+  const {error}=await sb.from('app_annonces').delete().eq('id',id);
+  if(error) return toast('Erreur : '+error.message);
+  if(a?.photo) sb.storage.from('alertes').remove([a.photo]).then(()=>{});
+  toast('Annonce supprimée'); afficherAnnonces();
+}
+setInterval(majAnnonces, 5*60000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') majAnnonces(); });
+
 // ---------------------------------------------------------------- Navigation
 let vueCourante='accueil', pileVues=[];
 function aller(v, parRetour){
@@ -2094,7 +2201,8 @@ function aller(v, parRetour){
   if(v==='planning') chargerPlanning();
   if(v==='relais') window._chRelais=chargerRelais();
   if(v==='alertes') afficherAlertes();
-  if(v==='accueil') majAlertes();
+  if(v==='accueil'){ majAlertes(); majAnnonces(); }
+  if(v==='annonces') afficherAnnonces();
   if(v==='admin') ongletAdmin('comptes');
 }
 
