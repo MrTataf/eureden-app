@@ -456,6 +456,13 @@
   .bh-bas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .bh-boite .lien{margin-top:10px}
   .barre .avatar img,.menu .haut .avatar img{filter:none!important;height:100%!important;width:100%}
+  .plan tr.groupe td.gj{font-size:10px;line-height:1;font-weight:800;color:#fff;text-align:center;padding:0;letter-spacing:0}
+  .plan tr.groupe td.gj small{display:block;font-size:8px;font-weight:600;opacity:.7;margin-bottom:1px}
+  .plan tr.groupe td.gj-we{background:#3a423e}
+  .plan tr.groupe td.gj-fe{background:#b3261e}
+  .plan tr.groupe td.gj-auj{background:var(--or);color:#fff}
+  .plan tr.groupe td.lun{border-left:2px solid #fff}
+  .plan tr.groupe td{height:26px}
 </style>
 </head>
 <body>
@@ -535,7 +542,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 1.7</div>
+  <div class="version">Eureden · version 1.8</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1278,7 +1285,8 @@ function tableHTML(pourExport){
   if(orph.length) blocs.push({nom:'Sans poste', l:trier(orph)});
   blocs.forEach(b=>{
     if(!b.l.length) return;
-    h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td><td colspan="${jours.length}"></td></tr>`;
+    h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td>${pourExport ? `<td colspan="${jours.length}"></td>`
+      : jours.map(d=>{ const k=iso(d); return `<td class="gj ${d.getDay()%6===0?'gj-we':''} ${estFerie(k)?'gj-fe':''} ${k===auj?'gj-auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small>${d.getDate()}</td>`; }).join('')}</tr>`;
     b.l.forEach(s=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
   });
   return h+'</tbody></table>';
