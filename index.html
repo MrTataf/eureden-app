@@ -512,6 +512,11 @@
   header.compact .salut h1{white-space:normal;overflow:visible;text-overflow:clip;font-size:18px;line-height:1.15;word-break:break-word}
   header.compact .barre img.logo-mini{height:26px}
   header.compact .barre{gap:10px}
+  .mt-lieu{font-size:10.5px;gap:8px;align-items:center}
+  .mt-lieu span{white-space:nowrap}
+  .mt-lieu span:last-child{flex-shrink:0}
+  #mtDetails{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  header.compact .salut p{white-space:nowrap;font-size:12px}
 </style>
 </head>
 <body>
@@ -2130,7 +2135,7 @@ async function majMeteo(force){
   $('mtTemp').textContent=Math.round(c.temperature_2m)+'°';
   $('mtDesc').innerHTML=`<b>${desc}</b>ressenti ${Math.round(c.apparent_temperature)}°`;
   $('mtMinMax').innerHTML=`<span>↑ ${Math.round(j.temperature_2m_max[0])}°</span><span>↓ ${Math.round(j.temperature_2m_min[0])}°</span>`;
-  $('mtDetails').textContent=`🌧️ ${j.precipitation_sum[0]} mm · ${j.precipitation_probability_max[0]??0}%   💨 ${Math.round(c.wind_speed_10m)} km/h`;
+  $('mtDetails').textContent=`🌧️ ${j.precipitation_sum[0]} mm · ${j.precipitation_probability_max[0]??0}%  💨 ${Math.round(c.wind_speed_10m)} km/h`;
   // les prochaines heures, toutes les 3 h
   const maintenant=new Date(), idx=d.hourly.time.findIndex(t=>new Date(t)>maintenant);
   let h='';
