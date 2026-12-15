@@ -596,7 +596,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.1</div>
+  <div class="version">Eureden · version 2.2</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2081,8 +2081,12 @@ setInterval(majAlertes, 5*60000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') majAlertes(); });
 
 // ---------------------------------------------------------------- Navigation
-function aller(v){
+let vueCourante='accueil', pileVues=[];
+function aller(v, parRetour){
   if(v==='admin' && !moi?.est_admin) v='accueil';
+  if(!parRetour && v!==vueCourante){ pileVues.push(vueCourante); if(pileVues.length>30) pileVues.shift(); }
+  if(v==='accueil' && !parRetour) pileVues=[];
+  vueCourante=v;
   document.querySelectorAll('.vue').forEach(e=>e.classList.toggle('active',e.id===v));
   document.querySelectorAll('nav.onglets button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   menu(false); window.scrollTo(0,0);
@@ -2093,6 +2097,31 @@ function aller(v){
   if(v==='accueil') majAlertes();
   if(v==='admin') ongletAdmin('comptes');
 }
+
+// ---------------------------------------------------------------- Bouton « retour » du téléphone
+function retourApp(){
+  const ouvert = id => !$(id).classList.contains('cache');
+  if(ouvert('visionneuse')){ $('visionneuse').classList.add('cache'); return true; }
+  if(ouvert('pageEntiere')){ fermerPage(); return true; }
+  if($('modale').classList.contains('vu')){ $('modaleNon').click(); return true; }
+  const feuilles=[...document.querySelectorAll('.modale.feuille.vu')];
+  if(feuilles.length){ feuilles.at(-1).classList.remove('vu'); return true; }
+  if(document.body.classList.contains('menu-ouvert')){ menu(false); return true; }
+  if(peinture){ basculerPeinture(); return true; }
+  if(vueCourante==='relais' && (ouvert('rlForm') || ouvert('rlDetail'))){ chargerRelais(); return true; }
+  if(pileVues.length){ aller(pileVues.pop(), true); return true; }
+  if(vueCourante!=='accueil'){ aller('accueil', true); return true; }
+  return false;
+}
+try{
+  history.replaceState({racine:1}, '');
+  history.pushState({garde:1}, '');
+  window.addEventListener('popstate', ()=>{
+    if(!$('app').classList.contains('vu')) return;          // écran de connexion : on laisse sortir
+    if(retourApp()) history.pushState({garde:1}, '');
+    else history.back();                                      // à l'accueil sans rien d'ouvert : on quitte
+  });
+}catch(e){}
 function menu(ouvrir){ document.body.classList.toggle('menu-ouvert',ouvrir); }
 function bientot(nom){ menu(false); toast('« '+nom+' » arrive bientôt 🚧'); }
 
