@@ -531,6 +531,9 @@
   nav.onglets button{position:relative}
   .nav-ico{position:absolute;top:2px;left:50%;width:0;height:0;font-style:normal}
   .nav-nb{top:-4px;right:auto;left:6px;min-width:18px;height:18px;font-size:10px;padding:0 5px}
+  .bandeau-notif{display:flex;align-items:center;gap:10px;margin:14px 16px 0;background:#fff4dc;border:1px solid #f2d08a;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:600}
+  .bandeau-notif span{flex:1}
+  .bandeau-notif button{background:var(--or);color:#fff;font-weight:800;padding:8px 12px;border-radius:10px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -610,7 +613,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.3</div>
+  <div class="version">Eureden · version 2.4</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -635,6 +638,8 @@
     <div class="mt-heures" id="mtHeures"></div>
     <div class="mt-lieu"><span id="mtDetails"></span><span>📍 Saint-Allouestre</span></div>
   </div>
+
+  <div class="bandeau-notif cache" id="bandeauNotif"><span>🔔 Active les notifications sur ce téléphone pour être prévenu des alertes.</span><button onclick="activerNotifs()">Activer</button></div>
 
   <section>
     <div class="titre"><h2>Accès rapide</h2></div>
@@ -715,6 +720,11 @@
     <div class="infos-profil" style="text-align:left;margin-top:14px">
       <div class="ligne"><span>Login</span><b id="pLogin"></b></div>
     </div>
+  </div>
+  <div class="bloc">
+    <h3>🔔 Notifications</h3>
+    <label class="coche" style="margin-top:8px"><input type="checkbox" id="pNotif" onchange="basculerNotifs(this)"> Recevoir les alertes et les annonces sur ce téléphone</label>
+    <p class="sous" id="pNotifEtat" style="margin-top:8px"></p>
   </div>
   <div class="bloc">
     <h3>Changer mon mot de passe</h3>
@@ -819,6 +829,7 @@
   <label for="eNom">Nom affiché</label>
   <input id="eNom" maxlength="40">
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
+  <label class="coche"><input type="checkbox" id="eNotif"> 🔔 Notifications activées</label>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
   <button class="btn" onclick="sauverEdition()">Enregistrer</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleCompte')">Annuler</button>
@@ -963,7 +974,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces();
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majEtatNotif(); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -1144,7 +1155,7 @@ async function chargerComptes(){
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
       : !c.user_id ? `<span class="badge b-attente">À activer · code ${esc(c.code)}</span>`
-      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'');
+      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
     const actions = `<div class="actions"><button onclick="ouvrirEdition('${c.id}')">✏️ Modifier</button>` + (soi ? '' : `
         <button onclick="reinitialiser('${c.id}')">🔑 Réinitialiser</button>
         <button onclick="basculer('${c.id}')">${c.actif?'⏸ Désactiver':'▶ Réactiver'}</button>
@@ -1184,6 +1195,7 @@ function ouvrirEdition(id){
   $('eNom').value=compteEdite.libelle||'';
   $('eAdmin').checked=!!compteEdite.est_admin;
   $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
+  $('eNotif').checked=!!compteEdite.notif;
   $('ligneAdmin').classList.toggle('cache', compteEdite.id===moi.id);
   $('feuilleCompte').classList.add('vu');
 }
@@ -1193,6 +1205,7 @@ async function sauverEdition(){
   const maj={libelle};
   if(compteEdite.id!==moi.id) maj.est_admin=$('eAdmin').checked;
   maj.peut_annoncer=$('eAnnonce').checked;
+  maj.notif=$('eNotif').checked;
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
   if(error) return toast('Erreur : '+error.message);
   if(compteEdite.id===moi.id){ Object.assign(moi, maj); remplirProfil(); }
@@ -2186,6 +2199,66 @@ async function supprimerAnnonce(id){
 }
 setInterval(majAnnonces, 5*60000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') majAnnonces(); });
+
+// ---------------------------------------------------------------- Notifications
+const VAPID_PUBLIC='BJ45KKHzFhaRks-V2iWsM7aAzAlUWlMx0tTVoz0hklFdOa__5XpFlcpimFsAVDUJBHxeWFivfJIbNxNiPzU2Nkc';
+const notifPossible = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let swReg=null;
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r=>{ swReg=r; majEtatNotif(); }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message', e=>{ if(e.data?.ouvrir) ouvrirDepuisLien(e.data.ouvrir); });
+}
+function ouvrirDepuisLien(h){
+  h=(h||'').replace('#','');
+  if(!h || !moi) return;
+  if(h.startsWith('alertes-')) ouvrirAlertes(h.slice(8));
+  else if(['annonces','planning','relais','profil'].includes(h)) aller(h);
+  try{ history.replaceState(history.state,'',location.pathname); }catch(e){}
+}
+function b64VersOctets(s){ const p='='.repeat((4-s.length%4)%4), b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...b].map(c=>c.charCodeAt(0))); }
+async function abonnementAppareil(){
+  if(!swReg) swReg=await navigator.serviceWorker.getRegistration();
+  return swReg ? await swReg.pushManager.getSubscription() : null;
+}
+async function activerNotifs(){
+  if(!notifPossible()) return toast('Notifications impossibles ici : ajoute l\'appli à l\'écran d\'accueil');
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){ majEtatNotif(); return toast('Notifications refusées dans les réglages du téléphone'); }
+  try{
+    if(!swReg) swReg=await Promise.race([navigator.serviceWorker.ready, new Promise((_,ko)=>setTimeout(()=>ko(new Error('fichier sw.js introuvable sur GitHub')),6000))]);
+    let sub=await swReg.pushManager.getSubscription();
+    if(!sub) sub=await swReg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64VersOctets(VAPID_PUBLIC)});
+    const k=sub.toJSON().keys;
+    const r1=await sb.from('app_push').upsert({endpoint:sub.endpoint, compte_id:moi.id, p256dh:k.p256dh, auth:k.auth});
+    if(r1.error) throw r1.error;
+    const r2=await sb.rpc('app_modifier_notif',{p_actif:true}); if(r2.error) throw r2.error;
+    moi.notif=true; toast('🔔 Notifications activées'); majEtatNotif();
+  }catch(e){ toast('Erreur : '+(e.message||e)); majEtatNotif(); }
+}
+async function desactiverNotifs(){
+  try{
+    const sub=await abonnementAppareil();
+    if(sub){ await sb.from('app_push').delete().eq('endpoint',sub.endpoint); await sub.unsubscribe(); }
+  }catch(e){}
+  await sb.rpc('app_modifier_notif',{p_actif:false});
+  moi.notif=false; toast('🔕 Notifications désactivées'); majEtatNotif();
+}
+function basculerNotifs(c){ c.checked ? activerNotifs() : desactiverNotifs(); }
+async function majEtatNotif(){
+  if(!moi || !$('pNotif')) return;
+  let etat='', sub=null;
+  if(!notifPossible()) etat='⚠️ Pas disponible ici. Sur iPhone, ajoute d\'abord l\'appli à l\'écran d\'accueil (Safari → Partager).';
+  else {
+    try{ sub=await abonnementAppareil(); }catch(e){}
+    if(Notification.permission==='denied') etat='⛔ Bloquées dans les réglages du téléphone (Réglages → Applis → Chrome → Notifications).';
+    else if(moi.notif && sub) etat='✅ Activées sur ce téléphone.';
+    else if(moi.notif) etat='⚠️ Activées sur ton compte mais pas encore sur ce téléphone.';
+    else etat='Désactivées.';
+  }
+  $('pNotif').checked=!!moi.notif; $('pNotifEtat').textContent=etat;
+  const besoin = notifPossible() && moi.notif && !sub && Notification.permission!=='denied';
+  $('bandeauNotif').classList.toggle('cache', !besoin);
+}
 
 // ---------------------------------------------------------------- Navigation
 let vueCourante='accueil', pileVues=[];
