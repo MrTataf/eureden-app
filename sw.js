@@ -8,7 +8,7 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(d.titre || 'Eureden', {
     body: d.texte || '',
     icon: 'icone-192.png',
-    badge: 'icone-192.png',
+    badge: 'badge.png',
     tag: d.tag || undefined,
     renotify: !!d.tag,
     vibrate: [200, 100, 200],
