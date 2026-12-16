@@ -578,6 +578,13 @@
   .grille .tuile:not(.tuile-signal){display:flex;align-items:center;gap:12px;text-align:left;padding:14px}
   .grille .tuile:not(.tuile-signal) .e{margin:0;flex-shrink:0}
   .grille .tuile:not(.tuile-signal) span{font-size:14px}
+  .imp-texte{width:100%;padding:10px;border:1.5px solid var(--bord);border-radius:12px;font:12px/1.4 ui-monospace,monospace;background:#fafbfa;white-space:pre;overflow-x:auto}
+  .imp-pb{margin-top:12px;padding:10px 12px;background:#fff4dc;border-radius:12px;font-size:13px;color:#7a5200}
+  .imp-grille{margin-top:12px;overflow-x:auto;border:1px solid var(--bord);border-radius:12px}
+  .imp-grille table{border-collapse:collapse;font-size:10px}
+  .imp-grille th,.imp-grille td{border:1px solid #e3e8e5;min-width:24px;height:22px;text-align:center;padding:0 2px;font-weight:700}
+  .imp-grille th.we{background:#eceeed}
+  .imp-grille th.nom{position:sticky;left:0;background:#fff;text-align:left;white-space:nowrap;padding:0 6px;font-size:11px}
 </style>
 </head>
 <body>
@@ -655,7 +662,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.5</div>
+  <div class="version">Eureden · version 3.6</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -790,6 +797,18 @@
     <button data-t="comptes" class="on" onclick="ongletAdmin('comptes')">👥 Comptes</button>
     <button data-t="horaires" onclick="ongletAdmin('horaires')">🕒 Horaires</button>
     <button data-t="postes" onclick="ongletAdmin('postes')">🏭 Postes</button>
+    <button data-t="import" onclick="ongletAdmin('import')">📥 Coller</button>
+  </div>
+  <div id="adm_import" class="cache">
+    <div class="bloc">
+      <h3>📥 Coller un planning</h3>
+      <p class="sous">Colle ici la liste que Claude t'a préparée à partir de la photo du planning papier. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
+      <label for="impMois">Mois</label><input type="month" id="impMois">
+      <label for="impTexte">Liste</label>
+      <textarea id="impTexte" rows="8" class="imp-texte" placeholder="KERLEAU P|1:F|REC/or AM/ve M/ve AM/ve&#10;DESNOS A|1:F|J/ja J/ja J/ja J/ja"></textarea>
+      <button class="btn" onclick="apercuImport()">👀 Voir l'aperçu</button>
+      <div id="impApercu"></div>
+    </div>
   </div>
   <div id="adm_horaires" class="cache">
     <div class="bloc">
@@ -1647,10 +1666,68 @@ function choixCouleurs(actuelle){
 
 // ---------------------------------------------------------------- Admin : onglets
 function ongletAdmin(t){
-  ['comptes','horaires','postes'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  ['comptes','horaires','postes','import'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='import') ouvrirImport(); else chargerAdminPlanning();
 }
+// ---------------------------------------------------------------- Admin : coller un planning
+const IMP_COUL={ve:[140,195,80],ja:[245,215,20],sa:[245,175,145],bl:[15,110,170],gb:[165,180,210],ro:[220,40,40],vi:[125,85,170],or:[245,150,40]};
+let impCases=[];
+const cleNom = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim().replace(/\s+/g,' ').replace(/^(.*) (.)[^ ]*$/,'$1 $2');
+const rgb = h => [1,3,5].map(i=>parseInt(couleurHex(h).substr(i,2),16));
+function codePour(txt){
+  const [c,k]=txt.split('/'); const cand=codes.filter(x=>!x.compte_id && x.code.toUpperCase()===(c||'').trim().toUpperCase());
+  if(!cand.length) return null;
+  const cible=IMP_COUL[(k||'').trim()]; if(!cible) return cand[0];
+  const dist=x=>{ const [r,g,b]=rgb(x.couleur); return (r-cible[0])**2+(g-cible[1])**2+(b-cible[2])**2; };
+  return cand.slice().sort((a,b)=>dist(a)-dist(b))[0];
+}
+async function ouvrirImport(){
+  if(!$('impMois').value){ const d=new Date(); d.setMonth(d.getMonth()+1); $('impMois').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+}
+async function apercuImport(){
+  const [a,m]=($('impMois').value||'').split('-').map(Number); if(!a) return toast('Choisis le mois');
+  if(!await chargerRef()) return;
+  const nbJ=new Date(a,m,0).getDate(), lundis=[];
+  for(let d=1; d<=nbJ; d++) if(new Date(a,m-1,d).getDay()===1) lundis.push(d);
+  const parCle={}; salaries.forEach(s=>parCle[cleNom(s.nom)]=s);
+  const pb=[], res={}; impCases=[];
+  const poser=(s,d,txt)=>{ if(d<1||d>nbJ) return pb.push(`Jour ${d} hors du mois (${s.nom})`); const c=codePour(txt); if(!c) return pb.push(`Code inconnu « ${txt.split('/')[0]} » (${s.nom})`); res[s.id+'|'+d]=c; };
+  $('impTexte').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const [nom,iso1='',sem='']=l.split('|').map(x=>x.trim());
+    const s=parCle[cleNom(nom)]; if(!s) return pb.push(`Nom introuvable : ${nom}`);
+    sem.split(/\s+/).filter(Boolean).forEach((t,i)=>{
+      const r=t.match(/^(\d+)-(\d+):(.+)$/);
+      if(r){ for(let d=+r[1]; d<=+r[2]; d++) poser(s,d,r[3]); return; }
+      if(t==='-'||lundis[i]==null) return;
+      for(let d=lundis[i]; d<lundis[i]+5 && d<=nbJ; d++) poser(s,d,t);
+    });
+    iso1.split(/\s+/).filter(Boolean).forEach(t=>{ const [d,c]=t.split(':'); poser(s,+d,c); });
+  });
+  impCases=Object.entries(res).map(([k,c])=>{ const [sid,d]=k.split('|'); return {salarie_id:sid, jour:`${a}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, code_id:c.id}; });
+  const lignes=trier([...salaries]).filter(s=>Object.keys(res).some(k=>k.startsWith(s.id+'|')));
+  const ordreG=Object.fromEntries(groupes.map(g=>[g.id,g.ordre]));
+  lignes.sort((x,y)=>(ordreG[x.groupe_id]??99)-(ordreG[y.groupe_id]??99)||x.ordre-y.ordre);
+  let h='';
+  if(pb.length) h+=`<div class="imp-pb"><b>⚠️ ${pb.length} problème${pb.length>1?'s':''}</b><br>${pb.slice(0,12).map(esc).join('<br>')}${pb.length>12?'<br>…':''}</div>`;
+  if(impCases.length){
+    h+=`<div class="imp-grille"><table><tr><th></th>${Array.from({length:nbJ},(_,i)=>`<th class="${new Date(a,m-1,i+1).getDay()%6===0?'we':''}">${i+1}</th>`).join('')}</tr>`+
+      lignes.map(s=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:nbJ},(_,i)=>{ const c=res[s.id+'|'+(i+1)]; return c?`<td style="background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}" title="${esc(c.libelle||'')}">${esc(c.code)}</td>`:'<td></td>'; }).join('')}</tr>`).join('')+'</table></div>';
+    h+=`<button class="btn" onclick="validerImport()">✅ Valider (${impCases.length} cases)</button><p class="sous" style="text-align:center">Les cases listées remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
+  } else if(!pb.length) h+='<p class="sous">Rien à importer : colle la liste au-dessus.</p>';
+  $('impApercu').innerHTML=h;
+}
+async function validerImport(){
+  if(!impCases.length) return;
+  for(let i=0;i<impCases.length;i+=400){
+    const {error}=await sb.from('app_planning').upsert(impCases.slice(i,i+400));
+    if(error) return toast('Erreur : '+error.message);
+  }
+  toast(`Planning enregistré ✅ (${impCases.length} cases)`);
+  const [a,m]=$('impMois').value.split('-').map(Number); moisAff=new Date(a,m-1,1);
+  impCases=[]; $('impApercu').innerHTML=''; $('impTexte').value=''; aller('planning'); modePlanning('equipe');
+}
+
 async function chargerAdminPlanning(){
   if(!listeComptes.length) await chargerComptes();
   if(!await chargerRef()) return;
