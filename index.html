@@ -669,6 +669,9 @@
   .h-bascule button{flex:1;padding:7px;border-radius:9px;font-weight:700;font-size:13px;background:none;color:var(--gris)}
   .h-bascule button.on{background:#fff;color:var(--texte);box-shadow:0 1px 3px rgba(0,0,0,.1)}
   .h-fer-stat{background:#fbeaf3!important}.h-fer-stat b{color:#b5367a}
+  .h-poste{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:800;vertical-align:1px}
+  .h-poste-lib{margin-left:5px;font-size:12px;color:var(--gris)}
+  .h-impr td:nth-child(2){width:150px}
 </style>
 </head>
 <body>
@@ -747,7 +750,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2773,7 +2776,7 @@ async function afficherHeures(){
   const d0=lundiDe(hMois), fm=new Date(hMois.getFullYear(), hMois.getMonth()+1, 0), d1=new Date(lundiDe(fm)); d1.setDate(d1.getDate()+6);
   $('hListe').innerHTML='<div class="info-vide">Chargement…</div>';
   if(!await chargerHeures(iso(d0), iso(d1))) return;
-  majBoutonRemplir();
+  majBoutonRemplir(); await chargerPostes(iso(hMois), iso(fm));
   const mois=hMois.getMonth(), jourParJour=hReg.objectif*60/5;
   const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
   const ecartTxt=(v,cl)=>`<em class="${cl?(v>0?'plus':v<0?'moins':''):''}">${v>0?'+':''}${minEnTxt(v)}</em>`;
@@ -2789,7 +2792,8 @@ async function afficherHeures(){
     h+=`<div class="h-sem"><div class="h-sem-t"><b>Semaine ${numSemaine(l)}${coupee?`<small>du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])}</small>`:''}</b><span>${minEnTxt(tot)} / ${minEnTxt(obj)}</span>${ecartTxt(tot-obj-rec,1)}</div>`;
     jours.forEach(d=>{
       const k=iso(d), e=hData[k], nomJ=d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''), t=e?TYPES_H[e.type]||TYPES_H.travail:null, x=dureeJour(e);
-      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : `${t[0]} ${t[1]}${x.fer?` <span class="h-fer">🎉 ${minEnTxt(x.fer)} fériées${e.ferie_ok===false&&e.note&&e.note.startsWith('Nuit veille')?' (à confirmer)':''}</span>`:''}`;
+      const pc=hPostes[k];
+      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : `${t[0]} ${t[1]}${pc&&e.type!=='recup'?` <span class="h-poste" style="${styleCode(pc)}">${esc(pc.code)}</span><span class="h-poste-lib">${esc(pc.libelle||'')}</span>`:''}${x.fer?` <span class="h-fer">🎉 ${minEnTxt(x.fer)} fériées${e.ferie_ok===false&&e.note&&e.note.startsWith('Nuit veille')?' (à confirmer)':''}</span>`:''}`;
       h+=`<button class="h-jour ${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}" onclick="editerHeures('${k}')">
         <span class="h-date"><b>${nomJ}</b>${d.getDate()}</span><span class="h-det">${det}${e?.note?`<small>📝 ${esc(e.note)}</small>`:''}</span><span class="h-tot ${x.rec?'h-moins':''}">${x.rec?'−'+minEnTxt(x.rec):x.tot?minEnTxt(x.tot):''}</span></button>`;
     });
@@ -2813,7 +2817,7 @@ function boiteHeures(){
       const k=iso(d), e=hData[k], x=dureeJour(e), t=e?TYPES_H[e.type]||TYPES_H.travail:null;
       tot+=x.tot; rec+=x.rec; ferM+=x.fer; if(d.getDay()===0) dim+=x.tot;
       if(d.getDay()>=1&&d.getDay()<=5&&!estAbsJour(e)) obj+=jPJ;
-      lignes+=`<tr class="${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}"><td>${d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')} ${d.getDate()}</td><td>${t?t[1]:''}</td><td class="n">${x.rec?'−'+minEnTxt(x.rec):x.tot?minEnTxt(x.tot):''}</td><td>${x.fer?`🎉 ${minEnTxt(x.fer)} fériées${e.note?' · ':''}`:''}${esc(e?.note||'')}</td></tr>`;
+      lignes+=`<tr class="${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}"><td>${d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')} ${d.getDate()}</td><td>${t?t[1]:''}${hPostes[k]&&e&&e.type!=='recup'?` · ${esc(hPostes[k].libelle||hPostes[k].code)}`:''}</td><td class="n">${x.rec?'−'+minEnTxt(x.rec):x.tot?minEnTxt(x.tot):''}</td><td>${x.fer?`🎉 ${minEnTxt(x.fer)} fériées${e.note?' · ':''}`:''}${esc(e?.note||'')}</td></tr>`;
     });
     tm+=tot; objM+=obj; recM+=rec;
     lignes+=`<tr class="tot"><td colspan="2">Semaine ${numSemaine(l)}${jours.length<7?` (du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])})`:''}</td><td class="n">${minEnTxt(tot)}</td><td>prévu ${minEnTxt(obj)}${rec?` · récup −${minEnTxt(rec)}`:''} · écart ${tot-obj-rec>0?'+':''}${minEnTxt(tot-obj-rec)}</td></tr>`;
@@ -2893,6 +2897,18 @@ async function verifNuitFerie(){
       const {error}=await sb.from('app_heures').upsert(v); if(error){ toast('Erreur : '+error.message); return false; }
       hData[kH]=v; toast('Heures fériées enregistrées 🎉'); if(vueCourante==='heures') afficherHeures();
     });
+}
+// Poste prévu chaque jour (Mon planning, sinon ma ligne du planning général)
+let hPostes={};
+async function chargerPostes(du, au){
+  hPostes={};
+  if(!codes.length && !await chargerRef()) return;
+  const ma=salaries.find(s=>s.compte_id===moi.id);
+  const [rp,rg]=await Promise.all([
+    sb.from('app_perso').select('jour,code_id').eq('compte_id',moi.id).gte('jour',du).lte('jour',au),
+    ma ? sb.from('app_planning').select('jour,code_id').eq('salarie_id',ma.id).gte('jour',du).lte('jour',au) : Promise.resolve({data:[]})]);
+  (rg.data||[]).forEach(x=>{ const c=codeDe(x.code_id); if(c) hPostes[x.jour]=c; });
+  (rp.data||[]).forEach(x=>{ const c=codeDe(x.code_id); if(c) hPostes[x.jour]=c; });
 }
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
 function majDureeFeuille(){ const r=$('hType').dataset.v; $('hDurAide').textContent = r==='recup' ? 'Une récup compte 0 h : elle se prend sur ton avance.' : r==='travail' ? '' : 'Ex. 7 h pour un congé, un férié ou un arrêt.'; }
