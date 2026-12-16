@@ -741,6 +741,18 @@
   .rl-sem-al{font-style:normal;font-size:14px}
   .rl-sem .rl-carte{margin:10px 0 0;width:100%}
   .rl-conserve{text-align:center;color:var(--gris);font-size:12px;margin:18px 16px 8px}
+
+  /* Actu agricole */
+  .grille .tuile-actu{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
+  .grille .tuile:nth-child(even):has(+ .tuile-actu){grid-column:1/-1}
+  .tuile-actu .ts-txt{flex:1;display:flex;flex-direction:column}
+  .tuile-actu .ts-txt small{color:var(--gris);font-size:12px;font-weight:500}
+  .tuile-actu em{font-style:normal;color:var(--gris);font-size:22px}
+  .actu{display:block;background:#fff;border:1px solid var(--bord);border-radius:16px;padding:13px 14px;margin:10px 16px 0;color:var(--texte);text-decoration:none}
+  .actu b{display:block;font-size:15px;line-height:1.35;font-weight:700}
+  .actu small{display:block;color:var(--gris);font-size:12px;margin-top:6px}
+  .actu-pied{text-align:center;color:var(--gris);font-size:12px;margin:18px 16px 10px;line-height:1.6}
+  .actu-pied button{margin-top:6px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--bord);font-weight:700;color:var(--vert)}
 </style>
 </head>
 <body>
@@ -819,7 +831,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -861,6 +873,7 @@
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
       <button class="tuile" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
+      <button class="tuile tuile-actu" onclick="aller('actus')"><div class="e" style="background:#eaf4e2">🌾</div><div class="ts-txt"><span>Actu agricole</span><small>Les dernières nouvelles du secteur</small></div><em>›</em></button>
     </div>
   </section>
 
@@ -902,6 +915,10 @@
   <div class="entete-vue" id="alEntete" style="background:#c0392b"></div>
   <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Signaler</button></div>
   <div id="listeAlertes"></div>
+</main>
+<main id="actus" class="vue">
+  <div class="entete-vue" style="background:#5b7f2a"><h1>🌾 Actu agricole</h1><p class="sous-entete">Les dernières nouvelles du secteur</p></div>
+  <div id="listeActus"></div>
 </main>
 <main id="annonces" class="vue">
   <div class="entete-vue" style="background:#c77d0a"><h1>📢 Annonces</h1><p class="sous-entete">Les infos du site</p></div>
@@ -2891,9 +2908,34 @@ function aller(v, parRetour){
   if(v==='accueil'){ majAlertes(); majAnnonces(); majHeuresAccueil(); }
   if(v==='annonces') afficherAnnonces();
   if(v==='heures') afficherHeures();
+  if(v==='actus') afficherActus();
   if(v==='admin') ongletAdmin('comptes');
 }
 
+
+// ---------------------------------------------------------------- Actu agricole
+async function afficherActus(forcer){
+  const zone=$('listeActus');
+  let c=null; try{ c=JSON.parse(localStorage.getItem('actusCache')||'null'); }catch(e){}
+  const frais = c && Date.now()-c.t < 30*60e3;
+  if(c) dessinerActus(c.actus, c.t); else zone.innerHTML='<p class="sous" style="padding:16px">Chargement des actualités…</p>';
+  if(frais && !forcer) return;
+  try{
+    const {data,error}=await sb.functions.invoke('actus');
+    if(error || !data?.actus) throw error||new Error('vide');
+    try{ localStorage.setItem('actusCache', JSON.stringify({t:Date.now(), actus:data.actus})); }catch(e){}
+    if(vueCourante==='actus') dessinerActus(data.actus, Date.now());
+  }catch(e){
+    if(!c) zone.innerHTML='<div class="info-vide">Impossible de récupérer les actualités pour le moment.<br><button class="btn clair" style="margin-top:12px" onclick="afficherActus(true)">🔄 Réessayer</button></div>';
+    else toast('Actualités pas à jour (pas de connexion ?)');
+  }
+}
+function dessinerActus(liste, t){
+  if(!liste.length){ $('listeActus').innerHTML='<div class="info-vide">Aucune actualité pour le moment.</div>'; return; }
+  $('listeActus').innerHTML=liste.map(a=>`<a class="actu" href="${esc(a.lien)}" target="_blank" rel="noopener">
+      <b>${esc(a.titre)}</b><small>${esc(a.source||'')}${a.source?' · ':''}${ilYa(a.date)}</small></a>`).join('')
+    +`<p class="actu-pied">Source : Google Actualités · mis à jour ${ilYa(new Date(t).toISOString())}<br><button onclick="afficherActus(true)">🔄 Actualiser</button></p>`;
+}
 
 // ---------------------------------------------------------------- Mes heures
 const TYPES_H={travail:['🛠️','Travail','#2e7d4f'],cp:['🏖️','Congé','#f39c12'],recup:['🔁','Récup','#f39c12'],ferie:['🎉','Férié','#8e9aa0'],arret:['🤒','Arrêt','#c0392b'],absence:['🚫','Absence','#8e9aa0']};
