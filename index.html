@@ -744,7 +744,6 @@
 
   /* Actu agricole */
   .grille .tuile-actu{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left}
-  .grille .tuile:nth-child(even):has(+ .tuile-actu){grid-column:1/-1}
   .tuile-actu .ts-txt{flex:1;display:flex;flex-direction:column}
   .tuile-actu .ts-txt small{color:var(--gris);font-size:12px;font-weight:500}
   .tuile-actu em{font-style:normal;color:var(--gris);font-size:22px}
@@ -816,6 +815,20 @@
 
   .fo-item .fo-n span{white-space:normal;overflow:visible;font-size:15px;font-weight:600;line-height:1.3}
   .fo-item .fo-n i{white-space:normal;font-size:12.5px;margin-top:2px}
+
+  /* Tuiles de l'accueil gérées par l'admin */
+  .grille .tuile:last-child:nth-child(even){grid-column:auto}
+  .grille .tuile.pleine{grid-column:1/-1}
+  .tu-ligne{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bord)}
+  .tu-ligne:first-child{border-top:none}
+  .tu-ligne i{font-style:normal;font-size:22px;width:32px;text-align:center}
+  .tu-ligne b{flex:1;font-size:15px}
+  .tu-ligne button{width:38px;height:38px;border-radius:10px;border:1px solid var(--bord);background:#fafbfa;font-size:14px;color:var(--vert)}
+  .tu-ligne button:disabled{opacity:.3}
+  .tu-ligne .tu-moins{color:#c0392b}
+  .tu-ligne.off{opacity:.75}.tu-ligne .tu-plus{width:auto;padding:0 12px;font-weight:700}
+  #segAdmin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #segAdmin button{font-size:12px}
 </style>
 </head>
 <body>
@@ -881,22 +894,21 @@
     <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
     <li><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
     <li><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
-    <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button><button class="plus-racc" data-k="relais" onclick="basculerRaccourci('relais')">+</button></li>
-    <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button><button class="plus-racc" data-k="planning" onclick="basculerRaccourci('planning')">+</button></li>
-    <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button><button class="plus-racc" data-k="annonces" onclick="basculerRaccourci('annonces')">+</button></li>
+    <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
+    <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
+    <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
     <li><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
-    <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button><button class="plus-racc" data-k="expeditions" onclick="basculerRaccourci('expeditions')">+</button></li>
+    <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
     <li><button onclick="bientot('Sécurité')"><span class="e">🦺</span>Sécurité</button></li>
     <li><button onclick="bientot('Documents')"><span class="e">📁</span>Documents</button></li>
     <li><button onclick="bientot('Annuaire')"><span class="e">📞</span>Annuaire</button></li>
-    <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button><button class="plus-racc" data-k="actus" onclick="basculerRaccourci('actus')">+</button></li>
-    <li class="menu-astuce">＋ ajoute un raccourci sur l'accueil</li>
+    <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 8.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 8.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -926,18 +938,18 @@
 
   <section>
     <div class="grille" style="margin-top:6px">
-      <div class="tuile tuile-alerte tuile-signal" role="button" onclick="ouvrirAlertes('tout')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbSignal"></i></div>
+      <div class="tuile tuile-alerte tuile-signal" data-tuile="signalements" role="button" onclick="ouvrirAlertes('tout')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbSignal"></i></div>
         <div class="ts-txt"><span>Signalements</span><small>Alertes · Maintenance · Qualité</small></div>
         <div class="ts-cats">
           <button onclick="event.stopPropagation();ouvrirAlertes('alerte')">🚨<i id="nbAlertes" class="cache"></i></button>
           <button onclick="event.stopPropagation();ouvrirAlertes('maintenance')">🔧<i id="nbMaint" class="cache"></i></button>
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
-      <button class="tuile" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div><span>Mes heures</span></button>
-      <button class="tuile" onclick="ouvrirConsignes()"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
-      <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
-      <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
-      <button class="tuile" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
+      <button class="tuile" data-tuile="heures" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div><span>Mes heures</span></button>
+      <button class="tuile" data-tuile="consignes" onclick="ouvrirConsignes()"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
+      <button class="tuile" data-tuile="securite" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
+      <button class="tuile" data-tuile="annuaire" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
+      <button class="tuile" data-tuile="documents" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
     </div>
   </section>
 
@@ -1050,8 +1062,9 @@
     <button data-t="comptes" class="on" onclick="ongletAdmin('comptes')"><i>👥</i>Comptes</button>
     <button data-t="horaires" onclick="ongletAdmin('horaires')"><i>🕒</i>Horaires</button>
     <button data-t="postes" onclick="ongletAdmin('postes')"><i>🏭</i>Postes</button>
-    <button data-t="familles" onclick="ongletAdmin('familles')"><i>🧾</i>Familles</button>
     <button data-t="import" onclick="ongletAdmin('import')"><i>📥</i>Coller</button>
+    <button data-t="accueil" onclick="ongletAdmin('accueil')"><i>🏠</i>Accueil</button>
+    <button data-t="familles" onclick="ongletAdmin('familles')"><i>🧾</i>Familles</button>
     <button data-t="bugs" onclick="ongletAdmin('bugs')"><i>🐞</i>Contrôle</button>
   </div>
   <div id="adm_bugs" class="cache">
@@ -1079,6 +1092,13 @@
       <p class="sous">Les cases que tu pourras « peindre » dans le planning. Touche une ligne pour la modifier.</p>
       <div id="listeCodes" style="margin-top:8px"></div>
       <button class="btn clair" onclick="editerCode()">➕ Ajouter un horaire</button>
+    </div>
+  </div>
+  <div id="adm_accueil" class="cache">
+    <div class="bloc">
+      <h3>🏠 Tuiles de l'accueil</h3>
+      <p class="sous">Choisis les tuiles affichées sur l'accueil de tout le monde, et leur ordre avec ▲ ▼.</p>
+      <div id="listeTuilesAdmin"></div>
     </div>
   </div>
   <div id="adm_familles" class="cache">
@@ -1237,7 +1257,7 @@
   <label for="eLigne">Sa ligne dans le planning</label>
   <select id="eLigne"><option value="">— Aucune —</option></select>
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
-  <label class="coche"><input type="checkbox" id="eFormules"> ⚙️ Peut modifier les formules des presses</label>
+  <label class="coche"><input type="checkbox" id="eFormules"> ⚙️ Peut modifier Presses</label>
   <label class="coche"><input type="checkbox" id="eNotif" onchange="$('eNotifTypes').classList.toggle('cache',!this.checked)"> 🔔 Notifications activées</label>
   <div class="types-notif" id="eNotifTypes"></div>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
@@ -1384,7 +1404,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerRaccourcis(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -2023,9 +2043,9 @@ function choixCouleurs(actuelle){
 
 // ---------------------------------------------------------------- Admin : onglets
 function ongletAdmin(t){
-  ['comptes','horaires','postes','familles','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  ['comptes','horaires','postes','familles','accueil','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else if(t==='familles') afficherFamillesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='familles') afficherFamillesAdmin(); else if(t==='accueil') afficherTuilesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
 }
 // ---------------------------------------------------------------- Admin : contrôle de l'appli
 async function controleApp(){
@@ -2994,29 +3014,59 @@ function aller(v, parRetour){
 }
 
 
-// ---------------------------------------------------------------- Raccourcis sur l'accueil (choisis depuis le menu)
-const RACCOURCIS={
+// ---------------------------------------------------------------- Tuiles de l'accueil (choisies et ordonnées par l'admin)
+const TUILES={
+  signalements:['🚨','Signalements',null,'#fde8e6'],
+  heures:['⏱️','Mes heures',"aller('heures')",'#e1f1f6'],
+  consignes:['📋','Consignes',"ouvrirConsignes()",'#fff4dc'],
+  securite:['🦺','Sécurité',"bientot('Sécurité')",'#ffe8e3'],
+  annuaire:['📞','Annuaire',"bientot('Annuaire')",'#e3f6f7'],
+  documents:['📁','Documents',"bientot('Documents')",'#fff4dc'],
   relais:['🔄','Passage de relais',"aller('relais')",'#e7f0fb'],
   planning:['📅','Planning',"aller('planning')",'#e3f6f7'],
   annonces:['📢','Annonces',"aller('annonces')",'#fff1dc'],
   expeditions:['🚚','Expéditions aliment',"bientot('Expéditions')",'#eef0f6'],
   actus:['🌾','Actu agricole',"aller('actus')",'#eaf4e2']};
-const cleRacc = () => 'raccourcis_'+(moi?.id||'');
-function mesRaccourcis(){ try{ return (JSON.parse(localStorage.getItem(cleRacc())||'[]')).filter(k=>RACCOURCIS[k]); }catch(e){ return []; } }
-function dessinerRaccourcis(){
-  const liste=mesRaccourcis(), g=document.querySelector('#accueil .grille'); if(!g) return;
-  g.querySelectorAll('.racc').forEach(e=>e.remove());
-  liste.forEach(k=>{ const [ico,nom,action,fond]=RACCOURCIS[k];
-    g.insertAdjacentHTML('beforeend', `<button class="tuile racc" onclick="${action}"><div class="e" style="background:${fond}">${ico}</div><span>${nom}</span></button>`); });
-  document.querySelectorAll('.menu .plus-racc').forEach(b=>{ const on=liste.includes(b.dataset.k); b.classList.toggle('on',on); b.textContent=on?'✓':'+';
-    b.setAttribute('aria-label', on?'Retirer le raccourci de l\'accueil':'Ajouter un raccourci sur l\'accueil'); });
+const TUILES_DEFAUT=['signalements','heures','consignes','securite','annuaire','documents'];
+let tuilesAccueil=null;
+function lireTuilesLocales(){ try{ const t=JSON.parse(localStorage.getItem('tuilesAccueil')||'null'); return Array.isArray(t)?t:null; }catch(e){ return null; } }
+async function chargerTuilesAccueil(){
+  const {data,error}=await sb.from('app_config').select('valeur').eq('cle','tuiles_accueil').maybeSingle();
+  if(!error && Array.isArray(data?.valeur)){ tuilesAccueil=data.valeur; try{ localStorage.setItem('tuilesAccueil', JSON.stringify(tuilesAccueil)); }catch(e){} }
+  dessinerTuilesAccueil();
 }
-function basculerRaccourci(k){
-  let l=mesRaccourcis(); const on=l.includes(k);
-  l = on ? l.filter(x=>x!==k) : [...l,k];
-  try{ localStorage.setItem(cleRacc(), JSON.stringify(l)); }catch(e){}
-  dessinerRaccourcis(); toast(on ? 'Raccourci retiré de l\'accueil' : 'Raccourci ajouté sur l\'accueil ✅');
+function dessinerTuilesAccueil(){
+  const g=document.querySelector('#accueil .grille'); if(!g) return;
+  let reserve=$('tuilesReserve'); if(!reserve){ reserve=document.createElement('div'); reserve.id='tuilesReserve'; reserve.className='cache'; g.after(reserve); }
+  const liste=(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT).filter(k=>TUILES[k]);
+  // crée les tuiles qui n'existent pas encore
+  Object.entries(TUILES).forEach(([k,[ico,nom,action,fond]])=>{
+    if(document.querySelector(`[data-tuile="${k}"]`) || !action) return;
+    reserve.insertAdjacentHTML('beforeend', `<button class="tuile" data-tuile="${k}" onclick="${action}"><div class="e" style="background:${fond}">${ico}</div><span>${nom}</span></button>`);
+  });
+  document.querySelectorAll('[data-tuile]').forEach(e=>{ e.classList.remove('pleine'); if(!liste.includes(e.dataset.tuile)) reserve.appendChild(e); });
+  liste.forEach(k=>{ const e=document.querySelector(`[data-tuile="${k}"]`); if(e) g.appendChild(e); });
+  // une tuile seule sur sa ligne prend toute la largeur
+  let n=0, derniere=null;
+  [...g.children].forEach(e=>{ if(e.classList.contains('tuile-signal')||e.classList.contains('tuile-heures')){ if(n%2 && derniere) derniere.classList.add('pleine'); n=0; derniere=null; } else { n++; derniere=e; } });
+  if(n%2 && derniere) derniere.classList.add('pleine');
 }
+// --- Administration : choix et ordre des tuiles
+function afficherTuilesAdmin(){
+  const liste=(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT).filter(k=>TUILES[k]);
+  const autres=Object.keys(TUILES).filter(k=>!liste.includes(k));
+  $('listeTuilesAdmin').innerHTML = liste.map((k,i)=>`<div class="tu-ligne"><i>${TUILES[k][0]}</i><b>${TUILES[k][1]}</b>
+      <button onclick="bougerTuile('${k}',-1)" ${i===0?'disabled':''} aria-label="Monter">▲</button><button onclick="bougerTuile('${k}',1)" ${i===liste.length-1?'disabled':''} aria-label="Descendre">▼</button><button class="tu-moins" onclick="basculerTuile('${k}')" aria-label="Retirer">✕</button></div>`).join('')
+    + (autres.length ? `<p class="sous" style="margin:16px 0 4px">Pas sur l'accueil :</p>`+autres.map(k=>`<div class="tu-ligne off"><i>${TUILES[k][0]}</i><b>${TUILES[k][1]}</b><button class="tu-plus" onclick="basculerTuile('${k}')">➕ Ajouter</button></div>`).join('') : '');
+}
+async function enregistrerTuiles(liste){
+  tuilesAccueil=liste; try{ localStorage.setItem('tuilesAccueil', JSON.stringify(liste)); }catch(e){}
+  afficherTuilesAdmin(); dessinerTuilesAccueil();
+  const {error}=await sb.from('app_config').upsert({cle:'tuiles_accueil', valeur:liste});
+  if(error) toast('Pas enregistré : '+error.message);
+}
+function bougerTuile(k,d){ const l=[...(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT)].filter(x=>TUILES[x]); const i=l.indexOf(k), j=i+d; if(j<0||j>=l.length) return; [l[i],l[j]]=[l[j],l[i]]; enregistrerTuiles(l); }
+function basculerTuile(k){ let l=[...(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT)].filter(x=>TUILES[x]); l = l.includes(k) ? l.filter(x=>x!==k) : [...l,k]; enregistrerTuiles(l); }
 
 // ---------------------------------------------------------------- Consignes (classeur à plusieurs niveaux)
 const CONSIGNES = {id:'racine', titre:'Consignes', enfants:[
