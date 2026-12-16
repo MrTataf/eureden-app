@@ -799,7 +799,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1772,7 +1772,7 @@ async function imprimerPlanning(){
     const cv=await html2canvas(boite.firstChild,{scale:3, backgroundColor:'#ffffff'});
     boite.remove(); boite=null;
     // Feuille A4 paysage : taille fixée en millimètres pour que tout le mois tienne
-    const r=cv, BW=262, BH=178, k=Math.min(BW/r.width, BH/r.height);
+    const r=cv, BW=277, BH=190, k=Math.min(BW/r.width, BH/r.height);
     impr=document.createElement('div'); impr.className='pe-export-boite impr-plan';
     const img=new Image(); img.alt=''; img.style.width=(r.width*k).toFixed(1)+'mm'; img.style.height=(r.height*k).toFixed(1)+'mm';
     impr.appendChild(img); document.body.appendChild(impr);
