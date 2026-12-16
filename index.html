@@ -723,7 +723,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 5.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Idée ou bug de l'appli</a></div>
+  <div class="version"><span>Eureden · version 5.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1609,7 +1609,7 @@ function clonePourExport(){
   const boite=document.createElement('div'); boite.className='pe-export-boite'; boite.appendChild(c);
   document.body.appendChild(boite); return boite;
 }
-const nomFichier = () => 'planning-'+moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/\s+/g,'-').normalize('NFD').replace(/[̀-ͯ]/g,'');
+const nomFichier = () => `Planning-${String(moisAff.getMonth()+1).padStart(2,'0')}-${moisAff.getFullYear()}`;
 function chargerScript(url){ return new Promise((ok,ko)=>{ if(window.html2canvas) return ok(); const s=document.createElement('script'); s.src=url; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
 async function enregistrerImage(){
   toast('Création de l\'image…');
@@ -1633,8 +1633,9 @@ function imprimerPlanning(){
   const boite=clonePourExport(); boite.classList.add('pour-impression');
   const t=boite.querySelector('.pe-export'), W=t.offsetWidth, H=t.offsetHeight;
   boite.style.setProperty('--zoom-impr', Math.min(1, 1050/W, 730/H));
+  const titreAvant=document.title; document.title=nomFichier();
   document.body.classList.add('impression');
-  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); window.removeEventListener('afterprint',fin); };
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); }, 1500); }, 100);
 }
@@ -2146,8 +2147,10 @@ function imprimerRelais(){
   boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Fabrication</b></div>`+detailRelaisHTML(rlCourant);
   document.body.appendChild(boite);
   const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
+  const d=new Date(rlCourant.cree_le), eq={nuit_matin:'Nuit-Matin',matin_aprem:'Matin-Aprem',aprem_nuit:'Aprem-Nuit'}[rlCourant.equipe]||'';
+  const titreAvant=document.title; document.title=`Relais-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`;
   document.body.classList.add('impression');
-  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); window.removeEventListener('afterprint',fin); };
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
@@ -2700,8 +2703,9 @@ function imprimerHeures(){
     <p class="h-impr-pied">Imprimé le ${new Date().toLocaleDateString('fr-FR')} depuis l'appli Eureden</p>`;
   document.body.appendChild(boite);
   const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
+  const titreAvant=document.title; document.title=`Heures-${String(mois+1).padStart(2,'0')}-${hMois.getFullYear()}`;
   document.body.classList.add('impression');
-  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); window.removeEventListener('afterprint',fin); };
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
