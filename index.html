@@ -631,6 +631,20 @@
   .h-complete{padding:9px 12px;border-top:1px dashed #dfe6e2;font-size:12.5px;color:var(--gris);background:#fafbfa}
   .menu .version{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .menu .version a{color:var(--vert);font-weight:700;text-decoration:none;white-space:nowrap}
+  .h-impr{font-size:11px;color:#111}
+  .h-impr .pe-titre{padding:0}
+  .h-impr-nom{margin:2px 0 8px;font-size:14px;font-weight:800}
+  .h-impr-bilan{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+  .h-impr-bilan div{border:1px solid #ccc;border-radius:8px;padding:5px 8px}.h-impr-bilan span{display:block;color:#666;font-size:10px}.h-impr-bilan b{font-size:15px}
+  .h-impr table{width:100%;border-collapse:collapse}
+  .h-impr th,.h-impr td{border:1px solid #d5d9d7;padding:2.5px 6px;text-align:left;font-size:10.5px}
+  .h-impr th{background:#eef2f0}.h-impr .n{text-align:right;white-space:nowrap;width:55px}
+  .h-impr tr.we td{background:#f6f7f6}.h-impr tr.fer td{background:#fbeef0}
+  .h-impr tr.tot td{background:#e3ecf0;font-weight:800}
+  .h-impr td:first-child{width:62px;white-space:nowrap;text-transform:capitalize}.h-impr td:nth-child(2){width:70px}
+  .h-impr-pied{margin-top:8px;color:#888;font-size:9.5px}
+  .h-actions .btn:first-child{flex:1 1 auto}.h-actions .btn:last-child:not(:first-child){flex:0 0 56px}
+  .h-impr .pe-titre b,.h-impr tr.tot td{text-transform:none!important}
 </style>
 </head>
 <body>
@@ -709,7 +723,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 5.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Idée ou bug de l'appli</a></div>
+  <div class="version"><span>Eureden · version 5.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Idée ou bug de l'appli</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -805,7 +819,7 @@
     <button class="btn-rond" onclick="changerMoisH(-1)">‹</button><h2 id="hMoisTitre" style="flex:1;text-align:center;text-transform:capitalize;font-size:19px"></h2><button class="btn-rond" onclick="changerMoisH(1)">›</button>
   </div>
   <div class="bloc h-bilan" id="hBilan"></div>
-  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
+  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button><button class="btn clair" onclick="imprimerHeures()" aria-label="Imprimer ou enregistrer en PDF">🖨️</button></div>
   <div id="hListe"></div>
 </main>
 
@@ -2661,6 +2675,35 @@ async function afficherHeures(){
     <div class="h-stats"><div><b>${minEnTxt(objM)}</b><span>Prévu sur le mois</span></div><div><b class="${tm-objM>0?'h-plus':tm-objM<0?'h-moins':''}">${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b><span>Écart</span></div>
     <div style="grid-column:1/-1"><b>${minEnTxt(dim)}</b><span>Dimanches et fériés</span></div></div>`;
   $('hListe').innerHTML=h;
+}
+function imprimerHeures(){
+  const mois=hMois.getMonth(), fm=new Date(hMois.getFullYear(), mois+1, 0), jPJ=hReg.objectif*60/5;
+  const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
+  let lignes='', tm=0, objM=0, dim=0;
+  for(let l=lundiDe(hMois); l<=fm; l.setDate(l.getDate()+7)){
+    const jours=[]; for(let i=0;i<7;i++){ const d=new Date(l); d.setDate(d.getDate()+i); if(d.getMonth()===mois) jours.push(d); }
+    let tot=0, obj=0;
+    jours.forEach(d=>{
+      const k=iso(d), e=hData[k], x=dureeJour(e), t=e?TYPES_H[e.type]||TYPES_H.travail:null;
+      tot+=x.tot; if(d.getDay()===0||estFerie(k)) dim+=x.tot;
+      if(d.getDay()>=1&&d.getDay()<=5&&!(e&&['cp','recup','ferie','arret'].includes(e.type)&&e.duree==null)) obj+=jPJ;
+      lignes+=`<tr class="${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}"><td>${d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')} ${d.getDate()}</td><td>${t?t[1]:''}</td><td class="n">${x.tot?minEnTxt(x.tot):''}</td><td>${esc(e?.note||'')}</td></tr>`;
+    });
+    tm+=tot; objM+=obj;
+    lignes+=`<tr class="tot"><td colspan="2">Semaine ${numSemaine(l)}${jours.length<7?` (du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])})`:''}</td><td class="n">${minEnTxt(tot)}</td><td>prévu ${minEnTxt(obj)} · écart ${tot-obj>0?'+':''}${minEnTxt(tot-obj)}</td></tr>`;
+  }
+  const boite=document.createElement('div'); boite.className='pe-export-boite h-impr';
+  boite.innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Relevé d'heures · ${hMois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b></div>
+    <p class="h-impr-nom">${esc(nomDe(moi))}</p>
+    <div class="h-impr-bilan"><div><span>Travaillé</span><b>${minEnTxt(tm)}</b></div><div><span>Prévu</span><b>${minEnTxt(objM)}</b></div><div><span>Écart</span><b>${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b></div><div><span>Dimanches et fériés</span><b>${minEnTxt(dim)}</b></div></div>
+    <table><thead><tr><th>Jour</th><th>Type</th><th class="n">Heures</th><th>Note</th></tr></thead><tbody>${lignes}</tbody></table>
+    <p class="h-impr-pied">Imprimé le ${new Date().toLocaleDateString('fr-FR')} depuis l'appli Eureden</p>`;
+  document.body.appendChild(boite);
+  const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
+  document.body.classList.add('impression');
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); window.removeEventListener('afterprint',fin); };
+  window.addEventListener('afterprint',fin);
+  setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
 function majDureeFeuille(){}
