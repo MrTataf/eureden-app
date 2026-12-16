@@ -557,11 +557,11 @@
   .ts-cats button.on{opacity:1;background:#fff;border:1px solid var(--bord)}
   .ts-cats i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e53935;color:#fff;font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
   .ts-cats i.cache{display:none}
-  .al-filtres{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 0;scrollbar-width:none}
-  .al-filtres button{flex-shrink:0;padding:8px 12px;border-radius:20px;background:#fff;border:1.5px solid var(--bord);font-weight:700;font-size:13px;color:var(--texte);display:flex;align-items:center;gap:6px}
+  .al-filtres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 16px 0}
+  .al-filtres button{padding:8px 4px;border-radius:14px;background:#fff;border:1.5px solid var(--bord);font-weight:700;font-size:13px;color:var(--texte);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+  .al-filtres button em{font-style:normal;font-size:20px;position:relative;line-height:1.2}
   .al-filtres button.on{color:#fff}
-  .al-filtres button span{background:#e53935;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;line-height:17px}
-  .al-filtres button.on span{background:rgba(255,255,255,.3)}
+  .al-filtres button span{position:absolute;top:-6px;right:-16px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e53935;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
   .al-type{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
   .choix-type button{padding:10px 4px;font-size:13px;line-height:1.3}
   .choix-type button.on{color:#fff}
@@ -649,7 +649,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.1</div>
+  <div class="version">Eureden · version 3.2</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2127,8 +2127,8 @@ async function afficherAlertes(garderVues){
   if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
   await chargerUrlsPhotos([...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))]);
   const ouvertes=c=>alListe.filter(x=>!x.reglee && (c==='tout'||x.cat===c)).length;
-  const filtres=`<div class="al-filtres">${[['tout','Tout'],...Object.entries(CATS).map(([k,c])=>[k,c.ico+' '+c.nom])].map(([k,l])=>{ const n=ouvertes(k), coul=(CATS[k]||SIGNAL).coul;
-    return `<button class="${alCat===k?'on':''}" style="${alCat===k?`background:${coul};border-color:${coul}`:''}" onclick="filtreAlertes('${k}')">${l}${n?`<span>${n}</span>`:''}</button>`; }).join('')}</div>`;
+  const filtres=`<div class="al-filtres">${Object.entries(CATS).map(([k,c])=>{ const n=ouvertes(k);
+    return `<button class="${alCat===k?'on':''}" style="${alCat===k?`background:${c.coul};border-color:${c.coul}`:''}" onclick="filtreAlertes(alCat==='${k}'?'tout':'${k}')"><em>${c.ico}${n?`<span>${n}</span>`:''}</em>${c.nom}</button>`; }).join('')}</div>`;
   const liste=alListe.filter(x=>alCat==='tout'||x.cat===alCat);
   const v=null, carte=x=>carteAlerte(x, vs[x.cat]);
   const enCours=liste.filter(x=>!x.reglee && x.age<JOURS_FRAIS).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
