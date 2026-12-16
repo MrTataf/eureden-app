@@ -574,6 +574,10 @@
   .pas-pret div{font-size:46px}.pas-pret b{display:block;font-size:18px;margin:6px 0}
   .types-relais i svg{width:38px;height:38px}
   .ico-titre{display:inline-block;width:1.4em;height:1.4em;vertical-align:-.35em}.ico-titre svg{width:100%;height:100%}
+  .grille{grid-template-columns:repeat(2,1fr)}
+  .grille .tuile:not(.tuile-signal){display:flex;align-items:center;gap:12px;text-align:left;padding:14px}
+  .grille .tuile:not(.tuile-signal) .e{margin:0;flex-shrink:0}
+  .grille .tuile:not(.tuile-signal) span{font-size:14px}
 </style>
 </head>
 <body>
@@ -651,7 +655,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.4</div>
+  <div class="version">Eureden · version 3.5</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -690,7 +694,6 @@
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
-      <button class="tuile" onclick="aller('planning')"><div class="e" style="background:#e3f6f7">📅</div><span>Planning</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
       <button class="tuile" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
