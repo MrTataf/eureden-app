@@ -624,6 +624,8 @@
   .h-pauses{display:flex;gap:6px;align-items:center}.h-pauses button{flex:1;padding:9px 0;border-radius:10px;background:#f1f4f2;font-weight:700}.h-pauses input{width:70px;text-align:center}
   .h-duree{font-weight:800;color:#1f6f8b;margin:10px 0 0;min-height:20px}
   .grille .tuile:last-child:nth-child(even){grid-column:1/-1}
+  .h-stats b.h-plus{color:#1e7a46}.h-stats b.h-moins{color:#b3261e}
+  .h-dur{display:flex;align-items:center;gap:10px}.h-dur input{width:110px;text-align:center;font-weight:800;font-size:17px}.h-dur span{color:var(--gris);font-weight:600}
 </style>
 </head>
 <body>
@@ -702,7 +704,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 4.1</div>
+  <div class="version">Eureden · version 4.3</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1800,7 +1802,7 @@ async function deplacer(table, id, sens){
 function dessinerCodes(){
   $('listeCodes').innerHTML = codesGeneraux().map(c=>`<div class="ligne-cfg">
       <span class="pastille-code" style="${styleCode(c)}">${esc(c.code)}</span>
-      <div class="corps" onclick="editerCode('${c.id}')"><b>${esc(c.libelle||c.code)}</b><small>${esc(c.horaire||'Pas d\'horaire indiqué')}</small></div>
+      <div class="corps" onclick="editerCode('${c.id}')"><b>${esc(c.libelle||c.code)}</b><small>${esc(c.horaire||'Pas d\'horaire indiqué')}${c.heures!=null?' · '+String(c.heures).replace('.',',')+' h':''}</small></div>
       <button onclick="deplacer('app_codes','${c.id}',-1)">↑</button><button onclick="deplacer('app_codes','${c.id}',1)">↓</button>
     </div>`).join('') || '<p class="sous">Aucun horaire.</p>';
 }
@@ -1810,9 +1812,12 @@ function editerCode(id, estPerso){
     <label for="fgCode">Code affiché dans la case (court)</label><input id="fgCode" maxlength="5" value="${esc(c.code)}" placeholder="ex. M">
     <label for="fgLib">Nom</label><input id="fgLib" maxlength="30" value="${esc(c.libelle)}" placeholder="ex. Matin">
     <label for="fgHor">Horaires</label><input id="fgHor" maxlength="30" value="${esc(c.horaire)}" placeholder="ex. 5h00 - 13h00">
+    <label for="fgHeures">Nombre d'heures</label><input id="fgHeures" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${c.heures??''}" placeholder="ex. 8">
+    <p class="sous" style="margin-top:4px">Utilisé par « Mes heures ». Laisse vide si ce code ne compte pas d'heures.</p>
     ${choixCouleurs(couleurHex(c.couleur))}`,
     async ()=>{
-      const v={code:$('fgCode').value.trim(), libelle:$('fgLib').value.trim(), horaire:$('fgHor').value.trim(), couleur:$('fgCoul').dataset.v};
+      const hv=$('fgHeures').value.replace(',','.');
+      const v={code:$('fgCode').value.trim(), libelle:$('fgLib').value.trim(), horaire:$('fgHor').value.trim(), heures:hv===''?null:+hv, couleur:$('fgCoul').dataset.v};
       if(!v.code){ toast('Indique un code'); return false; }
       const r = id ? await sb.from('app_codes').update(v).eq('id',id)
                    : await sb.from('app_codes').insert({...v, ordre:codes.length+1, ...(estPerso?{compte_id:moi.id}:{})});
@@ -2560,10 +2565,14 @@ const minEnTxt = m => { const s=m<0?'−':''; m=Math.abs(Math.round(m)); return 
 const hm = t => { if(!t) return null; const [h,mi]=t.split(':').map(Number); return h*60+mi; };
 const hTxt = t => t ? t.slice(0,5).replace(':','h') : '';
 function dureeJour(e){
-  if(!e || e.type!=='travail' || !e.debut || !e.fin) return {tot:0,nuit:0};
-  let a=hm(e.debut), b=hm(e.fin); if(b<=a) b+=1440;
-  let nuit=0; for(const [x,y] of [[-180,360],[1260,1800],[2700,3240]]) nuit+=Math.max(0,Math.min(b,y)-Math.max(a,x));
-  const tot=Math.max(0,b-a-(e.pause||0));
+  if(!e) return {tot:0,nuit:0};
+  let tot=0, nuit=0;
+  if(e.type==='travail' && e.debut && e.fin){
+    let a=hm(e.debut), b=hm(e.fin); if(b<=a) b+=1440;
+    for(const [x,y] of [[-180,360],[1260,1800],[2700,3240]]) nuit+=Math.max(0,Math.min(b,y)-Math.max(a,x));
+    tot=Math.max(0,b-a-(e.pause||0));
+  }
+  if(e.duree!=null && e.duree!=='') tot=+e.duree;
   return {tot, nuit:Math.min(nuit,tot)};
 }
 function lundiDe(d){ const r=new Date(d); r.setDate(r.getDate()-((r.getDay()+6)%7)); r.setHours(12,0,0,0); return r; }
@@ -2579,7 +2588,7 @@ async function chargerHeures(du, au){
 }
 function bilanSemaine(lundi){
   let tot=0, nuit=0, absJ=0;
-  for(let i=0;i<7;i++){ const d=new Date(lundi); d.setDate(d.getDate()+i); const e=hData[iso(d)]; const x=dureeJour(e); tot+=x.tot; nuit+=x.nuit; if(e && ['cp','recup','ferie','arret'].includes(e.type) && i<5) absJ++; }
+  for(let i=0;i<7;i++){ const d=new Date(lundi); d.setDate(d.getDate()+i); const e=hData[iso(d)]; const x=dureeJour(e); tot+=x.tot; nuit+=x.nuit; if(e && ['cp','recup','ferie','arret'].includes(e.type) && e.duree==null && i<5) absJ++; }
   const obj=Math.max(0, hReg.objectif*60*(1-absJ/5));
   const base35=Math.max(0, hReg.objectif*60*(1-absJ/5));
   const hs25=Math.max(0, Math.min(tot, base35+8*60)-base35), hs50=Math.max(0, tot-base35-8*60);
@@ -2613,22 +2622,23 @@ async function afficherHeures(){
     for(let i=0;i<7;i++){
       const d=new Date(l); d.setDate(d.getDate()+i); const k=iso(d), e=hData[k], horsMois=d.getMonth()!==hMois.getMonth();
       const nomJ=d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''), t=e?TYPES_H[e.type]||TYPES_H.travail:null, x=dureeJour(e);
-      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : e.type==='travail' ? `${hTxt(e.debut)} → ${hTxt(e.fin)}${e.pause?` · pause ${e.pause} min`:''}` : `${t[0]} ${t[1]}`;
+      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : e.type==='travail' ? (e.debut&&e.fin ? `${hTxt(e.debut)} → ${hTxt(e.fin)}${e.pause&&e.duree==null?` · pause ${e.pause} min`:''}` : '🛠️ Travail') : `${t[0]} ${t[1]}`;
       h+=`<button class="h-jour ${horsMois?'hors':''} ${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}" onclick="editerHeures('${k}')">
         <span class="h-date"><b>${nomJ}</b>${d.getDate()}</span><span class="h-det">${det}${e?.note?`<small>📝 ${esc(e.note)}</small>`:''}</span><span class="h-tot">${x.tot?minEnTxt(x.tot):''}</span></button>`;
     }
     h+='</div>';
   }
   $('hBilan').innerHTML=`<div class="h-gros"><span>Travaillé ce mois</span><b>${minEnTxt(tm)}</b></div>
-    <div class="h-stats"><div><b>${minEnTxt(hs25)}</b><span>Heures sup à 25 %</span></div><div><b>${minEnTxt(hs50)}</b><span>Heures sup à 50 %</span></div>
+    <div class="h-stats"><div><b>${minEnTxt(objM)}</b><span>Prévu sur le mois</span></div><div><b class="${tm-objM>0?'h-plus':tm-objM<0?'h-moins':''}">${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b><span>Écart</span></div>
     <div><b>${minEnTxt(nm)}</b><span>Heures de nuit<br>(21h → 6h)</span></div><div><b>${minEnTxt(dim+fer)}</b><span>Dimanches et fériés</span></div></div>`;
   $('hListe').innerHTML=h;
 }
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
-function majDureeFeuille(){
+function majDureeFeuille(depuisHoraires){
   const t=$('hType').dataset.v; $('hBlocTravail').classList.toggle('cache', t!=='travail');
   const x=dureeJour({type:t, debut:$('hDeb').value, fin:$('hFin').value, pause:+$('hPause').value||0});
-  $('hDuree').textContent = t==='travail' ? (x.tot?`= ${minEnTxt(x.tot)} travaillées${x.nuit?` (dont ${minEnTxt(x.nuit)} de nuit)`:''}`:'') : '';
+  if(depuisHoraires && t==='travail' && x.tot) $('hDur').value=+(x.tot/60).toFixed(2);
+  $('hDuree').textContent = t==='travail' && x.nuit ? `dont ${minEnTxt(x.nuit)} de nuit` : '';
 }
 function choisirTypeH(b){ $('hType').dataset.v=b.dataset.v; $('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); majDureeFeuille(); }
 function editerHeures(k){
@@ -2637,16 +2647,20 @@ function editerHeures(k){
   ouvrirFeuille(`⏱️ ${d.toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'})}`, `
     <div class="choix h-types" id="hType" data-v="${e.type}">${Object.entries(TYPES_H).map(([v,[i,n]])=>`<button type="button" data-v="${v}" class="${v===e.type?'on':''}" onclick="choisirTypeH(this)">${i}<br>${n}</button>`).join('')}</div>
     <div id="hBlocTravail">
-      <div class="h-2col"><div><label>Début</label><input type="time" id="hDeb" value="${(e.debut||'').slice(0,5)}" oninput="majDureeFeuille()"></div>
-      <div><label>Fin</label><input type="time" id="hFin" value="${(e.fin||'').slice(0,5)}" oninput="majDureeFeuille()"></div></div>
+      <div class="h-2col"><div><label>Début</label><input type="time" id="hDeb" value="${(e.debut||'').slice(0,5)}" oninput="majDureeFeuille(1)"></div>
+      <div><label>Fin</label><input type="time" id="hFin" value="${(e.fin||'').slice(0,5)}" oninput="majDureeFeuille(1)"></div></div>
       <label>Pause (minutes)</label>
-      <div class="h-pauses">${[0,20,30,45,60].map(p=>`<button type="button" onclick="$('hPause').value=${p};majDureeFeuille()">${p}</button>`).join('')}<input type="number" id="hPause" min="0" max="240" value="${e.pause||0}" oninput="majDureeFeuille()"></div>
-      <p class="h-duree" id="hDuree"></p>
+      <div class="h-pauses">${[0,20,30,45,60].map(p=>`<button type="button" onclick="$('hPause').value=${p};majDureeFeuille(1)">${p}</button>`).join('')}<input type="number" id="hPause" min="0" max="240" value="${e.pause||0}" oninput="majDureeFeuille(1)"></div>
     </div>
+    <label>Heures comptées</label>
+    <div class="h-dur"><input type="number" id="hDur" min="0" max="24" step="0.25" inputmode="decimal" value="${e.duree!=null?+(e.duree/60).toFixed(2):(dureeJour(e).tot?+(dureeJour(e).tot/60).toFixed(2):'')}" placeholder="ex. 8"><span>heures</span></div>
+    <p class="h-duree" id="hDuree"></p>
     <label>Note (facultatif)</label><input id="hNote" maxlength="120" value="${esc(e.note||'')}" placeholder="ex. resté 1h de plus pour la panne">`,
     async ()=>{
       const t=$('hType').dataset.v, v={compte_id:moi.id, jour:k, type:t, debut:null, fin:null, pause:0, note:$('hNote').value.trim()};
-      if(t==='travail'){ if(!$('hDeb').value||!$('hFin').value){ toast('Mets l\'heure de début et de fin'); return false; } v.debut=$('hDeb').value; v.fin=$('hFin').value; v.pause=Math.max(0,+$('hPause').value||0); }
+      const dv=$('hDur').value.replace(',','.'); v.duree = dv==='' ? null : Math.round(Math.max(0,+dv)*60);
+      if(t==='travail'){ v.debut=$('hDeb').value||null; v.fin=$('hFin').value||null; v.pause=Math.max(0,+$('hPause').value||0);
+        if((!v.debut||!v.fin) && v.duree==null){ toast('Mets les horaires ou le nombre d\'heures'); return false; } }
       const {error}=await sb.from('app_heures').upsert(v); if(error){ toast('Erreur : '+error.message); return false; }
       hData[k]=v; afficherHeures(); majHeuresAccueil();
     },
@@ -2656,7 +2670,7 @@ function editerHeures(k){
 function reglagesHeures(){
   ouvrirFeuille('⚙️ Mes réglages', `
     <label>Heures prévues par semaine</label><input type="number" id="hObj" min="1" max="60" step="0.5" value="${hReg.objectif}">
-    <p class="sous">Au-delà, les heures comptent en heures sup (25 % jusqu'à 8 h de plus, 50 % ensuite). Un jour de congé, de récup, férié ou d'arrêt en semaine retire 1/5 de ce total.</p>
+    <p class="sous">Sert à calculer l'écart de chaque semaine. Un jour de congé, de récup, férié ou d'arrêt en semaine retire 1/5 de ce total.</p>
     <label>Pause habituelle (minutes)</label><input type="number" id="hPauseDef" min="0" max="240" value="${hReg.pause}">
     <p class="sous">Proposée automatiquement quand tu ajoutes une journée.</p>`,
     async ()=>{
@@ -2682,13 +2696,16 @@ async function remplirHeuresPlanning(){
   const lignes=[]; let sansHoraire=new Set();
   Object.entries(src).forEach(([k,cid])=>{
     if(hData[k]) return; const c=codes.find(x=>x.id===cid); if(!c) return;
-    const ty=CODE_VERS_TYPE[c.code.toUpperCase()];
-    if(ty) return lignes.push({compte_id:moi.id, jour:k, type:ty, debut:null, fin:null, pause:0, note:''});
-    const hr=horaireDe(c.horaire); if(!hr){ sansHoraire.add(c.code); return; }
-    lignes.push({compte_id:moi.id, jour:k, type:'travail', debut:hr[0], fin:hr[1], pause:hReg.pause, note:''});
+    const ty=CODE_VERS_TYPE[c.code.toUpperCase()]||'travail', hr=horaireDe(c.horaire);
+    const du=(c.heures!=null && c.heures!=='') ? Math.round(+c.heures*60) : null;
+    if(ty==='travail' && !hr && du==null){ sansHoraire.add(c.code); return; }
+    lignes.push({compte_id:moi.id, jour:k, type:ty, debut:ty==='travail'&&hr?hr[0]:null, fin:ty==='travail'&&hr?hr[1]:null, pause:ty==='travail'&&hr&&du==null?hReg.pause:0, duree:du, note:''});
   });
-  if(!lignes.length) return toast(Object.keys(src).length?'Rien à ajouter : les jours sont déjà remplis':'Ton planning de ce mois est vide');
-  const ok=await demander(`Ajouter ${lignes.length} journée${lignes.length>1?'s':''} d'après ton planning ?\nLes jours déjà remplis ne bougent pas.${sansHoraire.size?`\n\n(Sans horaire défini : ${[...sansHoraire].join(', ')} — à remplir à la main.)`:''}`,'Ajouter');
+  if(!lignes.length){
+    if(sansHoraire.size) return demander(`Tes codes ${[...sansHoraire].join(', ')} n'ont ni horaire ni nombre d'heures, je ne peux donc pas calculer.\n\nRemplis-les dans Administration → Horaires, puis réessaie.`,'OK');
+    return toast(Object.keys(src).length?'Rien à ajouter : les jours sont déjà remplis':'Ton planning de ce mois est vide');
+  }
+  const ok=await demander(`Ajouter ${lignes.length} journée${lignes.length>1?'s':''} d'après ton planning ?\nLes jours déjà remplis ne bougent pas.${sansHoraire.size?`\n\n(Sans horaire ni nombre d'heures : ${[...sansHoraire].join(', ')} — à remplir à la main.)`:''}`,'Ajouter');
   if(!ok) return;
   const {error}=await sb.from('app_heures').upsert(lignes); if(error) return toast('Erreur : '+error.message);
   toast('Heures ajoutées ✅'); afficherHeures(); majHeuresAccueil();
