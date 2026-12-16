@@ -721,6 +721,13 @@
   /* Codes fériés (spirale) : texte sur fond sombre, toujours lisible */
   .spi-t{display:inline-block;background:rgba(20,20,20,.72);color:#fff;border-radius:5px;padding:2px 4px;line-height:1.05;text-shadow:none!important}
   .spi-t .l2b{font-size:.78em;font-weight:800}
+
+  /* Relais : choix du type dans la liste */
+  .rl-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#eef1ef;border-radius:14px;padding:4px}
+  .rl-types button{padding:10px 4px;border-radius:11px;font-weight:700;font-size:14px;color:var(--gris);background:transparent}
+  .rl-types button.on{background:#fff;color:var(--vert);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .rl-type-titre{margin:14px 16px 0;font-weight:800;font-size:18px}
+  .rl-exemple{margin:10px 16px 0;padding:10px 12px;border-radius:12px;background:#fff4dc;color:#7a5200;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -799,7 +806,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -853,9 +860,9 @@
 
 <!-- AUTRES ONGLETS -->
 <main id="relais" class="vue">
-  <div class="entete-vue"><h1>🔄 Passage de relais</h1><p class="sous-entete">🏭 Fabrication (pupitre)</p></div>
+  <div class="entete-vue"><h1>🔄 Passage de relais</h1><p class="sous-entete" id="rlSousTitre">🏭 Fabrication (pupitre)</p></div>
   <div id="rlListe">
-    <div style="padding:16px 16px 0"><button class="btn or" style="margin-top:0" onclick="nouveauRelais()">➕ Nouveau relais Fabrication</button></div>
+    <div style="padding:16px 16px 0" id="rlHaut"></div>
     <div id="rlCartes"></div>
   </div>
   <div id="rlForm" class="cache"></div>
@@ -2126,7 +2133,7 @@ function editerSalarie(id, groupeId){
 // ---------------------------------------------------------------- Passage de relais
 const EQUIPES_RELAIS = [['nuit_matin','🌙 → 🌅  Nuit → Matin'],['matin_aprem','🌅 → ☀️  Matin → Après-midi'],['aprem_nuit','☀️ → 🌙  Après-midi → Nuit']];
 const nomEquipe = k => ({nuit_matin:'Nuit → Matin', matin_aprem:'Matin → Après-midi', aprem_nuit:'Après-midi → Nuit'})[k]||k;
-const RELAIS = [
+const RELAIS_FAB = [
   {titre:'Sécurité', ico:'🦺', champs:[
     {k:'secu_situations', q:'Situations dangereuses relevées ?', t:'ouinon', alerte:true},
     {k:'secu_accidents', q:'Événements / accidents (presqu\'accidents, accidents bénins) ?', t:'ouinon', alerte:true},
@@ -2164,6 +2171,37 @@ const RELAIS = [
     {k:'amelio_hygiene', q:'Hygiène', t:'texte'},
     {k:'amelio_process', q:'Process', t:'texte'}]},
 ];
+// --- Questions provisoires (exemples) pour Chargement et Réception
+const RELAIS_CHARGEMENT = [
+  {titre:'Sécurité', ico:'⛑️', champs:[
+    {k:'secu_situations', q:'Situations dangereuses ou presque-accidents ?', t:'ouinon', alerte:true},
+    {k:'secu_rem', q:'Remarques sécurité', t:'texte'}]},
+  {titre:'Expéditions', ico:'🚚', champs:[
+    {k:'ch_camions', q:'Tous les camions prévus sont-ils partis ?', t:'ouinon'},
+    {k:'ch_poste', q:'État des vis et du poste de chargement', t:'jauge'},
+    {k:'ch_reste', q:'Reste à charger', t:'texte'}]},
+  {titre:'Pour l\'équipe suivante', ico:'📝', champs:[
+    {k:'remarques', q:'Autres informations', t:'texte'}]},
+];
+const RELAIS_RECEPTION = [
+  {titre:'Sécurité', ico:'⛑️', champs:[
+    {k:'secu_situations', q:'Situations dangereuses ou presque-accidents ?', t:'ouinon', alerte:true},
+    {k:'secu_rem', q:'Remarques sécurité', t:'texte'}]},
+  {titre:'Matières premières', ico:'🌾', champs:[
+    {k:'rc_livraisons', q:'Livraisons reçues', t:'conforme'},
+    {k:'rc_fosse', q:'État de la fosse et des élévateurs', t:'jauge'},
+    {k:'rc_attente', q:'Camions encore en attente ?', t:'ouinon', alerte:true},
+    {k:'rc_rem', q:'Remarques réception', t:'texte'}]},
+  {titre:'Pour l\'équipe suivante', ico:'📝', champs:[
+    {k:'remarques', q:'Autres informations', t:'texte'}]},
+];
+const RELAIS_PAR_TYPE={fabrication:RELAIS_FAB, chargement:RELAIS_CHARGEMENT, reception:RELAIS_RECEPTION};
+const RELAIS_EXEMPLE=['chargement','reception'];
+let rlType='fabrication', RELAIS=RELAIS_FAB;
+function choisirTypeRl(t){ rlType=RELAIS_PAR_TYPE[t]?t:'fabrication'; RELAIS=RELAIS_PAR_TYPE[rlType];
+  const st=$('rlSousTitre'); if(st) st.textContent={fabrication:'🏭 Fabrication (pupitre)',chargement:'🚚 Chargement · Expéditions, livraisons',reception:'🌾 Réception · Matières premières'}[rlType]; }
+const nomTypeRl = t => ({fabrication:'Fabrication',chargement:'Chargement',reception:'Réception'})[t||'fabrication'];
+const cleBrouillon = () => rlType==='fabrication' ? 'relaisBrouillon' : 'relaisBrouillon_'+rlType;
 const CHOIX = {
   ouinon:   [['oui','Oui'],['non','Non']],
   conforme: [['conforme','Conforme','v-vert'],['non_conforme','Non conforme','v-rouge']],
@@ -2178,12 +2216,14 @@ function rlVue(v){ ['rlListe','rlForm','rlDetail'].forEach(x=>$(x).classList.tog
 
 async function chargerRelais(){
   rlVue('rlListe');
+  $('rlHaut').innerHTML=`<div class="rl-types">${TYPES_RELAIS.map(([k,,nom])=>`<button class="${k===rlType?'on':''}" onclick="choisirTypeRl('${k}');chargerRelais()">${nom}</button>`).join('')}</div>
+    <button class="btn or" style="margin-top:12px" onclick="nouveauRelais()">➕ Nouveau relais ${nomTypeRl(rlType)}</button>`;
   $('rlCartes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
-  const {data,error}=await sb.from('app_relais').select('*').order('cree_le',{ascending:false}).limit(30);
+  const {data,error}=await sb.from('app_relais').select('*').eq('type',rlType).order('cree_le',{ascending:false}).limit(30);
   if(error){ $('rlCartes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
   rlListe=data;
   let h='';
-  try{ if(localStorage.getItem('relaisBrouillon')) h+=`<button class="rl-carte" style="border:2px dashed var(--or)" onclick="nouveauRelais()"><div class="avatar" style="background:var(--or)">✏️</div><div class="corps"><b>Brouillon en cours</b><small>Touche pour le reprendre</small></div></button>`; }catch(e){}
+  try{ if(localStorage.getItem(cleBrouillon())) h+=`<button class="rl-carte" style="border:2px dashed var(--or)" onclick="nouveauRelais()"><div class="avatar" style="background:var(--or)">✏️</div><div class="corps"><b>Brouillon en cours</b><small>Touche pour le reprendre</small></div></button>`; }catch(e){}
   h+=data.map(r=>{
     const d=new Date(r.cree_le);
     return `<button class="rl-carte" onclick="voirRelais('${r.id}')">${avatarHTML({avatar:r.auteur_avatar,couleur:r.auteur_couleur,libelle:r.auteur_nom})}
@@ -2191,7 +2231,7 @@ async function chargerRelais(){
       <small>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</small>
       <div class="rl-badges">${badgesRelais(r.donnees)}</div></div><span style="color:var(--gris);font-size:22px">›</span></button>`;
   }).join('');
-  $('rlCartes').innerHTML = h || '<div class="info-vide">Aucun passage de relais pour l\'instant.<br>Touche « Nouveau passage de relais » pour commencer.</div>';
+  $('rlCartes').innerHTML = h || `<div class="info-vide">Aucun relais ${nomTypeRl(rlType)} pour l'instant.<br>Touche « Nouveau relais ${nomTypeRl(rlType)} » pour commencer.</div>`;
 }
 function badgesRelais(d){
   const b=[], tous=RELAIS.flatMap(s=>s.champs);
@@ -2213,25 +2253,26 @@ const TYPES_RELAIS=[['chargement',ICO_CAMION_VIS,'Chargement','Expéditions, liv
 function choixRelais(){
   $('typeRelaisCorps').innerHTML=`<h3>🔄 Quel passage de relais ?</h3><div class="types-relais">`+
     TYPES_RELAIS.map(([k,ico,nom,sous])=>`<button onclick="lancerRelais('${k}')"><i>${ico}</i><span><b>${nom}</b><small>${sous}</small></span><em>›</em></button>`).join('')+
-    `</div><button class="btn clair" onclick="fermer('feuilleTypeRelais');aller('relais')">📋 Voir les relais précédents</button>`;
+    `</div><button class="btn clair" onclick="choixVoirRelais()">📋 Voir les relais précédents</button>`;
   $('feuilleTypeRelais').classList.add('vu');
 }
-function lancerRelais(k){
-  if(k==='fabrication'){ fermer('feuilleTypeRelais'); aller('relais'); nouveauRelais(); return; }
-  const [,ico,nom]=TYPES_RELAIS.find(t=>t[0]===k);
-  $('typeRelaisCorps').innerHTML=`<h3><span class="ico-titre">${ico}</span> Relais ${nom}</h3><div class="pas-pret"><div>🚧</div><b>Pas encore paramétré</b><p>Les questions du relais ${nom} n'ont pas encore été mises en place. Ça arrive bientôt !</p></div>
-    <button class="btn" onclick="choixRelais()">‹ Retour</button>`;
+function lancerRelais(k){ fermer('feuilleTypeRelais'); choisirTypeRl(k); aller('relais'); nouveauRelais(); }
+function choixVoirRelais(){
+  $('typeRelaisCorps').innerHTML=`<h3>📋 Quels relais veux-tu voir ?</h3><div class="types-relais">`+
+    TYPES_RELAIS.map(([k,ico,nom,sous])=>`<button onclick="voirListeRelais('${k}')"><i>${ico}</i><span><b>${nom}</b><small>${sous}</small></span><em>›</em></button>`).join('')+
+    `</div><button class="btn clair" onclick="choixRelais()">‹ Retour</button>`;
 }
+function voirListeRelais(k){ fermer('feuilleTypeRelais'); choisirTypeRl(k); aller('relais'); }
 
 // --- Formulaire
 function nouveauRelais(){
   let b=null;
-  try{ b=JSON.parse(localStorage.getItem('relaisBrouillon')||'null'); }catch(e){}
+  try{ b=JSON.parse(localStorage.getItem(cleBrouillon())||'null'); }catch(e){}
   if(b && Object.keys(b).length>1){ rlBrouillon=b; toast('Brouillon repris ✏️'); }
   else rlBrouillon={equipe:equipeProbable()};
   dessinerFormRelais(); rlVue('rlForm');
 }
-function sauverBrouillon(){ try{ localStorage.setItem('relaisBrouillon', JSON.stringify(rlBrouillon)); }catch(e){} majProgression(); }
+function sauverBrouillon(){ try{ localStorage.setItem(cleBrouillon(), JSON.stringify(rlBrouillon)); }catch(e){} majProgression(); }
 function majProgression(){
   const ob=champsObligatoires(), faits=ob.filter(c=>rlBrouillon[c.k]).length+(rlBrouillon.equipe?1:0), tot=ob.length+1;
   $('rlProg').style.width=(faits/tot*100)+'%'; $('rlProgTxt').textContent=`${faits}/${tot}`;
@@ -2239,6 +2280,8 @@ function majProgression(){
 function dessinerFormRelais(){
   const d=rlBrouillon;
   let h=`<div class="rl-barre"><button onclick="quitterFormRelais()">‹</button><div class="progress"><div id="rlProg"></div></div><small id="rlProgTxt"></small></div>
+    <div class="rl-type-titre">Relais ${nomTypeRl(rlType)}</div>
+    ${RELAIS_EXEMPLE.includes(rlType)?'<div class="rl-exemple">🧪 Questions provisoires, pour l\'exemple. Elles seront remplacées par les vraies.</div>':''}
     <div class="rl-section"><h3>🔄 Quel relais est passé ?</h3><div class="rl-q" data-k="equipe"><div class="rl-equipe">${EQUIPES_RELAIS.map(([v,l])=>`<button data-v="${v}" class="${d.equipe===v?'on':''}">${l}</button>`).join('')}</div></div></div>`;
   RELAIS.forEach((s,i)=>{
     h+=`<div class="rl-section"><h3>${s.ico} ${i+1} · ${esc(s.titre)}</h3>`;
@@ -2270,7 +2313,7 @@ $('rlForm').addEventListener('input', e=>{ const t=e.target.closest('textarea[da
 function quitterFormRelais(){ chargerRelais(); }
 async function effacerBrouillon(){
   if(!await demander('Effacer tout ce que tu as rempli ?','Effacer')) return;
-  try{ localStorage.removeItem('relaisBrouillon'); }catch(e){}
+  try{ localStorage.removeItem(cleBrouillon()); }catch(e){}
   rlBrouillon={equipe:equipeProbable()}; dessinerFormRelais();
 }
 async function envoyerRelais(){
@@ -2283,10 +2326,10 @@ async function envoyerRelais(){
   }
   const donnees={}; Object.entries(rlBrouillon).forEach(([k,v])=>{ if(k!=='equipe' && v!==undefined && String(v).trim()!=='') donnees[k]=typeof v==='string'?v.trim():v; });
   const b=$('btnEnvoyerRelais'); occupe(b,true);
-  const {error}=await sb.from('app_relais').insert({auteur_id:moi.id, auteur_nom:moi.libelle||moi.login, auteur_avatar:moi.avatar||'', auteur_couleur:moi.couleur||'', equipe:rlBrouillon.equipe, donnees});
+  const {error}=await sb.from('app_relais').insert({auteur_id:moi.id, auteur_nom:moi.libelle||moi.login, auteur_avatar:moi.avatar||'', auteur_couleur:moi.couleur||'', equipe:rlBrouillon.equipe, type:rlType, donnees});
   occupe(b,false);
   if(error) return toast('Pas enregistré : '+error.message);
-  try{ localStorage.removeItem('relaisBrouillon'); }catch(e){}
+  try{ localStorage.removeItem(cleBrouillon()); }catch(e){}
   rlBrouillon=null; toast('Passage de relais enregistré ✅'); chargerRelais();
 }
 
@@ -2317,9 +2360,9 @@ function detailRelaisHTML(r){
   return h;
 }
 function voirRelais(id){
-  const r=rlListe.find(x=>x.id===id); if(!r) return; rlCourant=r;
+  const r=rlListe.find(x=>x.id===id); if(!r) return; rlCourant=r; choisirTypeRl(r.type);
   const peutSuppr = r.auteur_id===moi.id || moi.est_admin;
-  $('rlDetail').innerHTML=`<div class="rl-barre"><button onclick="chargerRelais()">‹</button><b style="flex:1">Passage de relais</b><button onclick="pdfRelais()" aria-label="Enregistrer en PDF">📥</button><button onclick="imprimerRelais()" aria-label="Imprimer">🖨️</button></div>`
+  $('rlDetail').innerHTML=`<div class="rl-barre"><button onclick="chargerRelais()">‹</button><b style="flex:1">Relais ${nomTypeRl(r.type)}</b><button onclick="pdfRelais()" aria-label="Enregistrer en PDF">📥</button><button onclick="imprimerRelais()" aria-label="Imprimer">🖨️</button></div>`
     +detailRelaisHTML(r)
     +(peutSuppr?`<div style="padding:16px 16px 24px"><button class="btn rouge" onclick="supprimerRelais('${r.id}')">🗑 Supprimer ce passage de relais</button></div>`:'<div style="height:24px"></div>');
   rlVue('rlDetail');
@@ -2332,14 +2375,14 @@ async function supprimerRelais(id){
 }
 function boiteRelais(){
   const boite=document.createElement('div'); boite.className='pe-export-boite rl-impr';
-  boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Fabrication</b></div>`+detailRelaisHTML(rlCourant);
+  boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · ${nomTypeRl(rlCourant.type)}</b></div>`+detailRelaisHTML(rlCourant);
   document.body.appendChild(boite); return boite;
 }
 function imprimerRelais(){
   const boite=boiteRelais();
   const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
   const d=new Date(rlCourant.cree_le), eq={nuit_matin:'Nuit-Matin',matin_aprem:'Matin-Aprem',aprem_nuit:'Aprem-Nuit'}[rlCourant.equipe]||'';
-  const titreAvant=document.title; document.title=`Relais-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`;
+  const titreAvant=document.title; document.title=`Relais-${nomTypeRl(rlCourant.type).replace('é','e')}-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`;
   document.body.classList.add('impression');
   const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
@@ -2384,7 +2427,7 @@ async function enregistrerPDF(boite, nom, paysage){
 }
 function pdfHeures(){ const b=boiteHeures(); enregistrerPDF(b, `Heures-${String(hMois.getMonth()+1).padStart(2,'0')}-${hMois.getFullYear()}`); }
 function pdfRelais(){ const b=boiteRelais(); const d=new Date(rlCourant.cree_le), eq={nuit_matin:'Nuit-Matin',matin_aprem:'Matin-Aprem',aprem_nuit:'Aprem-Nuit'}[rlCourant.equipe]||'';
-  enregistrerPDF(b, `Relais-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`); }
+  enregistrerPDF(b, `Relais-${nomTypeRl(rlCourant.type).replace('é','e')}-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`); }
 function pdfPlanning(){ enregistrerPDF(clonePourExport(), nomFichier(), true); }
 
 // ---------------------------------------------------------------- Photos
