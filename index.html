@@ -840,6 +840,13 @@
   .msg-reste{font-size:11.5px;color:#9a7a30;margin-top:4px}
   .msg-ecrire{padding:12px;border-radius:14px;border:1.5px dashed #d9b44a;background:#fffdf5;color:#7a5200;font-weight:700;font-size:14px}
   #csMsgs + .cs-liste{padding-top:12px}
+
+  .imp-aide{text-align:left;background:#eef6f1;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:13.5px;line-height:1.45}
+  .imp-aide ol{margin:8px 0 6px;padding-left:20px}.imp-aide li{margin:4px 0}.imp-aide p{margin:6px 0 0;text-align:left;font-size:13.5px}
+
+  /* Mode utilisateur classique */
+  .btn-classique{width:calc(100% - 32px);margin:14px 16px 0}
+  #bandeauClassique{display:block;width:100%;padding:8px 12px;background:#fff4dc;color:#7a5200;font-size:12.5px;font-weight:700;text-align:center;border-bottom:1px solid #f2d27a}
 </style>
 </head>
 <body>
@@ -916,10 +923,11 @@
     <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
+    <li id="menuRetourAdmin" class="cache"><button onclick="quitterModeClassique()"><span class="e">⚙️</span>Revenir administrateur</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 8.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 8.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1069,6 +1077,7 @@
 <!-- ADMIN -->
 <main id="admin" class="vue">
   <div class="entete-vue"><h1>⚙️ Administration</h1></div>
+  <button class="btn clair btn-classique" onclick="entrerModeClassique()">👁️ Voir l'appli comme un utilisateur classique</button>
   <div class="segment" id="segAdmin">
     <button data-t="comptes" class="on" onclick="ongletAdmin('comptes')"><i>👥</i>Comptes</button>
     <button data-t="horaires" onclick="ongletAdmin('horaires')"><i>🕒</i>Horaires</button>
@@ -1294,6 +1303,7 @@
   <div id="fgCorps"></div>
   <button class="btn" id="fgOk" onclick="feuilleValider()">Enregistrer</button>
   <button class="btn rouge cache" id="fgSuppr" style="margin-top:10px" onclick="feuilleSupprimer()">🗑 Supprimer</button>
+  <button class="btn clair cache" id="fgAide" style="margin-top:10px" onclick="feuilleAide&&feuilleAide()">❓ Aide</button>
   <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleGen')">Annuler</button>
 </div></div>
 
@@ -1414,10 +1424,12 @@ async function chargerMoi(){
   const {data, error} = await sb.from('app_comptes').select('*').eq('user_id', user.id).maybeSingle();
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
-  moi = data;
+  moi = data; vraiAdmin=!!data.est_admin;
+  if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; }
   remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
+  try{ if(sessionStorage.getItem('ouvrirAdmin')){ sessionStorage.removeItem('ouvrirAdmin'); aller('admin'); } }catch(e){}
 }
 
 const COULEURS = ['#14804f','#f2a516','#2f80ed','#9b51e0','#eb5757','#00a3a3','#e84393','#8d6e63','#1c2420'];
@@ -1440,6 +1452,7 @@ function remplirProfil(){
   document.querySelectorAll('.monLogin').forEach(e=>e.textContent='@'+moi.login);
   document.querySelectorAll('.monAvatar').forEach(e=>e.innerHTML=avatarHTML(moi, e.dataset.cls||''));
   document.querySelectorAll('.seulAdmin').forEach(e=>e.classList.toggle('cache', !moi.est_admin));
+  majModeClassique();
   $('pLogin').textContent=moi.login; $('pNom').value=moi.libelle||'';
 }
 
@@ -2043,7 +2056,10 @@ let feuilleOk=null, feuilleSuppr=null;
 function ouvrirFeuille(titre, html, ok, suppr, libOk){
   $('fgTitre').textContent=titre; $('fgOk').textContent=libOk||'Enregistrer'; $('fgCorps').innerHTML=html; feuilleOk=ok; feuilleSuppr=suppr;
   $('fgSuppr').classList.toggle('cache', !suppr); $('feuilleGen').classList.add('vu');
+  feuilleAide=null; $('fgAide').classList.add('cache');
 }
+let feuilleAide=null;
+function avecAide(fn){ feuilleAide=fn; $('fgAide').classList.remove('cache'); }
 async function feuilleValider(){ if(feuilleOk && await feuilleOk()!==false) fermer('feuilleGen'); }
 async function feuilleSupprimer(){ if(feuilleSuppr && await feuilleSuppr()!==false) fermer('feuilleGen'); }
 const COUL_CODES=['#5cb85c','#2e7d32','#e89ac0','#d81b60','#9a6324','#5d4037','#ffe14d','#f7a541','#f4a29a','#e53935','#4fc3f7','#1e88e5','#7e57c2','#00a3a3','#90a4ae','#bdbdbd','#212121','#ffffff'];
@@ -3079,6 +3095,25 @@ async function enregistrerTuiles(liste){
 function bougerTuile(k,d){ const l=[...(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT)].filter(x=>TUILES[x]); const i=l.indexOf(k), j=i+d; if(j<0||j>=l.length) return; [l[i],l[j]]=[l[j],l[i]]; enregistrerTuiles(l); }
 function basculerTuile(k){ let l=[...(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT)].filter(x=>TUILES[x]); l = l.includes(k) ? l.filter(x=>x!==k) : [...l,k]; enregistrerTuiles(l); }
 
+// ---------------------------------------------------------------- Mode « utilisateur classique » (admin qui voit l'appli comme tout le monde)
+let vraiAdmin=false;
+const vueClassique = () => { try{ return localStorage.getItem('vueClassique')==='1'; }catch(e){ return false; } };
+function majModeClassique(){
+  const on = vraiAdmin && vueClassique();
+  $('menuRetourAdmin')?.classList.toggle('cache', !on);
+  let b=$('bandeauClassique');
+  if(on && !b){ document.querySelector('#accueil')?.insertAdjacentHTML('afterbegin', `<button id="bandeauClassique" onclick="quitterModeClassique()">👁️ Mode utilisateur classique · <u>revenir administrateur</u></button>`); }
+  if(!on && b) b.remove();
+}
+function entrerModeClassique(){
+  try{ localStorage.setItem('vueClassique','1'); }catch(e){}
+  location.reload();
+}
+function quitterModeClassique(){
+  try{ localStorage.removeItem('vueClassique'); sessionStorage.setItem('ouvrirAdmin','1'); }catch(e){}
+  location.reload();
+}
+
 // ---------------------------------------------------------------- Consignes (classeur à plusieurs niveaux)
 const CONSIGNES = {id:'racine', titre:'Consignes', enfants:[
   {id:'presses', ico:'⚙️', titre:'Presses', sous:'Granulation', messages:true, libMsg:'presseurs', enfants:[
@@ -3123,11 +3158,12 @@ async function chargerMessagesPoste(poste){
   if(error || $('csMsgs')!==z) return;
   const n=noeudCs(poste);
   z.innerHTML = data.map(m=>{
-    const reste=Math.max(1, Math.ceil((new Date(m.cree_le).getTime()+MSG_JOURS*864e5-Date.now())/864e5));
+    const ms=new Date(m.cree_le).getTime()+MSG_JOURS*864e5-Date.now(), j=Math.ceil(ms/864e5), h=Math.ceil(ms/36e5);
+    const dans = ms>=864e5 ? `${j} jour${j>1?'s':''}` : ms>=36e5 ? `${h} heure${h>1?'s':''}` : 'moins d\'une heure';
     const suppr = m.auteur_id===moi.id || moi.est_admin;
     return `<div class="msg-poste"><div class="msg-txt">${esc(m.texte)}</div>
       <div class="msg-pied"><span>${esc(m.auteur_nom)} · ${ilYa(m.cree_le)}</span>${suppr?`<button onclick="supprimerMessagePoste('${m.id}','${poste}')" aria-label="Supprimer">🗑</button>`:''}</div>
-      <div class="msg-reste">⏳ Effacé automatiquement après ${MSG_JOURS} jours : reste ${reste} jour${reste>1?'s':''}</div></div>`;
+      <div class="msg-reste">⏳ Effacé automatiquement dans ${dans}.</div></div>`;
   }).join('') + (peutEcrirePoste(poste) ? `<button class="msg-ecrire" onclick="ecrireMessagePoste('${poste}')">✏️ Écrire un message aux ${esc(n?.libMsg||'collègues')}</button>` : '');
 }
 function ecrireMessagePoste(poste){
@@ -3338,8 +3374,18 @@ function lireLigneFormule(l){
 }
 function ouvrirImportFormules(){
   ouvrirFeuille('📥 Coller des formules', `<p class="fo-imp-aide">Une formule par ligne :<code>123456 | Nom | fam: Porc | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: texte</code></p>
-    <textarea id="foImpTxt" rows="8" oninput="apercuImportFormules()"></textarea><div id="foImpApercu" class="sous" style="margin-top:8px"></div>`,
+    <textarea id="foImpTxt" rows="8" oninput="apercuImportFormules()"></textarea><div id="foImpApercu" class="sous" style="margin-top:8px"></div>
+    <div id="foImpAide" class="imp-aide cache"><b>❓ Comment ça marche</b><ol>
+      <li>Prends en photo tes fiches papier de formules, bien à plat et lisibles.</li>
+      <li>Envoie les photos à <b>Claude</b> en disant : « Prépare-moi le texte à coller pour les formules ».</li>
+      <li>Claude te pose ses questions s'il a un doute, puis te donne un texte (une ligne par formule). Copie-le.</li>
+      <li>Reviens ici : appui long dans la case, puis <b>Coller</b>.</li>
+      <li>Regarde l'aperçu sous la case : ✅ formules lues, ⚠️ déjà existantes (elles seront remplacées), ❌ lignes refusées avec la raison.</li>
+      <li>Si tout est bon, touche <b>Enregistrer</b>.</li></ol>
+      <p>💡 Une formule déjà enregistrée est remplacée en entier par la nouvelle ligne (ses photos sont gardées).</p>
+      <p>💡 Les familles doivent d'abord exister dans Administration › 🧾 Familles.</p></div>`,
     validerImportFormules, null, 'Enregistrer');
+  avecAide(()=>{ const a=$('foImpAide'); a.classList.toggle('cache'); if(!a.classList.contains('cache')) a.scrollIntoView({behavior:'smooth',block:'start'}); });
 }
 async function apercuImportFormules(){
   await chargerFormules(); await chargerFamilles();
