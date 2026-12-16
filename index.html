@@ -701,7 +701,7 @@
   .aide-prive{text-align:center!important;color:var(--gris);font-size:13.5px;margin:4px 0 0}
 
   /* Planning : cadre + impression ajustée à la page */
-  .pe-export{border:3px solid #0b5d3b;border-radius:18px;margin:10px;padding:18px 20px 20px!important}
+  .pe-export{padding:10px 12px!important}
   .pe-export .pe-titre{border-bottom:2px solid #0b5d3b;padding-bottom:10px;margin-bottom:12px}
   @media print{
     body.impression .impr-plan{position:static;width:auto;height:auto}
@@ -716,7 +716,6 @@
   /* Planning exporté : traits fins entre les jours + noms à droite */
   .pe-export .plan th:not(.nom), .pe-export .plan td.c{border-right:1px solid #6f7873;border-bottom:1px solid #b9c0bc}
   .pe-export .plan td.nom{border-bottom:1px solid #b9c0bc}
-  .pe-export .plan .nom-d{border-right:none;border-left:2px solid #1c2420}
   .pe-export .plan th.lun, .pe-export .plan td.lun{border-left:2px solid #1c2420}
 
   /* Codes fériés (spirale) : texte sur fond sombre, toujours lisible */
@@ -800,7 +799,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.8</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1682,16 +1681,15 @@ function tableHTML(pourExport){
   const jours=joursDuMois(), auj=iso(new Date());
   let h='<table class="plan"><thead><tr><th class="nom sem">Semaine</th>';
   for(let i=0;i<jours.length;){ const w=semaineISO(jours[i]); let n=0; while(i+n<jours.length && semaineISO(jours[i+n])===w) n++; h+=`<th colspan="${n}" class="sem ${jours[i].getDay()===1?'lun':''}">${w}</th>`; i+=n; }
-  if(pourExport) h+='<th class="nom sem nom-d">Semaine</th>';
-  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th data-d="${iso(d)}" class="${d.getDay()===0?'we':''} ${iso(d)===auj&&!pourExport?'auj':''} ${estFerie(iso(d))?'ferie':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+(pourExport?'<th class="nom nom-d"></th>':'')+'</tr></thead><tbody>';
+  h+='</tr><tr><th class="nom"></th>'+jours.map(d=>`<th data-d="${iso(d)}" class="${d.getDay()===0?'we':''} ${iso(d)===auj&&!pourExport?'auj':''} ${estFerie(iso(d))?'ferie':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small><br>${d.getDate()}</th>`).join('')+'</tr></thead><tbody>';
   const blocs=groupes.map(g=>({nom:g.nom, l:trier(salaries.filter(s=>s.groupe_id===g.id))}));
   const orph=salaries.filter(s=>!groupes.some(g=>g.id===s.groupe_id));
   if(orph.length) blocs.push({nom:'Sans poste', l:trier(orph)});
   blocs.forEach(b=>{
     if(!b.l.length) return;
-    h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td>${pourExport ? `<td colspan="${jours.length}"></td><td class="nom nom-d">${esc(b.nom)}</td>`
+    h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td>${pourExport ? `<td colspan="${jours.length}"></td>`
       : jours.map(d=>{ const k=iso(d); return `<td class="gj ${d.getDay()===0?'gj-we':''} ${estFerie(k)?'gj-fe':''} ${k===auj?'gj-auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small>${d.getDate()}</td>`; }).join('')}</tr>`;
-    b.l.forEach((s,i)=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''} ${i%2?'alt':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}${pourExport?`<td class="nom nom-d">${esc(s.nom)}</td>`:''}</tr>`; });
+    b.l.forEach((s,i)=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''} ${i%2?'alt':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
   });
   return h+'</tbody></table>';
 }
@@ -1737,6 +1735,8 @@ function clonePourExport(){
   const c=$('peContenu').cloneNode(true);
   c.id=''; c.className='pe-export'; c.style.cssText='';
   c.style.setProperty('--pe-col','40px');
+  // Document destiné à l'affichage : personne n'est mis en avant
+  c.querySelectorAll('tr.moi').forEach(tr=>tr.classList.remove('moi'));
   // La spirale n'est pas reproduite à l'export : dégradé arc-en-ciel à la place
   c.querySelectorAll('[style*="conic"]').forEach(e=>{ e.style.background='linear-gradient(135deg,#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de)'; e.style.textShadow='none'; });
   const t=c.querySelector('.pe-titre'); if(t) t.insertAdjacentHTML('beforeend', `<span class="pe-date">Édité le ${new Date().toLocaleDateString('fr-FR')}</span>`);
@@ -1772,12 +1772,12 @@ async function imprimerPlanning(){
     const cv=await html2canvas(boite.firstChild,{scale:3, backgroundColor:'#ffffff'});
     boite.remove(); boite=null;
     // Feuille A4 paysage : taille fixée en millimètres pour que tout le mois tienne
-    const r=cv, BW=277, BH=186, k=Math.min(BW/r.width, BH/r.height);
+    const r=cv, BW=262, BH=178, k=Math.min(BW/r.width, BH/r.height);
     impr=document.createElement('div'); impr.className='pe-export-boite impr-plan';
     const img=new Image(); img.alt=''; img.style.width=(r.width*k).toFixed(1)+'mm'; img.style.height=(r.height*k).toFixed(1)+'mm';
     impr.appendChild(img); document.body.appendChild(impr);
     await new Promise(ok=>{ img.onload=ok; img.onerror=ok; img.src=r.toDataURL('image/png'); });
-    page=document.createElement('style'); page.textContent='@page{size:A4 landscape;margin:8mm}'; document.head.appendChild(page);
+    page=document.createElement('style'); page.textContent='@page{size:A4 landscape;margin:10mm}'; document.head.appendChild(page);
     const titreAvant=document.title; document.title=nomFichier();
     document.body.classList.add('impression');
     const fin=()=>{ document.body.classList.remove('impression'); impr.remove(); page.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
