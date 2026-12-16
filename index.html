@@ -672,6 +672,32 @@
   .h-poste{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:800;vertical-align:1px}
   .h-poste-lib{margin-left:5px;font-size:12px;color:var(--gris)}
   .h-impr td:nth-child(2){width:150px}
+  .entete-aide{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .btn-aide{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:7px 12px;font-size:20px;line-height:1}
+  .btn-aide span{font-size:12px;font-weight:800}
+  .aide-h{font-size:15.5px;line-height:1.5}
+  .aide-h-tete{display:flex;gap:12px;align-items:center;margin-bottom:12px}.aide-h-tete>span{font-size:36px}.aide-h-tete h3{margin:0}.aide-h-tete p{margin:2px 0 0;color:var(--gris);font-size:13.5px}
+  .aide-h-alerte{background:#fff4dc;border:1.5px solid #f3c58a;border-radius:16px;padding:12px 14px;margin-bottom:12px;color:#5c4100}
+  .aide-h-alerte b:first-child{display:block;font-size:16px;margin-bottom:4px}
+  .aide-h details{border:1px solid var(--bord);border-radius:16px;margin-bottom:10px;background:#fff;overflow:hidden}
+  .aide-h summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px;font-weight:800;font-size:16px;cursor:pointer}
+  .aide-h summary::-webkit-details-marker{display:none}
+  .aide-h summary i{font-style:normal;font-size:22px;width:40px;height:40px;border-radius:12px;background:#e1f1f6;display:grid;place-items:center;flex-shrink:0}
+  .aide-h summary::after{content:'›';margin-left:auto;font-size:24px;color:var(--gris);transition:transform .2s}
+  .aide-h details[open] summary::after{transform:rotate(90deg)}
+  .aide-h details>div{padding:0 14px 14px}
+  .aide-h details p{margin:8px 0}.aide-h ol,.aide-h ul{margin:6px 0;padding-left:22px}.aide-h li{margin:6px 0}
+  .aide-astuce{background:#f4f7f5;border-radius:12px;padding:9px 12px;margin-top:8px;font-size:14.5px}
+  .aide-ex{display:flex;align-items:center;gap:8px;background:#f4f7f5;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700;margin:6px 0}
+  .aide-ex span:first-child{flex:1}.aide-ex span{color:var(--gris)}
+  .aide-ex em{font-style:normal;font-weight:800;padding:2px 8px;border-radius:8px}.aide-ex em.plus{background:#e3f4ea;color:#1e7a46}.aide-ex em.moins{background:#fdecea;color:#b3261e}
+  .aide-h .vert{color:#1e7a46;font-weight:800}.aide-h .rouge{color:#b3261e;font-weight:800}
+  .aide-tab{width:100%;border-collapse:collapse;margin:6px 0;font-size:14px}.aide-tab td{padding:7px 6px;border-bottom:1px solid #eef2f0;vertical-align:middle}.aide-tab td:last-child{text-align:right;white-space:nowrap}
+  .aide-pc{display:inline-block;min-width:42px;text-align:center;padding:3px 6px;border-radius:8px;font-weight:800;font-size:13px;line-height:1.1}
+  .aide-pc.spirale{background:repeating-conic-gradient(from 0deg,#ff3b30 0 30deg,#ff9500 0 60deg,#ffcc00 0 90deg,#34c759 0 120deg,#007aff 0 150deg,#af52de 0 180deg);color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}.aide-pc small{display:block;font-size:9px}
+  .aide-q{font-weight:800;margin:12px 0 2px!important}
+  .aide-h details>div,.aide-h-alerte,.aide-h-tete{text-align:left}
+  .aide-h p,.aide-h li,.aide-h div,.aide-h-tete h3{text-align:left!important}
 </style>
 </head>
 <body>
@@ -750,7 +776,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -841,7 +867,7 @@
 </main>
 
 <main id="heures" class="vue">
-  <div class="entete-vue" style="background:#1f6f8b"><h1>⏱️ Mes heures</h1><p class="sous-entete">🔒 Visibles par toi seul</p></div>
+  <div class="entete-vue entete-aide" style="background:#1f6f8b"><div><h1>⏱️ Mes heures</h1><p class="sous-entete">🔒 Visibles par toi seul</p></div><button class="btn-aide" onclick="ouvrirAideHeures()">❓<span>Aide</span></button></div>
   <div class="mois-nav" style="margin:14px 16px 0;display:flex;align-items:center;gap:10px">
     <button class="btn-rond" onclick="changerMoisH(-1)">‹</button><h2 id="hMoisTitre" style="flex:1;text-align:center;text-transform:capitalize;font-size:19px"></h2><button class="btn-rond" onclick="changerMoisH(1)">›</button>
   </div>
@@ -1000,6 +1026,101 @@
 
 <!-- FEUILLE : choix du type de relais -->
 <div class="modale feuille" id="feuilleTypeRelais"><div class="boite" id="typeRelaisCorps"></div></div>
+
+<!-- FEUILLE : aide Mes heures -->
+<div class="modale feuille" id="feuilleAideHeures"><div class="boite aide-h">
+  <div class="aide-h-tete"><span>⏱️</span><div><h3>Mes heures : le guide</h3><p>Touche une rubrique pour l'ouvrir.</p></div></div>
+
+  <div class="aide-h-alerte">
+    <b>⚠️ À lire en premier</b>
+    L'appli <b>t'aide</b> à compter tes heures, mais <b>c'est toi qui vérifies</b>.
+    Surtout quand tu utilises <b>🪄 Remplir depuis mon planning</b> : l'appli recopie le planning prévu, pas ce que tu as vraiment fait (échange, heures en plus, absence…).
+    <br><br>👉 <b>Un coup d'œil chaque semaine suffit.</b>
+  </div>
+
+  <details open><summary><i>🧭</i>Comment ça marche ?</summary><div>
+    <p>Une semaine normale, c'est <b>35 heures</b>, soit <b>7 h par jour</b> du lundi au vendredi.</p>
+    <p>Chaque jour, tu notes <b>combien d'heures comptent</b>. L'appli additionne et compare à ce qui était prévu.</p>
+    <div class="aide-ex"><span>Semaine 50</span><span>40h00 / 35h00</span><em class="plus">+5h00</em></div>
+    <p>➡️ Ici, tu as fait <b>5 heures de plus</b> que prévu. En <span class="vert">vert</span> : tu es en avance. En <span class="rouge">rouge</span> : il te manque des heures.</p>
+  </div></details>
+
+  <details><summary><i>🪄</i>Remplir le mois automatiquement</summary><div>
+    <ol>
+      <li>Touche <b>🪄 Remplir depuis mon planning</b>.</li>
+      <li>Une fenêtre te dit combien de jours vont être ajoutés. Touche <b>Ajouter</b>.</li>
+      <li>Les jours se remplissent tout seuls avec le nombre d'heures de chaque poste.</li>
+      <li><b>Vérifie</b> les jours un par un et corrige ceux qui ne vont pas (voir « Modifier une journée »).</li>
+    </ol>
+    <div class="aide-astuce">💡 Les jours <b>déjà remplis ne sont jamais écrasés</b>. Tu peux relancer le bouton sans risque.</div>
+    <div class="aide-astuce">📅 Un <b>J (Journée) le vendredi</b> compte <b>7 h</b> au lieu de 8 h, automatiquement.</div>
+    <div class="aide-astuce">❓ <b>Le bouton n'apparaît pas ?</b> C'est que ton planning n'est pas encore relié à ton compte. Préviens l'administrateur avec <b>✉️ Nous contacter</b>, en bas du menu ☰.</div>
+  </div></details>
+
+  <details><summary><i>✏️</i>Modifier une journée</summary><div>
+    <ol>
+      <li><b>Touche le jour</b> dans la liste.</li>
+      <li>Choisis ce que c'était : <b>🛠️ Travail</b>, <b>🏖️ Congé</b>, <b>🔁 Récup</b>, <b>🎉 Férié</b>, <b>🤒 Arrêt</b> ou <b>🚫 Absence</b>.</li>
+      <li>Tape le <b>nombre d'heures</b> qui comptent ce jour-là.<br><small>Pour 7h30, tape <b>7.5</b>. Pour 7h15, tape <b>7.25</b>.</small></li>
+      <li>Si une partie de ces heures est <b>fériée</b>, mets-la dans <b>« Dont heures fériées »</b>.</li>
+      <li>Ajoute une <b>note</b> si tu veux t'en souvenir (ex. « resté 1h pour la panne »).</li>
+      <li>Touche <b>Enregistrer</b>.</li>
+    </ol>
+    <div class="aide-astuce">🗑️ Pour vider un jour, touche-le puis <b>Supprimer</b>.</div>
+    <div class="aide-astuce">🏷️ L'étiquette en couleur à côté de « Travail » (<span class="aide-pc" style="background:#7e57c2;color:#fff">M</span> Matin…) rappelle le <b>poste prévu</b> au planning.</div>
+  </div></details>
+
+  <details><summary><i>🎉</i>Les heures fériées</summary><div>
+    <p>Les heures faites un jour férié sont comptées à part, dans la case rose <b>🎉 Heures fériées</b>.</p>
+    <table class="aide-tab">
+      <tr><td><span class="aide-pc spirale">M<small>Férié</small></span></td><td>Matin un jour férié</td><td><b>8 h</b> fériées</td></tr>
+      <tr><td><span class="aide-pc spirale">AM<small>Férié</small></span></td><td>Après-midi un jour férié</td><td><b>8 h</b> fériées</td></tr>
+      <tr><td><span class="aide-pc spirale">Nuit<small>Férié</small></span></td><td>Nuit qui commence le soir du férié</td><td><b>3 h</b> fériées<br><small>21h → 0h</small></td></tr>
+    </table>
+    <p><b>Nuit la veille d'un férié :</b> les heures après minuit tombent sur le férié. L'appli compte <b>5 h</b> par défaut (0h → 5h), et le lendemain, en ouvrant l'appli, une fenêtre te demande <b>combien d'heures tu as vraiment faites après minuit</b>. Tu n'as qu'à corriger si besoin.</p>
+    <div class="aide-astuce">✏️ Tu peux toujours ajouter ou corriger des heures fériées à la main : touche le jour, puis remplis <b>« Dont heures fériées »</b>.</div>
+  </div></details>
+
+  <details><summary><i>🔁</i>Récup, congés, arrêts</summary><div>
+    <table class="aide-tab">
+      <tr><td>🏖️</td><td>Congé payé</td><td>compte <b>7 h</b></td></tr>
+      <tr><td>🎉</td><td>Jour férié non travaillé</td><td>compte <b>7 h</b></td></tr>
+      <tr><td>🤒</td><td>Arrêt</td><td>compte <b>7 h</b></td></tr>
+      <tr><td>🔁</td><td>Récup</td><td>compte <b>0 h</b></td></tr>
+    </table>
+    <p><b>Pourquoi 0 h pour une récup ?</b> Parce que la semaine doit faire 35 h : une journée à 0 h fait baisser ta semaine de 7 h. C'est comme ça que la récup <b>se prend sur ton avance</b>.</p>
+    <div class="aide-ex"><span>4 jours à 8 h + 1 récup</span><span>32h00 / 35h00</span><em class="moins">−3h00</em></div>
+  </div></details>
+
+  <details><summary><i>📊</i>Lire le bilan</summary><div>
+    <ul>
+      <li><b>Travaillé</b> : toutes tes heures comptées.</li>
+      <li><b>Prévu</b> : 7 h par jour du lundi au vendredi.</li>
+      <li><b>Écart</b> : la différence. <span class="vert">+</span> = en avance, <span class="rouge">−</span> = en retard.</li>
+      <li><b>🎉 Heures fériées</b> et <b>Dimanches</b> : comptés à part.</li>
+    </ul>
+    <p>Le bouton <b>Mois / Année</b>, en haut du bilan, affiche les totaux du mois ou de toute l'année.</p>
+    <div class="aide-astuce">📆 Une semaine à cheval sur deux mois est coupée : son titre indique les dates, et une ligne grise en dessous donne le total de la <b>semaine complète</b>.</div>
+  </div></details>
+
+  <details><summary><i>📥</i>Garder ou imprimer mon relevé</summary><div>
+    <p><b>📥 Enregistrer (PDF)</b> : le relevé du mois arrive dans tes <b>Téléchargements</b>, sous le nom « Heures-12-2026 ». Tu peux l'envoyer par mail ou le garder.</p>
+    <p><b>🖨️ Imprimer</b> : pour l'imprimer sur papier.</p>
+  </div></details>
+
+  <details><summary><i>🔒</i>Qui voit mes heures ?</summary><div>
+    <p><b>Personne d'autre que toi.</b> Ni tes collègues, ni l'administrateur de l'appli ne peuvent voir tes heures.</p>
+  </div></details>
+
+  <details><summary><i>🙋</i>Questions fréquentes</summary><div>
+    <p class="aide-q">Je me suis trompé de jour…</p><p>Touche le mauvais jour, puis <b>Supprimer</b>. Ensuite, touche le bon jour et remplis-le.</p>
+    <p class="aide-q">J'ai échangé mon poste avec un collègue.</p><p>Touche le jour et mets le bon nombre d'heures. L'étiquette de poste affiche toujours celui du planning, mais seules les heures comptent.</p>
+    <p class="aide-q">Mon écart me paraît faux.</p><p>Vérifie les jours <b>sans rien</b> (« ＋ Ajouter ») et les récup : un jour vide compte 0 h.</p>
+    <p class="aide-q">Je dois remplir chaque jour ?</p><p>Non. Le plus simple : <b>🪄 Remplir</b> en début de mois, puis corriger au fur et à mesure.</p>
+  </div></details>
+
+  <button class="btn" onclick="fermer('feuilleAideHeures')">👍 J'ai compris</button>
+</div></div>
 
 <!-- FEUILLE : aide notifications -->
 <div class="modale feuille" id="feuilleAideNotif"><div class="boite aide-notif">
@@ -2719,7 +2840,7 @@ function aller(v, parRetour){
   if(v==='alertes') afficherAlertes();
   if(v==='accueil'){ majAlertes(); majAnnonces(); majHeuresAccueil(); }
   if(v==='annonces') afficherAnnonces();
-  if(v==='heures') afficherHeures();
+  if(v==='heures'){ afficherHeures(); try{ if(!localStorage.getItem('aideHeuresVue')) setTimeout(ouvrirAideHeures,700); }catch(e){} }
   if(v==='admin') ongletAdmin('comptes');
 }
 
@@ -2910,6 +3031,7 @@ async function chargerPostes(du, au){
   (rg.data||[]).forEach(x=>{ const c=codeDe(x.code_id); if(c) hPostes[x.jour]=c; });
   (rp.data||[]).forEach(x=>{ const c=codeDe(x.code_id); if(c) hPostes[x.jour]=c; });
 }
+function ouvrirAideHeures(){ $('feuilleAideHeures').classList.add('vu'); $('feuilleAideHeures').querySelector('.boite').scrollTop=0; try{ localStorage.setItem('aideHeuresVue','1'); }catch(e){} }
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
 function majDureeFeuille(){ const r=$('hType').dataset.v; $('hDurAide').textContent = r==='recup' ? 'Une récup compte 0 h : elle se prend sur ton avance.' : r==='travail' ? '' : 'Ex. 7 h pour un congé, un férié ou un arrêt.'; }
 function choisirTypeH(b){ $('hType').dataset.v=b.dataset.v; $('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); majDureeFeuille(); }
