@@ -661,6 +661,14 @@
   .bug ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.bug li small{color:var(--gris)}
   .bug p{margin:6px 0 0;font-size:12.5px;color:var(--gris)}
   #segAdmin button{font-size:11.5px}
+  .h-tot.h-moins{color:#b3261e}
+  small.l2{display:block;font-size:.62em;line-height:1;font-weight:800;margin-top:1px;letter-spacing:-.2px}
+  .pastille-code small.l2{font-size:.55em}
+  .h-fer{display:inline-block;margin-left:4px;font-size:12px;font-weight:700;color:#b5367a;background:#fbeaf3;border-radius:8px;padding:1px 6px}
+  .h-bascule{display:flex;gap:4px;background:#eef2f0;border-radius:12px;padding:3px;margin-bottom:10px}
+  .h-bascule button{flex:1;padding:7px;border-radius:9px;font-weight:700;font-size:13px;background:none;color:var(--gris)}
+  .h-bascule button.on{background:#fff;color:var(--texte);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .h-fer-stat{background:#fbeaf3!important}.h-fer-stat b{color:#b5367a}
 </style>
 </head>
 <body>
@@ -739,7 +747,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 5.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1167,7 +1175,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); majEtatNotif(); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -1451,7 +1459,8 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 const JOURS=['D','L','M','M','J','V','S'];
 const couleurHex = c => /^#[0-9a-f]{6}$/i.test(c||'') ? c : '#bdbdbd';
 function texteSur(hex){ const c=couleurHex(hex); const r=parseInt(c.substr(1,2),16), g=parseInt(c.substr(3,2),16), b=parseInt(c.substr(5,2),16); return (r*299+g*587+b*114)/1000>155 ? '#1c2420' : '#fff'; }
-const styleCode = c => `background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}`;
+const styleCode = c => c.couleur==='spirale' ? 'background:repeating-conic-gradient(from 0deg,#ff3b30 0 30deg,#ff9500 0 60deg,#ffcc00 0 90deg,#34c759 0 120deg,#007aff 0 150deg,#af52de 0 180deg);color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 1px #000' : `background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}`;
+const codeTxt = c => esc(c.code)+(c.ligne2?`<small class="l2">${esc(c.ligne2)}</small>`:'');
 const codeDe = id => codes.find(c=>c.id===id);
 const codesGeneraux = () => codes.filter(c=>!c.compte_id);
 const mesCodes = () => codes.filter(c=>c.compte_id===moi.id);
@@ -1516,14 +1525,14 @@ function dessinerMoi(){
   for(let i=0;i<(jours[0].getDay()+6)%7;i++) h+='<div class="jour vide"></div>';
   jours.forEach(d=>{
     const k=iso(d), c=codeDe(perso[k]);
-    h+=`<div class="jour ${k===auj?'auj':''} ${estFerie(k)?'fe':''} ${d.getDay()===0?'dim':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?esc(c.code):''}</span></div>`;
+    h+=`<div class="jour ${k===auj?'auj':''} ${estFerie(k)?'fe':''} ${d.getDay()===0?'dim':''}" data-d="${k}" ${c?`style="${styleCode(c)};border-color:transparent"`:''}><b>${d.getDate()}</b><span>${c?codeTxt(c):''}</span></div>`;
   });
   h+='</div><div style="padding:0 16px">'
     +`<button class="btn ${actif?'':'or'}" onclick="basculerPeinture('moi')">${actif?'✓ Terminé':'🖌️ Modifier mon planning'}</button>`
     +'<button class="btn clair" style="margin-top:10px" onclick="ouvrirCopie()">📥 Remplir depuis le planning général</button></div>'
     +`<div class="bloc"><h3>Mes boutons</h3><p class="sous">Tes propres raccourcis, en plus des horaires de l'usine.</p>
       <div style="margin-top:6px">${mesCodes().map(c=>`<div class="ligne-cfg">
-        <span class="pastille-code" style="${styleCode(c)}">${esc(c.code)}</span>
+        <span class="pastille-code" style="${styleCode(c)}">${codeTxt(c)}</span>
         <div class="corps" onclick="editerCode('${c.id}',true)"><b>${esc(c.libelle||c.code)}</b><small>${c.heures!=null?String(c.heures).replace('.',',')+' h':''}</small></div>
         <button onclick="editerCode('${c.id}',true)">✏️</button></div>`).join('') || '<p class="sous">Aucun bouton perso pour l\'instant.</p>'}</div>
       <button class="btn clair" onclick="editerCode(null,true)">➕ Ajouter un bouton</button></div>`;
@@ -1571,7 +1580,7 @@ function ouvrirCopie(){
 function celluleHTML(s,d){
   const k=iso(d), c=codeDe(plan[s.id+'|'+k]), we=d.getDay()===0;
   const lun = d.getDay()===1 ? 'lun' : '', fe = estFerie(k) ? 'fe' : '';
-  return c ? `<td class="c ${lun}" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${esc(c.code)}</td>`
+  return c ? `<td class="c ${lun}" data-s="${s.id}" data-d="${k}" style="${styleCode(c)}">${codeTxt(c)}</td>`
            : `<td class="c ${we?'we':''} ${fe} ${lun}" data-s="${s.id}" data-d="${k}"></td>`;
 }
 function tableHTML(pourExport){
@@ -1765,7 +1774,7 @@ function basculerPeinture(ctx){
 }
 const codesPalette = () => ctxPeinture==='moi' ? [...codesGeneraux(), ...mesCodes()] : codesGeneraux();
 function dessinerPalette(){
-  $('palCodes').innerHTML = codesPalette().map(c=>`<button data-id="${c.id}" class="${c.id===codeChoisi?'on':''}" style="${styleCode(c)}">${esc(c.code)}</button>`).join('')
+  $('palCodes').innerHTML = codesPalette().map(c=>`<button data-id="${c.id}" class="${c.id===codeChoisi?'on':''}" style="${styleCode(c)}">${codeTxt(c)}</button>`).join('')
     + `<button data-id="" class="${!codeChoisi?'on':''}" style="background:#fff;border-color:${!codeChoisi?'':'var(--bord)'}">🧽</button>`;
 }
 $('palCodes').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; codeChoisi=b.dataset.id||null; dessinerPalette(); });
@@ -1781,7 +1790,7 @@ async function feuilleSupprimer(){ if(feuilleSuppr && await feuilleSuppr()!==fal
 const COUL_CODES=['#5cb85c','#2e7d32','#e89ac0','#d81b60','#9a6324','#5d4037','#ffe14d','#f7a541','#f4a29a','#e53935','#4fc3f7','#1e88e5','#7e57c2','#00a3a3','#90a4ae','#bdbdbd','#212121','#ffffff'];
 function choixCouleurs(actuelle){
   return `<label>Couleur</label><div class="couleurs" id="fgCoul" data-v="${actuelle}" style="justify-content:flex-start">`+
-    COUL_CODES.map(c=>`<button type="button" data-c="${c}" class="${c===actuelle?'on':''}" style="background:${c}" onclick="this.parentNode.dataset.v='${c}';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))"></button>`).join('')+'</div>';
+    COUL_CODES.concat(['spirale']).map(c=>`<button type="button" data-c="${c}" class="${c===actuelle?'on':''}" style="background:${c==='spirale'?'repeating-conic-gradient(from 0deg,#ff3b30 0 30deg,#ff9500 0 60deg,#ffcc00 0 90deg,#34c759 0 120deg,#007aff 0 150deg,#af52de 0 180deg)':c}" onclick="this.parentNode.dataset.v='${c}';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))"></button>`).join('')+'</div>';
 }
 
 // ---------------------------------------------------------------- Admin : onglets
@@ -1819,8 +1828,10 @@ async function controleApp(){
   [m0,m1].forEach(d=>{ const k=iso(d).slice(0,7); if(!jours.has(k)) P.push([d===m0?'⚠️':'ℹ️',`Planning de ${nomM(d)} vide`, [], d===m0?'Le planning général du mois en cours n\'est pas rempli.':'Pense à coller le planning du mois prochain quand il sort.']); });
   // Horaires
   const gen=codesGeneraux();
-  const sansH=gen.filter(c=>(c.heures==null||c.heures==='') && !['CP','REC','F','ART','ABS'].includes(c.code.toUpperCase()));
-  if(sansH.length) P.push(['⚠️','Codes sans nombre d\'heures', sansH.map(c=>`${esc(c.code)} · ${esc(c.libelle||'')}`), '« Mes heures » ne peut pas les compter. À remplir dans Horaires.']);
+  const sansH=gen.filter(c=>c.heures==null||c.heures==='');
+  if(sansH.length) P.push(['⚠️','Codes sans nombre d\'heures', sansH.map(c=>`${esc(c.code)} · ${esc(c.libelle||'')}`), '« Mes heures » ne peut pas les compter. À remplir dans Horaires (0 si le code ne compte pas d\'heures).']);
+  const neg=gen.filter(c=>c.heures!=null && +c.heures<0);
+  if(neg.length) P.push(['⚠️','Codes avec un nombre d\'heures négatif', neg.map(c=>`${esc(c.code)} · ${esc(c.libelle||'')} : ${String(c.heures).replace('.',',')} h`), 'Mets 0 à la place : une journée qui ne compte pas fait déjà baisser la semaine de 7 h.']);
   const vus={}, dbl=[]; gen.forEach(c=>{ const k=c.code.toUpperCase()+'|'+couleurHex(c.couleur).toLowerCase(); if(vus[k]) dbl.push(`${esc(c.code)} : « ${esc(vus[k].libelle||'')} » et « ${esc(c.libelle||'')} »`); else vus[k]=c; });
   if(dbl.length) P.push(['⚠️','Codes identiques avec la même couleur', dbl, 'Impossible de les distinguer dans le planning.']);
   const h = P.length ? P.map(([g,t,l,x])=>`<div class="bug ${g==='⚠️'?'grave':''}"><b>${g} ${t}${l.length?` <span>${l.length}</span>`:''}</b>${l.length?`<ul>${l.map(v=>`<li>${v}</li>`).join('')}</ul>`:''}${x?`<p>${x}</p>`:''}</div>`).join('')
@@ -1870,7 +1881,7 @@ async function apercuImport(){
   if(pb.length) h+=`<div class="imp-pb"><b>⚠️ ${pb.length} problème${pb.length>1?'s':''}</b><br>${pb.slice(0,12).map(esc).join('<br>')}${pb.length>12?'<br>…':''}</div>`;
   if(impCases.length){
     h+=`<div class="imp-grille"><table><tr><th></th>${Array.from({length:nbJ},(_,i)=>`<th class="${new Date(a,m-1,i+1).getDay()%6===0?'we':''}">${i+1}</th>`).join('')}</tr>`+
-      lignes.map(s=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:nbJ},(_,i)=>{ const c=res[s.id+'|'+(i+1)]; return c?`<td style="background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}" title="${esc(c.libelle||'')}">${esc(c.code)}</td>`:'<td></td>'; }).join('')}</tr>`).join('')+'</table></div>';
+      lignes.map(s=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:nbJ},(_,i)=>{ const c=res[s.id+'|'+(i+1)]; return c?`<td style="${styleCode(c)}" title="${esc(c.libelle||'')}">${codeTxt(c)}</td>`:'<td></td>'; }).join('')}</tr>`).join('')+'</table></div>';
     h+=`<button class="btn" onclick="validerImport()">✅ Valider (${impCases.length} cases)</button><p class="sous" style="text-align:center">Les cases listées remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
   } else if(!pb.length) h+='<p class="sous">Rien à importer : colle la liste au-dessus.</p>';
   $('impApercu').innerHTML=h;
@@ -1907,8 +1918,8 @@ async function deplacer(table, id, sens){
 // ---------------------------------------------------------------- Admin : horaires
 function dessinerCodes(){
   $('listeCodes').innerHTML = codesGeneraux().map(c=>`<div class="ligne-cfg">
-      <span class="pastille-code" style="${styleCode(c)}">${esc(c.code)}</span>
-      <div class="corps" onclick="editerCode('${c.id}')"><b>${esc(c.libelle||c.code)}</b><small>${c.heures!=null?String(c.heures).replace('.',',')+' h':'Pas de nombre d\'heures'}</small></div>
+      <span class="pastille-code" style="${styleCode(c)}">${codeTxt(c)}</span>
+      <div class="corps" onclick="editerCode('${c.id}')"><b>${esc(c.libelle||c.code)}</b><small>${c.heures!=null?String(c.heures).replace('.',',')+' h'+(c.heures_ferie!=null&&+c.heures_ferie?` · dont ${String(c.heures_ferie).replace('.',',')} h fériées`:''):'Pas de nombre d\'heures'}</small></div>
       <button onclick="deplacer('app_codes','${c.id}',-1)">↑</button><button onclick="deplacer('app_codes','${c.id}',1)">↓</button>
     </div>`).join('') || '<p class="sous">Aucun horaire.</p>';
 }
@@ -1918,11 +1929,13 @@ function editerCode(id, estPerso){
     <label for="fgCode">Code affiché dans la case (court)</label><input id="fgCode" maxlength="5" value="${esc(c.code)}" placeholder="ex. M">
     <label for="fgLib">Nom</label><input id="fgLib" maxlength="30" value="${esc(c.libelle)}" placeholder="ex. Matin">
     <label for="fgHeures">Nombre d'heures</label><input id="fgHeures" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${c.heures??''}" placeholder="ex. 8">
-    <p class="sous" style="margin-top:4px">Utilisé par « Mes heures ». Laisse vide si ce code ne compte pas d'heures.</p>
-    ${choixCouleurs(couleurHex(c.couleur))}`,
+    <p class="sous" style="margin-top:4px">Heures que compte une journée avec ce code dans « Mes heures ». Ex. 8 pour un poste, 7 pour un CP ou un férié, 0 pour une récup.</p>
+    <label for="fgHF">Dont heures fériées (facultatif)</label><input id="fgHF" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="${c.heures_ferie??''}" placeholder="ex. 3">
+    <label for="fgL2">2ᵉ ligne dans la case (facultatif)</label><input id="fgL2" maxlength="6" value="${esc(c.ligne2||'')}" placeholder="ex. Férié">
+    ${choixCouleurs(c.couleur==='spirale'?'spirale':couleurHex(c.couleur))}`,
     async ()=>{
-      const hv=$('fgHeures').value.replace(',','.');
-      const v={code:$('fgCode').value.trim(), libelle:$('fgLib').value.trim(), heures:hv===''?null:+hv, couleur:$('fgCoul').dataset.v};
+      const hv=$('fgHeures').value.replace(',','.'), hf=$('fgHF').value.replace(',','.');
+      const v={code:$('fgCode').value.trim(), libelle:$('fgLib').value.trim(), heures:hv===''?null:+hv, heures_ferie:hf===''?null:Math.max(0,+hf), ligne2:$('fgL2').value.trim(), couleur:$('fgCoul').dataset.v};
       if(!v.code){ toast('Indique un code'); return false; }
       const r = id ? await sb.from('app_codes').update(v).eq('id',id)
                    : await sb.from('app_codes').insert({...v, ordre:codes.length+1, ...(estPerso?{compte_id:moi.id}:{})});
@@ -2716,7 +2729,7 @@ const minEnTxt = m => { const s=m<0?'−':''; m=Math.abs(Math.round(m)); return 
 const hm = t => { if(!t) return null; const [h,mi]=t.split(':').map(Number); return h*60+mi; };
 const hTxt = t => t ? t.slice(0,5).replace(':','h') : '';
 function dureeJour(e){
-  if(!e) return {tot:0,nuit:0};
+  if(!e) return {tot:0,nuit:0,rec:0,fer:0};
   let tot=0, nuit=0;
   if(e.type==='travail' && e.debut && e.fin){
     let a=hm(e.debut), b=hm(e.fin); if(b<=a) b+=1440;
@@ -2724,8 +2737,10 @@ function dureeJour(e){
     tot=Math.max(0,b-a-(e.pause||0));
   }
   if(e.duree!=null && e.duree!=='') tot=+e.duree;
-  return {tot, nuit:Math.min(nuit,tot)};
+  tot=Math.max(0,tot);
+  return {tot, nuit:Math.min(nuit,tot), rec:0, fer:Math.min(tot, Math.max(0,+(e.ferie||0)))};
 }
+const estAbsJour = e => false; // chaque jour de semaine compte 7 h prévues ; les codes donnent les heures
 function lundiDe(d){ const r=new Date(d); r.setDate(r.getDate()-((r.getDay()+6)%7)); r.setHours(12,0,0,0); return r; }
 function numSemaine(d){ const t=new Date(d); t.setDate(t.getDate()+3-((t.getDay()+6)%7)); const j=new Date(t.getFullYear(),0,4); return 1+Math.round(((t-j)/864e5-3+((j.getDay()+6)%7))/7); }
 async function chargerHeures(du, au){
@@ -2738,12 +2753,12 @@ async function chargerHeures(du, au){
   return true;
 }
 function bilanSemaine(lundi){
-  let tot=0, nuit=0, absJ=0;
-  for(let i=0;i<7;i++){ const d=new Date(lundi); d.setDate(d.getDate()+i); const e=hData[iso(d)]; const x=dureeJour(e); tot+=x.tot; nuit+=x.nuit; if(e && ['cp','recup','ferie','arret'].includes(e.type) && e.duree==null && i<5) absJ++; }
+  let tot=0, nuit=0, absJ=0, rec=0;
+  for(let i=0;i<7;i++){ const d=new Date(lundi); d.setDate(d.getDate()+i); const e=hData[iso(d)]; const x=dureeJour(e); tot+=x.tot; nuit+=x.nuit; rec+=x.rec||0; if(estAbsJour(e) && i<5) absJ++; }
   const obj=Math.max(0, hReg.objectif*60*(1-absJ/5));
   const base35=Math.max(0, hReg.objectif*60*(1-absJ/5));
   const hs25=Math.max(0, Math.min(tot, base35+8*60)-base35), hs50=Math.max(0, tot-base35-8*60);
-  return {tot, nuit, obj, ecart:tot-obj, hs25, hs50};
+  return {tot, nuit, obj, rec, ecart:tot-obj-rec, hs25, hs50};
 }
 async function majHeuresAccueil(){
   if(!moi || !$('hAccTxt')) return;
@@ -2762,52 +2777,51 @@ async function afficherHeures(){
   const mois=hMois.getMonth(), jourParJour=hReg.objectif*60/5;
   const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
   const ecartTxt=(v,cl)=>`<em class="${cl?(v>0?'plus':v<0?'moins':''):''}">${v>0?'+':''}${minEnTxt(v)}</em>`;
-  let tm=0, dim=0, objM=0, h='';
+  let tm=0, dim=0, objM=0, recM=0, ferM=0, h='';
   for(let l=new Date(d0); l<=fm; l.setDate(l.getDate()+7)){
     // jours de la semaine qui sont dans le mois
     const jours=[]; for(let i=0;i<7;i++){ const d=new Date(l); d.setDate(d.getDate()+i); if(d.getMonth()===mois) jours.push(d); }
-    let tot=0, obj=0;
-    jours.forEach(d=>{ const k=iso(d), e=hData[k], x=dureeJour(e); tot+=x.tot; if((d.getDay()===0)||estFerie(k)) dim+=x.tot;
-      const sem=d.getDay()>=1&&d.getDay()<=5, abs=e&&['cp','recup','ferie','arret'].includes(e.type)&&e.duree==null; if(sem&&!abs) obj+=jourParJour; });
-    tm+=tot; objM+=obj;
+    let tot=0, obj=0, rec=0;
+    jours.forEach(d=>{ const k=iso(d), e=hData[k], x=dureeJour(e); tot+=x.tot; rec+=x.rec; ferM+=x.fer; if(d.getDay()===0) dim+=x.tot;
+      const sem=d.getDay()>=1&&d.getDay()<=5; if(sem&&!estAbsJour(e)) obj+=jourParJour; });
+    tm+=tot; objM+=obj; recM+=rec;
     const coupee=jours.length<7, dern=new Date(l); dern.setDate(dern.getDate()+6);
-    h+=`<div class="h-sem"><div class="h-sem-t"><b>Semaine ${numSemaine(l)}${coupee?`<small>du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])}</small>`:''}</b><span>${minEnTxt(tot)} / ${minEnTxt(obj)}</span>${ecartTxt(tot-obj,1)}</div>`;
+    h+=`<div class="h-sem"><div class="h-sem-t"><b>Semaine ${numSemaine(l)}${coupee?`<small>du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])}</small>`:''}</b><span>${minEnTxt(tot)} / ${minEnTxt(obj)}</span>${ecartTxt(tot-obj-rec,1)}</div>`;
     jours.forEach(d=>{
       const k=iso(d), e=hData[k], nomJ=d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''), t=e?TYPES_H[e.type]||TYPES_H.travail:null, x=dureeJour(e);
-      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : `${t[0]} ${t[1]}`;
+      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : `${t[0]} ${t[1]}${x.fer?` <span class="h-fer">🎉 ${minEnTxt(x.fer)} fériées${e.ferie_ok===false&&e.note&&e.note.startsWith('Nuit veille')?' (à confirmer)':''}</span>`:''}`;
       h+=`<button class="h-jour ${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}" onclick="editerHeures('${k}')">
-        <span class="h-date"><b>${nomJ}</b>${d.getDate()}</span><span class="h-det">${det}${e?.note?`<small>📝 ${esc(e.note)}</small>`:''}</span><span class="h-tot">${x.tot?minEnTxt(x.tot):''}</span></button>`;
+        <span class="h-date"><b>${nomJ}</b>${d.getDate()}</span><span class="h-det">${det}${e?.note?`<small>📝 ${esc(e.note)}</small>`:''}</span><span class="h-tot ${x.rec?'h-moins':''}">${x.rec?'−'+minEnTxt(x.rec):x.tot?minEnTxt(x.tot):''}</span></button>`;
     });
     if(coupee){ const b=bilanSemaine(l), avant=jours[0].getDate()!==1||l.getDate()===1 ? '' : '';
       const borne = jours[0].getTime()===l.getTime() ? `jusqu'au ${fmt(dern)}` : `depuis le ${fmt(l)}`;
       h+=`<div class="h-complete">Semaine complète (${borne}) : ${minEnTxt(b.tot)} / ${minEnTxt(b.obj)} · ${b.ecart>0?'+':''}${minEnTxt(b.ecart)}</div>`; }
     h+='</div>';
   }
-  $('hBilan').innerHTML=`<div class="h-gros"><span>Travaillé ce mois</span><b>${minEnTxt(tm)}</b></div>
-    <div class="h-stats"><div><b>${minEnTxt(objM)}</b><span>Prévu sur le mois</span></div><div><b class="${tm-objM>0?'h-plus':tm-objM<0?'h-moins':''}">${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b><span>Écart</span></div>
-    <div style="grid-column:1/-1"><b>${minEnTxt(dim)}</b><span>Dimanches et fériés</span></div></div>`;
+  hBilanMois={tm, obj:objM, fer:ferM, dim, titre:'ce mois'};
+  dessinerBilan();
   $('hListe').innerHTML=h;
 }
 function boiteHeures(){
   const mois=hMois.getMonth(), fm=new Date(hMois.getFullYear(), mois+1, 0), jPJ=hReg.objectif*60/5;
   const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
-  let lignes='', tm=0, objM=0, dim=0;
+  let lignes='', tm=0, objM=0, dim=0, recM=0, ferM=0;
   for(let l=lundiDe(hMois); l<=fm; l.setDate(l.getDate()+7)){
     const jours=[]; for(let i=0;i<7;i++){ const d=new Date(l); d.setDate(d.getDate()+i); if(d.getMonth()===mois) jours.push(d); }
-    let tot=0, obj=0;
+    let tot=0, obj=0, rec=0;
     jours.forEach(d=>{
       const k=iso(d), e=hData[k], x=dureeJour(e), t=e?TYPES_H[e.type]||TYPES_H.travail:null;
-      tot+=x.tot; if(d.getDay()===0||estFerie(k)) dim+=x.tot;
-      if(d.getDay()>=1&&d.getDay()<=5&&!(e&&['cp','recup','ferie','arret'].includes(e.type)&&e.duree==null)) obj+=jPJ;
-      lignes+=`<tr class="${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}"><td>${d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')} ${d.getDate()}</td><td>${t?t[1]:''}</td><td class="n">${x.tot?minEnTxt(x.tot):''}</td><td>${esc(e?.note||'')}</td></tr>`;
+      tot+=x.tot; rec+=x.rec; ferM+=x.fer; if(d.getDay()===0) dim+=x.tot;
+      if(d.getDay()>=1&&d.getDay()<=5&&!estAbsJour(e)) obj+=jPJ;
+      lignes+=`<tr class="${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}"><td>${d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.','')} ${d.getDate()}</td><td>${t?t[1]:''}</td><td class="n">${x.rec?'−'+minEnTxt(x.rec):x.tot?minEnTxt(x.tot):''}</td><td>${x.fer?`🎉 ${minEnTxt(x.fer)} fériées${e.note?' · ':''}`:''}${esc(e?.note||'')}</td></tr>`;
     });
-    tm+=tot; objM+=obj;
-    lignes+=`<tr class="tot"><td colspan="2">Semaine ${numSemaine(l)}${jours.length<7?` (du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])})`:''}</td><td class="n">${minEnTxt(tot)}</td><td>prévu ${minEnTxt(obj)} · écart ${tot-obj>0?'+':''}${minEnTxt(tot-obj)}</td></tr>`;
+    tm+=tot; objM+=obj; recM+=rec;
+    lignes+=`<tr class="tot"><td colspan="2">Semaine ${numSemaine(l)}${jours.length<7?` (du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])})`:''}</td><td class="n">${minEnTxt(tot)}</td><td>prévu ${minEnTxt(obj)}${rec?` · récup −${minEnTxt(rec)}`:''} · écart ${tot-obj-rec>0?'+':''}${minEnTxt(tot-obj-rec)}</td></tr>`;
   }
   const boite=document.createElement('div'); boite.className='pe-export-boite h-impr';
   boite.innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Relevé d'heures · ${hMois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b></div>
     <p class="h-impr-nom">${esc(nomDe(moi))}</p>
-    <div class="h-impr-bilan"><div><span>Travaillé</span><b>${minEnTxt(tm)}</b></div><div><span>Prévu</span><b>${minEnTxt(objM)}</b></div><div><span>Écart</span><b>${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b></div><div><span>Dimanches et fériés</span><b>${minEnTxt(dim)}</b></div></div>
+    <div class="h-impr-bilan"><div><span>Travaillé</span><b>${minEnTxt(tm)}</b></div><div><span>Prévu</span><b>${minEnTxt(objM)}</b></div><div><span>Écart</span><b>${tm-objM-recM>0?'+':''}${minEnTxt(tm-objM-recM)}</b></div><div><span>🎉 Heures fériées</span><b>${minEnTxt(ferM)}</b></div></div>
     <table><thead><tr><th>Jour</th><th>Type</th><th class="n">Heures</th><th>Note</th></tr></thead><tbody>${lignes}</tbody></table>
     <p class="h-impr-pied">Imprimé le ${new Date().toLocaleDateString('fr-FR')} depuis l'appli Eureden</p>`;
   document.body.appendChild(boite); return boite;
@@ -2828,21 +2842,77 @@ async function majBoutonRemplir(){
   if(!ok){ const {count}=await sb.from('app_perso').select('jour',{count:'exact',head:true}).eq('compte_id',moi.id).gte('jour',iso(hMois)).lte('jour',iso(fm)); ok=!!count; }
   $('hRemplir').classList.toggle('cache',!ok);
 }
+let hVueBilan='mois', hBilanMois=null;
+function dessinerBilan(b){
+  b = b || hBilanMois; if(!b) return;
+  const ec=b.tm-b.obj;
+  $('hBilan').innerHTML=`<div class="h-bascule"><button class="${hVueBilan==='mois'?'on':''}" onclick="basculerBilan('mois')">Mois</button><button class="${hVueBilan==='annee'?'on':''}" onclick="basculerBilan('annee')">Année ${hMois.getFullYear()}</button></div>
+    <div class="h-gros"><span>Travaillé ${b.titre}</span><b>${minEnTxt(b.tm)}</b></div>
+    <div class="h-stats"><div><b>${minEnTxt(b.obj)}</b><span>Prévu</span></div><div><b class="${ec>0?'h-plus':ec<0?'h-moins':''}">${ec>0?'+':''}${minEnTxt(ec)}</b><span>Écart</span></div>
+    <div class="h-fer-stat"><b>${minEnTxt(b.fer)}</b><span>🎉 Heures fériées</span></div><div><b>${minEnTxt(b.dim)}</b><span>Dimanches</span></div></div>`;
+}
+async function basculerBilan(v){
+  hVueBilan=v; if(v==='mois') return dessinerBilan();
+  const a=hMois.getFullYear(), auj=new Date(), fin=a===auj.getFullYear()?auj:new Date(a,11,31);
+  $('hBilan').querySelector('.h-gros b').textContent='…';
+  const {data,error}=await sb.from('app_heures').select('*').eq('compte_id',moi.id).gte('jour',`${a}-01-01`).lte('jour',iso(fin));
+  if(error) return toast('Erreur : '+error.message);
+  let tm=0, fer=0, dim=0, obj=0;
+  data.forEach(e=>{ const x=dureeJour(e); tm+=x.tot; fer+=x.fer; if(new Date(e.jour+'T12:00:00').getDay()===0) dim+=x.tot; });
+  for(let d=new Date(a,0,1); d<=fin; d.setDate(d.getDate()+1)) if(d.getDay()>=1&&d.getDay()<=5) obj+=hReg.objectif*60/5;
+  dessinerBilan({tm, obj, fer, dim, titre: a===auj.getFullYear()?`au ${auj.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}`:`en ${a}`});
+}
+// Nuit la veille d'un férié : demander le lendemain combien d'heures après minuit
+async function verifNuitFerie(){
+  if(!moi) return;
+  const auj=new Date(); auj.setHours(12,0,0,0); const hier=new Date(auj); hier.setDate(hier.getDate()-1);
+  const kA=iso(auj), kH=iso(hier);
+  try{ if(localStorage.getItem('nuitFerieDemande')===kH) return; }catch(e){}
+  if(!codes.length && !await chargerRef()) return;
+  if(!estFerie(kA)) return;
+  const {data:eH}=await sb.from('app_heures').select('*').eq('compte_id',moi.id).eq('jour',kH).maybeSingle();
+  if(eH && eH.ferie_ok) return;
+  let estNuit=false, code=null;
+  if(eH) estNuit = eH.note?.startsWith('Nuit veille');
+  if(!estNuit){
+    const ma=salaries.find(s=>s.compte_id===moi.id);
+    const [rp,rg]=await Promise.all([sb.from('app_perso').select('code_id').eq('compte_id',moi.id).eq('jour',kH).maybeSingle(),
+      ma?sb.from('app_planning').select('code_id').eq('salarie_id',ma.id).eq('jour',kH).maybeSingle():Promise.resolve({data:null})]);
+    code=codeDe(rp.data?.code_id||rg.data?.code_id); estNuit=!!code && code.code.toUpperCase()==='NUIT' && !code.ligne2;
+  }
+  if(!estNuit) return;
+  try{ localStorage.setItem('nuitFerieDemande',kH); }catch(e){}
+  ouvrirFeuille('🎉 Ta nuit d\'hier', `<p style="margin:0 0 10px">Aujourd'hui est férié : les heures faites <b>après minuit</b> comptent en heures fériées.</p>
+    <label>Combien d'heures après minuit ?</label>
+    <div class="h-dur"><input type="number" id="nfH" min="0" max="12" step="0.25" inputmode="decimal" value="${eH?.ferie!=null?+(eH.ferie/60).toFixed(2):5}"><span>heures</span></div>
+    <p class="sous" style="margin-top:6px">0h → 5h = 5 heures.</p>`,
+    async ()=>{
+      const h=Math.max(0,+$('nfH').value.replace(',','.')||0)*60;
+      const base=eH || {compte_id:moi.id, jour:kH, type:'travail', debut:null, fin:null, pause:0, duree:code&&code.heures!=null?Math.round(+code.heures*60):480, note:''};
+      const v={...base, ferie:Math.min(base.duree??h, Math.round(h)), ferie_ok:true};
+      const {error}=await sb.from('app_heures').upsert(v); if(error){ toast('Erreur : '+error.message); return false; }
+      hData[kH]=v; toast('Heures fériées enregistrées 🎉'); if(vueCourante==='heures') afficherHeures();
+    });
+}
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
-function majDureeFeuille(){}
+function majDureeFeuille(){ const r=$('hType').dataset.v; $('hDurAide').textContent = r==='recup' ? 'Une récup compte 0 h : elle se prend sur ton avance.' : r==='travail' ? '' : 'Ex. 7 h pour un congé, un férié ou un arrêt.'; }
 function choisirTypeH(b){ $('hType').dataset.v=b.dataset.v; $('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); majDureeFeuille(); }
 function editerHeures(k){
   const e=hData[k]||{type:'travail', duree:null, note:''};
   const d=new Date(k+'T12:00:00');
   ouvrirFeuille(`⏱️ ${d.toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'})}`, `
     <div class="choix h-types" id="hType" data-v="${e.type}">${Object.entries(TYPES_H).map(([v,[i,n]])=>`<button type="button" data-v="${v}" class="${v===e.type?'on':''}" onclick="choisirTypeH(this)">${i}<br>${n}</button>`).join('')}</div>
-    <label>Nombre d'heures</label>
-    <div class="h-dur"><input type="number" id="hDur" min="0" max="24" step="0.25" inputmode="decimal" value="${dureeJour(e).tot?+(dureeJour(e).tot/60).toFixed(2):''}" placeholder="ex. 8"><span>heures</span></div>
+    <label id="hDurLib">Heures comptées ce jour-là</label>
+    <div class="h-dur"><input type="number" id="hDur" min="0" max="24" step="0.25" inputmode="decimal" value="${(()=>{const x=dureeJour(e); const v=x.tot; return v||e.duree===0?+(v/60).toFixed(2):'';})()}" placeholder="ex. 8"><span>heures</span></div>
+    <p class="sous" id="hDurAide" style="margin-top:6px"></p>
+    <label>Dont heures fériées</label>
+    <div class="h-dur"><input type="number" id="hFer" min="0" max="24" step="0.25" inputmode="decimal" value="${e.ferie?+(e.ferie/60).toFixed(2):''}" placeholder="0"><span>heures</span></div>
     <label>Note (facultatif)</label><input id="hNote" maxlength="120" value="${esc(e.note||'')}" placeholder="ex. resté 1h de plus pour la panne">`,
     async ()=>{
       const t=$('hType').dataset.v, v={compte_id:moi.id, jour:k, type:t, debut:null, fin:null, pause:0, note:$('hNote').value.trim()};
       const dv=$('hDur').value.replace(',','.'); v.duree = dv==='' ? null : Math.round(Math.max(0,+dv)*60);
-      if(t==='travail' && !v.duree){ toast('Indique le nombre d\'heures'); return false; }
+      if(v.duree==null){ toast('Indique le nombre d\'heures (0 si la journée ne compte pas)'); return false; }
+      const fv=$('hFer').value.replace(',','.'); v.ferie = fv==='' ? null : Math.min(v.duree, Math.round(Math.max(0,+fv)*60)); v.ferie_ok=true;
       const {error}=await sb.from('app_heures').upsert(v); if(error){ toast('Erreur : '+error.message); return false; }
       hData[k]=v; afficherHeures(); majHeuresAccueil();
     },
@@ -2873,21 +2943,24 @@ async function remplirHeuresPlanning(){
     sb.from('app_perso').select('jour,code_id').eq('compte_id',moi.id).gte('jour',du).lte('jour',au),
     ma ? sb.from('app_planning').select('jour,code_id').eq('salarie_id',ma.id).gte('jour',du).lte('jour',au) : Promise.resolve({data:[]})]);
   const src={}; (rg.data||[]).forEach(x=>src[x.jour]=x.code_id); (rp.data||[]).forEach(x=>src[x.jour]=x.code_id);
-  const lignes=[]; let sansHoraire=new Set(), vendrediJ=0;
+  const lignes=[]; let sansHoraire=new Set(), vendrediJ=0, veilleF=0;
   Object.entries(src).forEach(([k,cid])=>{
     if(hData[k]) return; const c=codes.find(x=>x.id===cid); if(!c) return;
     const ty=CODE_VERS_TYPE[c.code.toUpperCase()]||'travail';
-    let du=(c.heures!=null && c.heures!=='') ? Math.round(+c.heures*60) : null;
-    if(ty==='travail' && du==null){ sansHoraire.add(c.code); return; }
+    let du=(c.heures!=null && c.heures!=='') ? Math.max(0,Math.round(+c.heures*60)) : null;
+    if(du==null){ sansHoraire.add(c.code); return; }
     // Journée (J) le vendredi : 7 h au lieu de 8 h
     if(ty==='travail' && c.code.toUpperCase()==='J' && new Date(k+'T12:00:00').getDay()===5 && du>420){ du=420; vendrediJ++; }
-    lignes.push({compte_id:moi.id, jour:k, type:ty, debut:null, fin:null, pause:0, duree:du, note:''});
+    let fer=(c.heures_ferie!=null&&c.heures_ferie!=='') ? Math.min(du, Math.round(+c.heures_ferie*60)) : null, note='', ok=true;
+    const lend=new Date(k+'T12:00:00'); lend.setDate(lend.getDate()+1);
+    if(fer==null && c.code.toUpperCase()==='NUIT' && estFerie(iso(lend))){ fer=Math.min(du,300); note='Nuit veille de férié'; ok=false; veilleF++; }
+    lignes.push({compte_id:moi.id, jour:k, type:ty, debut:null, fin:null, pause:0, duree:du, ferie:fer, ferie_ok:ok, note});
   });
   if(!lignes.length){
     if(sansHoraire.size) return demander(`Tes codes ${[...sansHoraire].join(', ')} n'ont pas de nombre d'heures, je ne peux donc pas calculer.\n\nRemplis-les dans Administration → Horaires, puis réessaie.`,'OK');
     return toast(Object.keys(src).length?'Rien à ajouter : les jours sont déjà remplis':'Ton planning de ce mois est vide');
   }
-  const ok=await demander(`Ajouter ${lignes.length} journée${lignes.length>1?'s':''} d'après ton planning ?\nLes jours déjà remplis ne bougent pas.\n\n⚠️ Ce sont des heures estimées d'après le planning : vérifie bien chaque jour et corrige ceux où tu as fait autrement (heures en plus, échange, absence…).\n\nℹ️ Les vendredis en Journée (J) comptent 7 h au lieu de 8 h.${sansHoraire.size?`\n\n(Sans nombre d'heures : ${[...sansHoraire].join(', ')} — à remplir à la main.)`:''}`,'Ajouter');
+  const ok=await demander(`Ajouter ${lignes.length} journée${lignes.length>1?'s':''} d'après ton planning ?\nLes jours déjà remplis ne bougent pas.\n\n⚠️ Ce sont des heures estimées d'après le planning : vérifie bien chaque jour et corrige ceux où tu as fait autrement (heures en plus, échange, absence…).\n\nℹ️ Les vendredis en Journée (J) comptent 7 h au lieu de 8 h.${veilleF?`\n\n🎉 ${veilleF} nuit${veilleF>1?'s':''} la veille d'un férié : 5 h fériées comptées par défaut (0h → 5h), à confirmer le lendemain.`:''}${sansHoraire.size?`\n\n(Sans nombre d'heures : ${[...sansHoraire].join(', ')} — à remplir à la main.)`:''}`,'Ajouter');
   if(!ok) return;
   const {error}=await sb.from('app_heures').upsert(lignes); if(error) return toast('Erreur : '+error.message);
   toast('Heures ajoutées ✅ Pense à vérifier chaque jour'); afficherHeures(); majHeuresAccueil();
