@@ -704,7 +704,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 4.5</div>
+  <div class="version">Eureden · version 4.6</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -800,7 +800,7 @@
     <button class="btn-rond" onclick="changerMoisH(-1)">‹</button><h2 id="hMoisTitre" style="flex:1;text-align:center;text-transform:capitalize;font-size:19px"></h2><button class="btn-rond" onclick="changerMoisH(1)">›</button>
   </div>
   <div class="bloc h-bilan" id="hBilan"></div>
-  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button><button class="btn clair" onclick="reglagesHeures()">⚙️</button></div>
+  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
   <div id="hListe"></div>
 </main>
 
@@ -2579,10 +2579,10 @@ function numSemaine(d){ const t=new Date(d); t.setDate(t.getDate()+3-((t.getDay(
 async function chargerHeures(du, au){
   const [r,g]=await Promise.all([
     sb.from('app_heures').select('*').eq('compte_id',moi.id).gte('jour',du).lte('jour',au),
-    sb.from('app_heures_reglages').select('*').eq('compte_id',moi.id).maybeSingle()]);
+    Promise.resolve({data:null})]);
   if(r.error){ toast('Erreur : '+r.error.message); return false; }
   r.data.forEach(e=>hData[e.jour]=e);
-  if(g.data) hReg={objectif:+g.data.objectif, pause:g.data.pause};
+  hReg={objectif:35, pause:0};
   return true;
 }
 function bilanSemaine(lundi){
