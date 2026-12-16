@@ -627,6 +627,8 @@
   .h-stats b.h-plus{color:#1e7a46}.h-stats b.h-moins{color:#b3261e}
   .h-dur{display:flex;align-items:center;gap:10px}.h-dur input{width:110px;text-align:center;font-weight:800;font-size:17px}.h-dur span{color:var(--gris);font-weight:600}
   .h-actions .btn:last-child{flex:1 1 auto}
+  .h-sem-t b small{display:block;font-weight:600;color:var(--gris);font-size:11.5px}
+  .h-complete{padding:9px 12px;border-top:1px dashed #dfe6e2;font-size:12.5px;color:var(--gris);background:#fafbfa}
 </style>
 </head>
 <body>
@@ -705,7 +707,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 4.8</div>
+  <div class="version">Eureden · version 4.9</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2629,30 +2631,33 @@ async function afficherHeures(){
   const d0=lundiDe(hMois), fm=new Date(hMois.getFullYear(), hMois.getMonth()+1, 0), d1=new Date(lundiDe(fm)); d1.setDate(d1.getDate()+6);
   $('hListe').innerHTML='<div class="info-vide">Chargement…</div>';
   if(!await chargerHeures(iso(d0), iso(d1))) return;
-  // bilan du mois (jours du mois seulement) + heures sup des semaines du mois
-  let tm=0, nm=0, dim=0, fer=0, hs25=0, hs50=0, objM=0;
-  for(let d=new Date(hMois); d.getMonth()===hMois.getMonth(); d.setDate(d.getDate()+1)){
-    const x=dureeJour(hData[iso(d)]); tm+=x.tot; nm+=x.nuit; if(d.getDay()===0) dim+=x.tot; if(estFerie(iso(d))) fer+=x.tot;
-  }
-  let h='';
+  const mois=hMois.getMonth(), jourParJour=hReg.objectif*60/5;
+  const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
+  const ecartTxt=(v,cl)=>`<em class="${cl?(v>0?'plus':v<0?'moins':''):''}">${v>0?'+':''}${minEnTxt(v)}</em>`;
+  let tm=0, dim=0, objM=0, h='';
   for(let l=new Date(d0); l<=fm; l.setDate(l.getDate()+7)){
-    const b=bilanSemaine(l);
-    const dim2=new Date(l); dim2.setDate(dim2.getDate()+6);
-    if(dim2.getMonth()===hMois.getMonth() || dim2>fm){ hs25+=b.hs25; hs50+=b.hs50; objM+=b.obj; }
-    const cl=b.ecart>0?'plus':b.ecart<0?'moins':'';
-    h+=`<div class="h-sem"><div class="h-sem-t"><b>Semaine ${numSemaine(l)}</b><span>${minEnTxt(b.tot)} / ${minEnTxt(b.obj)}</span><em class="${cl}">${b.ecart>0?'+':''}${minEnTxt(b.ecart)}</em></div>`;
-    for(let i=0;i<7;i++){
-      const d=new Date(l); d.setDate(d.getDate()+i); const k=iso(d), e=hData[k], horsMois=d.getMonth()!==hMois.getMonth();
-      const nomJ=d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''), t=e?TYPES_H[e.type]||TYPES_H.travail:null, x=dureeJour(e);
+    // jours de la semaine qui sont dans le mois
+    const jours=[]; for(let i=0;i<7;i++){ const d=new Date(l); d.setDate(d.getDate()+i); if(d.getMonth()===mois) jours.push(d); }
+    let tot=0, obj=0;
+    jours.forEach(d=>{ const k=iso(d), e=hData[k], x=dureeJour(e); tot+=x.tot; if((d.getDay()===0)||estFerie(k)) dim+=x.tot;
+      const sem=d.getDay()>=1&&d.getDay()<=5, abs=e&&['cp','recup','ferie','arret'].includes(e.type)&&e.duree==null; if(sem&&!abs) obj+=jourParJour; });
+    tm+=tot; objM+=obj;
+    const coupee=jours.length<7, dern=new Date(l); dern.setDate(dern.getDate()+6);
+    h+=`<div class="h-sem"><div class="h-sem-t"><b>Semaine ${numSemaine(l)}${coupee?`<small>du ${fmt(jours[0])} au ${fmt(jours[jours.length-1])}</small>`:''}</b><span>${minEnTxt(tot)} / ${minEnTxt(obj)}</span>${ecartTxt(tot-obj,1)}</div>`;
+    jours.forEach(d=>{
+      const k=iso(d), e=hData[k], nomJ=d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''), t=e?TYPES_H[e.type]||TYPES_H.travail:null, x=dureeJour(e);
       const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : `${t[0]} ${t[1]}`;
-      h+=`<button class="h-jour ${horsMois?'hors':''} ${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}" onclick="editerHeures('${k}')">
+      h+=`<button class="h-jour ${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}" onclick="editerHeures('${k}')">
         <span class="h-date"><b>${nomJ}</b>${d.getDate()}</span><span class="h-det">${det}${e?.note?`<small>📝 ${esc(e.note)}</small>`:''}</span><span class="h-tot">${x.tot?minEnTxt(x.tot):''}</span></button>`;
-    }
+    });
+    if(coupee){ const b=bilanSemaine(l), avant=jours[0].getDate()!==1||l.getDate()===1 ? '' : '';
+      const borne = jours[0].getTime()===l.getTime() ? `jusqu'au ${fmt(dern)}` : `depuis le ${fmt(l)}`;
+      h+=`<div class="h-complete">Semaine complète (${borne}) : ${minEnTxt(b.tot)} / ${minEnTxt(b.obj)} · ${b.ecart>0?'+':''}${minEnTxt(b.ecart)}</div>`; }
     h+='</div>';
   }
   $('hBilan').innerHTML=`<div class="h-gros"><span>Travaillé ce mois</span><b>${minEnTxt(tm)}</b></div>
     <div class="h-stats"><div><b>${minEnTxt(objM)}</b><span>Prévu sur le mois</span></div><div><b class="${tm-objM>0?'h-plus':tm-objM<0?'h-moins':''}">${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b><span>Écart</span></div>
-    <div style="grid-column:1/-1"><b>${minEnTxt(dim+fer)}</b><span>Dimanches et fériés</span></div></div>`;
+    <div style="grid-column:1/-1"><b>${minEnTxt(dim)}</b><span>Dimanches et fériés</span></div></div>`;
   $('hListe').innerHTML=h;
 }
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
