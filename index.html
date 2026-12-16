@@ -763,6 +763,45 @@
 
   .h-stats .h-adate{display:block;font-size:11px;font-weight:600;color:var(--gris);margin-top:2px}
   .h-stats .h-adate.h-plus{color:#2e9d5b}.h-stats .h-adate.h-moins{color:#c0392b}
+
+  /* Consignes & formules des presses */
+  .cs-liste{display:flex;flex-direction:column;gap:10px;padding:16px}
+  .cs-item{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid var(--bord);background:#fff;text-align:left}
+  .cs-item i{font-style:normal;font-size:24px;width:46px;height:46px;border-radius:14px;background:#fff4dc;display:grid;place-items:center}
+  .cs-item span{flex:1}.cs-item b{display:block;font-size:16px}.cs-item small{color:var(--gris);font-size:12.5px}
+  .cs-item em,.fo-item em{font-style:normal;color:var(--gris);font-size:22px}
+  .fo-haut{padding:14px 16px 0}
+  .fo-haut input{width:100%;padding:14px;border-radius:14px;border:1.5px solid var(--bord);font-size:20px;font-weight:700;letter-spacing:2px;background:#fff}
+  .fo-actions{display:flex;gap:8px;margin-top:10px}.fo-actions .btn{margin-top:0}.fo-actions .btn.clair{flex:0 0 auto;width:auto;padding:0 14px}
+  .fo-compte{color:var(--gris);font-size:12.5px;margin:14px 18px 4px}
+  .fo-item{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:8px 16px 0;padding:12px 14px;border-radius:14px;border:1px solid var(--bord);background:#fff;text-align:left}
+  .fo-item b{font-size:17px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+  .fo-item span{flex:1;font-size:13.5px;color:var(--texte);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fo-item small{font-size:11.5px;font-weight:700;color:var(--vert);background:var(--vert-clair);border-radius:8px;padding:3px 7px;white-space:nowrap}
+  .fo-titre{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .fo-titre b{font-size:28px;letter-spacing:2px}.fo-titre span{color:var(--gris);font-size:15px;font-weight:600}
+  .fo-table{width:100%;border-collapse:collapse;font-size:15px}
+  .fo-table th{font-size:11.5px;color:var(--gris);text-align:left;padding:6px 6px;border-bottom:2px solid var(--bord)}
+  .fo-table td{padding:10px 6px;border-bottom:1px solid var(--bord);font-weight:700;font-variant-numeric:tabular-nums}
+  .fo-table td:first-child{font-weight:600}
+  .fo-table tr.fo-rem td{font-weight:500;font-size:13px;color:#7a5200;background:#fff8e8;padding:6px 8px;border-bottom:1px solid var(--bord)}
+  .fo-table tr:has(+ tr.fo-rem) td{border-bottom:none}
+  .fo-non{color:var(--gris);font-size:12.5px;margin:10px 0 0}
+  .fo-texte{white-space:pre-wrap;font-size:14.5px;line-height:1.45}
+  .fo-photos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+  .fo-photos img{width:86px;height:86px;object-fit:cover;border-radius:10px;border:1px solid var(--bord)}
+  .fo-ph{position:relative}.fo-ph button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:#c0392b;color:#fff;font-size:12px}
+  .fo-maj{text-align:center;color:var(--gris);font-size:12px;margin:14px 16px}
+  .fo-presse{border:1.5px solid var(--bord);border-radius:14px;padding:4px 12px;margin-top:10px;background:#fafbfa}
+  .fo-presse.on{border-color:var(--vert);background:#fff}
+  .fo-presse .coche{margin:8px 0}
+  .fo-presse .fo-champs{display:none;padding-bottom:10px}.fo-presse.on .fo-champs{display:block}
+  #foRem,#foImpTxt{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa;resize:vertical}
+  #foImpTxt{font-family:monospace;font-size:12px}
+  .fo-imp-aide{text-align:left;font-size:13px;color:var(--gris);margin:0 0 8px}.fo-imp-aide code{display:block;background:#f4f6f3;border-radius:8px;padding:6px 8px;margin-top:4px;font-size:11.5px;word-break:break-word}
+  #foImpApercu{text-align:left}
+  .fo-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fo-champs label{margin-top:6px}
 </style>
 </head>
 <body>
@@ -831,7 +870,7 @@
     <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button><button class="plus-racc" data-k="relais" onclick="basculerRaccourci('relais')">+</button></li>
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button><button class="plus-racc" data-k="planning" onclick="basculerRaccourci('planning')">+</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button><button class="plus-racc" data-k="annonces" onclick="basculerRaccourci('annonces')">+</button></li>
-    <li><button onclick="bientot('Consignes')"><span class="e">📋</span>Consignes</button></li>
+    <li><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
     <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button><button class="plus-racc" data-k="expeditions" onclick="basculerRaccourci('expeditions')">+</button></li>
     <li><button onclick="bientot('Sécurité')"><span class="e">🦺</span>Sécurité</button></li>
     <li><button onclick="bientot('Documents')"><span class="e">📁</span>Documents</button></li>
@@ -843,7 +882,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -881,7 +920,7 @@
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
       <button class="tuile" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div><span>Mes heures</span></button>
-      <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
+      <button class="tuile" onclick="ouvrirConsignes()"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
       <button class="tuile" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
@@ -930,6 +969,10 @@
 <main id="actus" class="vue">
   <div class="entete-vue" style="background:#5b7f2a"><h1>🌾 Actu agricole</h1><p class="sous-entete">Les dernières nouvelles du secteur</p></div>
   <div id="listeActus"></div>
+</main>
+<main id="consignes" class="vue">
+  <div class="entete-vue" style="background:#b7791f"><h1>📋 Consignes</h1><p class="sous-entete" id="csChemin">Consignes</p></div>
+  <div id="csCorps"></div>
 </main>
 <main id="annonces" class="vue">
   <div class="entete-vue" style="background:#c77d0a"><h1>📢 Annonces</h1><p class="sous-entete">Les infos du site</p></div>
@@ -1171,6 +1214,7 @@
   <label for="eLigne">Sa ligne dans le planning</label>
   <select id="eLigne"><option value="">— Aucune —</option></select>
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
+  <label class="coche"><input type="checkbox" id="eFormules"> ⚙️ Peut modifier les formules des presses</label>
   <label class="coche"><input type="checkbox" id="eNotif" onchange="$('eNotifTypes').classList.toggle('cache',!this.checked)"> 🔔 Notifications activées</label>
   <div class="types-notif" id="eNotifTypes"></div>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
@@ -1554,6 +1598,7 @@ function ouvrirEdition(id){
   $('eLigne').innerHTML=optionsLignes(compteEdite.id);
   $('eAdmin').checked=!!compteEdite.est_admin;
   $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
+  $('eFormules').checked=!!compteEdite.droit_formules;
   $('eNotif').checked=!!compteEdite.notif;
   cochesTypes($('eNotifTypes'),'eNt_',typesDe(compteEdite));
   $('eNotifTypes').classList.toggle('cache',!compteEdite.notif);
@@ -1566,6 +1611,7 @@ async function sauverEdition(){
   const maj={libelle};
   if(compteEdite.id!==moi.id) maj.est_admin=$('eAdmin').checked;
   maj.peut_annoncer=$('eAnnonce').checked;
+  maj.droit_formules=$('eFormules').checked;
   maj.notif=$('eNotif').checked;
   maj.notif_types=typesCoches('eNt_');
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
@@ -2920,6 +2966,7 @@ function aller(v, parRetour){
   if(v==='annonces') afficherAnnonces();
   if(v==='heures') afficherHeures();
   if(v==='actus') afficherActus();
+  if(v==='consignes') afficherConsignes();
   if(v==='admin') ongletAdmin('comptes');
 }
 
@@ -2946,6 +2993,211 @@ function basculerRaccourci(k){
   l = on ? l.filter(x=>x!==k) : [...l,k];
   try{ localStorage.setItem(cleRacc(), JSON.stringify(l)); }catch(e){}
   dessinerRaccourcis(); toast(on ? 'Raccourci retiré de l\'accueil' : 'Raccourci ajouté sur l\'accueil ✅');
+}
+
+// ---------------------------------------------------------------- Consignes (classeur à plusieurs niveaux)
+const CONSIGNES = {id:'racine', titre:'Consignes', enfants:[
+  {id:'presses', ico:'⚙️', titre:'Presses', sous:'Granulation', enfants:[
+    {id:'formules', ico:'🧾', titre:'Formules (paramètres)', sous:'Températures et vitesses par presse', vue:'formules'}]}]};
+const NB_PRESSES = 6;
+let csPile=[], foListe=null, foCourante=null, foEdit=null, foRecherche='';
+const peutFormules = () => !!(moi && (moi.est_admin || moi.droit_formules));
+function noeudCs(id, n=CONSIGNES){ if(n.id===id) return n; for(const e of n.enfants||[]){ const r=noeudCs(id,e); if(r) return r; } return null; }
+
+function ouvrirConsignes(){ csPile=[]; aller('consignes'); }
+function afficherConsignes(){ csAller(csPile.length ? csPile[csPile.length-1] : 'racine', true); }
+function csAller(id, sansEmpiler){
+  if(!sansEmpiler && csPile[csPile.length-1]!==id) csPile.push(id);
+  if(!csPile.length) csPile=['racine'];
+  window.scrollTo(0,0);
+  if(id.startsWith('fiche:')) return dessinerFiche(id.slice(6));
+  if(id==='edition') return dessinerEditionFormule();
+  const n=noeudCs(id); if(!n) return csRetour();
+  if(n.vue==='formules') return dessinerFormules();
+  $('csChemin').textContent = cheminCs();
+  $('csCorps').innerHTML = barreCs() + `<div class="cs-liste">`+n.enfants.map(e=>`<button class="cs-item" onclick="csAller('${e.id}')"><i>${e.ico}</i><span><b>${esc(e.titre)}</b>${e.sous?`<small>${esc(e.sous)}</small>`:''}</span><em>›</em></button>`).join('')+`</div>`;
+}
+function csRetour(){
+  csPile.pop();
+  if(!csPile.length){ aller('accueil', true); return; }
+  csAller(csPile[csPile.length-1], true);
+}
+function cheminCs(){
+  return csPile.filter(x=>!x.includes(':') && x!=='edition').map(x=>noeudCs(x)?.titre).filter(Boolean).join(' › ') || 'Consignes';
+}
+const barreCs = (titre='') => csPile.length>1 ? `<div class="rl-barre"><button onclick="csRetour()">‹</button><b style="flex:1">${esc(titre || noeudCs(csPile[csPile.length-1])?.titre || '')}</b></div>` : '';
+
+// --- Formules : liste + recherche par numéro
+async function chargerFormules(forcer){
+  if(foListe && !forcer) return true;
+  const {data,error}=await sb.from('app_formules').select('*').order('numero');
+  if(error){ toast('Erreur : '+error.message); return false; }
+  foListe=data; return true;
+}
+async function dessinerFormules(){
+  $('csChemin').textContent = cheminCs();
+  const dejaLa=!!foListe;
+  $('csCorps').innerHTML = barreCs('Formules (paramètres)') + `<div class="fo-haut">
+      <input id="foCherche" type="search" inputmode="numeric" maxlength="6" placeholder="🔍 Numéro de formule" value="${esc(foRecherche)}" oninput="foRecherche=this.value.replace(/\\D/g,'');this.value=foRecherche;listerFormules()" autocomplete="off">
+      ${peutFormules()?`<div class="fo-actions"><button class="btn or" onclick="nouvelleFormule()">➕ Nouvelle formule</button>${moi.est_admin?`<button class="btn clair" onclick="ouvrirImportFormules()">📥 Coller</button>`:''}</div>`:''}
+    </div><div id="foResultats"><p class="sous" style="padding:16px">Chargement…</p></div>`;
+  if(dejaLa) listerFormules();
+  if(await chargerFormules(true)) listerFormules();
+}
+function listerFormules(){
+  const z=$('foResultats'); if(!z || !foListe) return;
+  const q=foRecherche, res=q ? foListe.filter(f=>f.numero.startsWith(q)) : foListe, MAX=60;
+  let h=`<p class="fo-compte">${q ? `${res.length} formule${res.length>1?'s':''} commençant par ${esc(q)}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
+  h+=res.slice(0,MAX).map(f=>{ const p=pressesDe(f); return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><b>${f.numero}</b><span>${esc(f.nom||'')}</span><small>${p.length?p.map(n=>'P'+n).join(' · '):'—'}</small><em>›</em></button>`; }).join('');
+  if(res.length>MAX) h+=`<p class="fo-compte">… et ${res.length-MAX} autres : tape plus de chiffres.</p>`;
+  if(!res.length) h+= q.length===6
+    ? `<div class="info-vide">La formule <b>${q}</b> n'est pas encore enregistrée.${peutFormules()?`<br><button class="btn or" style="margin-top:12px" onclick="nouvelleFormule('${q}')">➕ Créer la formule ${q}</button>`:''}</div>`
+    : `<div class="info-vide">${foListe.length?'Aucune formule ne commence par ces chiffres.':'Aucune formule pour l\'instant.'}</div>`;
+  z.innerHTML=h;
+}
+const pressesDe = f => Array.from({length:NB_PRESSES},(_,i)=>i+1).filter(n=>{ const p=(f.presses||{})[n]; return p && (p.t||p.v||p.r||p.on); });
+const avecUnite = (v,u) => v && /^[\d.,\s]+$/.test(v) ? `${v} ${u}` : (v||'—');
+
+// --- Fiche d'une formule
+async function dessinerFiche(id){
+  if(!await chargerFormules()) return;
+  const f=foListe.find(x=>x.id===id); if(!f){ toast('Formule introuvable'); return csRetour(); }
+  foCourante=f;
+  const pr=pressesDe(f);
+  let h=barreCs('Formule '+f.numero)+`<div class="rl-section"><div class="fo-titre"><b>${f.numero}</b>${f.nom?`<span>${esc(f.nom)}</span>`:''}</div>`;
+  h+= pr.length ? `<table class="fo-table"><thead><tr><th>Presse</th><th>Température</th><th>Vitesse</th></tr></thead><tbody>`+
+      pr.map(n=>{ const p=f.presses[n]; return `<tr><td><b>Presse ${n}</b></td><td>${esc(avecUnite(p.t,'°C'))}</td><td>${esc(p.v||'—')}</td></tr>${p.r?`<tr class="fo-rem"><td colspan="3">💬 ${esc(p.r)}</td></tr>`:''}`; }).join('')+`</tbody></table>`
+    : '<p class="sous">Aucune presse renseignée.</p>';
+  const autres=Array.from({length:NB_PRESSES},(_,i)=>i+1).filter(n=>!pr.includes(n));
+  if(pr.length && autres.length) h+=`<p class="fo-non">Ne passe pas sur : ${autres.map(n=>'presse '+n).join(', ')}</p>`;
+  h+='</div>';
+  if(f.remarques) h+=`<div class="rl-section"><h3>📝 Remarques</h3><div class="fo-texte">${esc(f.remarques)}</div></div>`;
+  if(f.photos?.length){
+    await chargerUrlsPhotos(f.photos);
+    h+=`<div class="rl-section"><h3>📷 Fiche papier</h3><div class="fo-photos">${f.photos.map(p=>urlsPhotos[p]?`<img src="${urlsPhotos[p]}" onclick="voirPhoto(this.src)" alt="">`:'').join('')}</div></div>`;
+  }
+  const d=new Date(f.modifie_le);
+  h+=`<p class="fo-maj">Mise à jour le ${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${f.modifie_par?' par '+esc(f.modifie_par):''}</p>`;
+  if(peutFormules()) h+=`<div style="padding:0 16px 24px"><button class="btn" onclick="modifierFormule()">✏️ Modifier</button></div>`;
+  $('csCorps').innerHTML=h;
+}
+
+// --- Création / modification (réservé aux personnes autorisées)
+function nouvelleFormule(num=''){ if(!peutFormules()) return; foEdit={id:null, numero:num, nom:'', presses:{}, remarques:'', photos:[]}; csAller('edition'); }
+function modifierFormule(){ if(!peutFormules()||!foCourante) return; foEdit=JSON.parse(JSON.stringify(foCourante)); foEdit.presses=foEdit.presses||{}; foEdit.photos=foEdit.photos||[]; csAller('edition'); }
+async function dessinerEditionFormule(){
+  if(!foEdit) return csRetour();
+  const f=foEdit;
+  let h=barreCs(f.id?'Modifier '+f.numero:'Nouvelle formule')+`<div class="rl-section">
+    <label>Numéro de formule (6 chiffres)</label><input id="foNum" inputmode="numeric" maxlength="6" value="${esc(f.numero)}" placeholder="123456" style="font-size:20px;letter-spacing:3px;font-weight:800">
+    <label>Nom (facultatif)</label><input id="foNom" value="${esc(f.nom||'')}" placeholder="ex. Porc croissance"></div>
+    <div class="rl-section"><h3>⚙️ Presses</h3><p class="sous" style="margin:0 0 6px">Coche seulement les presses où passe cette formule.</p>`;
+  for(let n=1;n<=NB_PRESSES;n++){
+    const p=f.presses[n]||{}, on=!!(p.t||p.v||p.r||p.on);
+    h+=`<div class="fo-presse ${on?'on':''}" data-n="${n}">
+      <label class="coche"><input type="checkbox" ${on?'checked':''} onchange="this.closest('.fo-presse').classList.toggle('on',this.checked)"> <b>Presse ${n}</b></label>
+      <div class="fo-champs"><div class="fo-2"><div><label>Température (°C)</label><input data-c="t" inputmode="decimal" value="${esc(p.t||'')}"></div>
+        <div><label>Vitesse</label><input data-c="v" inputmode="decimal" value="${esc(p.v||'')}"></div></div>
+        <label>Remarque presse ${n}</label><input data-c="r" value="${esc(p.r||'')}" placeholder="facultatif"></div></div>`;
+  }
+  h+=`</div><div class="rl-section"><h3>📝 Remarques particulières</h3><textarea id="foRem" rows="3" placeholder="facultatif">${esc(f.remarques||'')}</textarea></div>
+    <div class="rl-section"><h3>📷 Photo de la fiche papier <span class="sous" style="font-weight:500">(facultatif)</span></h3><div class="fo-photos" id="foPhotos"></div>
+      <button class="btn clair" onclick="ajouterPhotoFormule()">📷 Ajouter une photo</button></div>
+    <div style="padding:6px 16px 24px"><button class="btn or" id="btnFoSauver" onclick="sauverFormule()">✅ Enregistrer</button>
+      ${f.id?`<button class="btn rouge" style="margin-top:10px" onclick="supprimerFormule()">🗑 Supprimer cette formule</button>`:''}</div>`;
+  $('csCorps').innerHTML=h; dessinerPhotosEdition();
+}
+function lireEditionFormule(){
+  foEdit.numero=$('foNum').value.replace(/\D/g,''); foEdit.nom=$('foNom').value.trim(); foEdit.remarques=$('foRem').value.trim();
+  const pr={};
+  document.querySelectorAll('.fo-presse').forEach(b=>{
+    if(!b.querySelector('input[type=checkbox]').checked) return;
+    const x={on:true}; b.querySelectorAll('input[data-c]').forEach(i=>{ const v=i.value.trim(); if(v) x[i.dataset.c]=v; });
+    pr[b.dataset.n]=x;
+  });
+  foEdit.presses=pr;
+}
+async function dessinerPhotosEdition(){
+  const z=$('foPhotos'); if(!z) return;
+  await chargerUrlsPhotos(foEdit.photos);
+  z.innerHTML=foEdit.photos.map((p,i)=>`<div class="fo-ph"><img src="${urlsPhotos[p]||''}" onclick="voirPhoto(this.src)" alt=""><button onclick="foEdit.photos.splice(${i},1);dessinerPhotosEdition()">✕</button></div>`).join('');
+}
+async function ajouterPhotoFormule(){
+  lireEditionFormule();
+  const blob=await choisirPhoto(); if(!blob) return;
+  try{ const nom=await envoyerPhoto(blob,'formules/'); foEdit.photos.push(nom); dessinerPhotosEdition(); }
+  catch(e){ toast('Photo non envoyée : '+(e.message||e)); }
+}
+async function sauverFormule(){
+  lireEditionFormule();
+  const f=foEdit;
+  if(!/^\d{6}$/.test(f.numero)) return toast('Le numéro doit faire 6 chiffres');
+  if(!Object.keys(f.presses).length && !await demander('Aucune presse cochée. Enregistrer quand même ?','Enregistrer')) return;
+  await chargerFormules();
+  const doublon=foListe.find(x=>x.numero===f.numero && x.id!==f.id);
+  if(doublon) return toast(`La formule ${f.numero} existe déjà`);
+  const ligne={numero:f.numero, nom:f.nom, presses:f.presses, remarques:f.remarques, photos:f.photos, modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
+  const b=$('btnFoSauver'); occupe(b,true);
+  const r = f.id ? await sb.from('app_formules').update(ligne).eq('id',f.id).select().single()
+                 : await sb.from('app_formules').insert(ligne).select().single();
+  occupe(b,false);
+  if(r.error) return toast('Pas enregistré : '+r.error.message);
+  await chargerFormules(true);
+  const id=r.data?.id || foListe.find(x=>x.numero===f.numero)?.id;
+  foEdit=null; toast(`Formule ${f.numero} enregistrée ✅`);
+  csPile.pop(); if(csPile[csPile.length-1]?.startsWith('fiche:')) csPile.pop();
+  csAller('fiche:'+id);
+}
+async function supprimerFormule(){
+  if(!foEdit?.id || !await demander(`Supprimer définitivement la formule ${foEdit.numero} ?`,'Supprimer')) return;
+  const {error}=await sb.from('app_formules').delete().eq('id',foEdit.id);
+  if(error) return toast('Erreur : '+error.message);
+  if(foEdit.photos?.length) sb.storage.from('alertes').remove(foEdit.photos).then(()=>{});
+  toast('Formule supprimée'); foEdit=null; await chargerFormules(true);
+  csPile=csPile.filter(x=>!x.startsWith('fiche:') && x!=='edition'); afficherConsignes();
+}
+
+// --- Import en masse (admin) : une ligne par formule
+// 123456 | Nom | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: remarques générales
+let foImport=[];
+function lireLigneFormule(l){
+  const t=l.split('|').map(x=>x.trim()).filter(Boolean); if(!t.length) return null;
+  const num=t.shift().replace(/\s/g,'');
+  if(!/^\d{6}$/.test(num)) return {erreur:`« ${l.slice(0,30)} » : numéro invalide`};
+  const f={numero:num, nom:'', presses:{}, remarques:''};
+  for(const x of t){
+    let m=x.match(/^(?:p|presse)?\s*([1-9])\s*:\s*(.*)$/i);
+    if(m){ const n=+m[1]; if(n>NB_PRESSES) return {erreur:`${num} : presse ${n} inconnue`};
+      const [tp='',vi='',...re]=m[2].split('/').map(s=>s.trim()); const p={on:true}; if(tp&&tp!=='-') p.t=tp; if(vi&&vi!=='-') p.v=vi; if(re.join('/').trim()) p.r=re.join('/').trim(); f.presses[n]=p; continue; }
+    m=x.match(/^rem\s*:\s*(.*)$/i); if(m){ f.remarques=m[1]; continue; }
+    f.nom=f.nom?f.nom+' '+x:x;
+  }
+  return f;
+}
+function ouvrirImportFormules(){
+  ouvrirFeuille('📥 Coller des formules', `<p class="fo-imp-aide">Une formule par ligne :<code>123456 | Nom | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: texte</code></p>
+    <textarea id="foImpTxt" rows="8" oninput="apercuImportFormules()"></textarea><div id="foImpApercu" class="sous" style="margin-top:8px"></div>`,
+    validerImportFormules, null, 'Enregistrer');
+}
+async function apercuImportFormules(){
+  await chargerFormules();
+  const lignes=$('foImpTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const res=lignes.map(lireLigneFormule).filter(Boolean), err=res.filter(r=>r.erreur);
+  foImport=res.filter(r=>!r.erreur);
+  const rempl=foImport.filter(f=>foListe.some(x=>x.numero===f.numero)).length;
+  $('foImpApercu').innerHTML=`✅ ${foImport.length} formule${foImport.length>1?'s':''} lue${foImport.length>1?'s':''}`+(rempl?` · ⚠️ ${rempl} existe${rempl>1?'nt':''} déjà et ser${rempl>1?'ont':'a'} remplacée${rempl>1?'s':''}`:'')+
+    (err.length?`<br>❌ ${err.length} ligne${err.length>1?'s':''} ignorée${err.length>1?'s':''} :<br>`+err.map(e=>esc(e.erreur)).join('<br>'):'');
+}
+async function validerImportFormules(){
+  await apercuImportFormules();
+  if(!foImport.length){ toast('Rien à enregistrer'); return false; }
+  const qui=moi.libelle||moi.login, maint=new Date().toISOString();
+  const nouv=[], maj=[];
+  foImport.forEach(f=>{ const e=foListe.find(x=>x.numero===f.numero); const l={...f, modifie_le:maint, modifie_par:qui}; if(e) maj.push([e.id,l]); else nouv.push({...l, photos:[]}); });
+  if(nouv.length){ const {error}=await sb.from('app_formules').insert(nouv); if(error){ toast('Erreur : '+error.message); return false; } }
+  for(const [id,l] of maj){ const {error}=await sb.from('app_formules').update(l).eq('id',id); if(error){ toast('Erreur : '+error.message); return false; } }
+  toast(`${foImport.length} formule${foImport.length>1?'s':''} enregistrée${foImport.length>1?'s':''} ✅`);
+  await chargerFormules(true); listerFormules();
 }
 
 // ---------------------------------------------------------------- Actu agricole
@@ -3051,7 +3303,7 @@ async function afficherHeures(){
     h+='</div>';
   }
   hBilanMois={tm, obj:objM, fer:ferM, dim, titre:'ce mois'};
-  dessinerBilan();
+  if(hVueBilan==='annee') basculerBilan('annee'); else dessinerBilan();
   $('hListe').innerHTML=h;
 }
 function boiteHeures(){
@@ -3160,7 +3412,7 @@ async function chargerPostes(du, au){
   (rp.data||[]).forEach(x=>{ const c=codeDe(x.code_id); if(c) hPostes[x.jour]=c; });
 }
 function ouvrirAideHeures(){ $('feuilleAideHeures').classList.add('vu'); $('feuilleAideHeures').querySelector('.boite').scrollTop=0; try{ localStorage.setItem('aideHeuresVue','1'); }catch(e){} }
-function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
+function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); hVueBilan='mois'; afficherHeures(); }
 function majDureeFeuille(){ const r=$('hType').dataset.v; $('hDurAide').textContent = r==='recup' ? 'Une récup compte 0 h : elle se prend sur ton avance.' : r==='travail' ? '' : 'Ex. 7 h pour un congé, un férié ou un arrêt.'; }
 function choisirTypeH(b){ $('hType').dataset.v=b.dataset.v; $('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); majDureeFeuille(); }
 function editerHeures(k){
@@ -3243,6 +3495,7 @@ function retourApp(){
   if(document.body.classList.contains('menu-ouvert')){ menu(false); return true; }
   if(peinture){ basculerPeinture(); return true; }
   if(vueCourante==='relais' && (ouvert('rlForm') || ouvert('rlDetail'))){ chargerRelais(); return true; }
+  if(vueCourante==='consignes' && csPile.length>1){ csRetour(); return true; }
   if(pileVues.length){ aller(pileVues.pop(), true); return true; }
   if(vueCourante!=='accueil'){ aller('accueil', true); return true; }
   return false;
