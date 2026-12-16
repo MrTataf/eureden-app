@@ -698,6 +698,7 @@
   .aide-q{font-weight:800;margin:12px 0 2px!important}
   .aide-h details>div,.aide-h-alerte,.aide-h-tete{text-align:left}
   .aide-h p,.aide-h li,.aide-h div,.aide-h-tete h3{text-align:left!important}
+  .aide-prive{text-align:center!important;color:var(--gris);font-size:13.5px;margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -776,7 +777,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1029,96 +1030,43 @@
 
 <!-- FEUILLE : aide Mes heures -->
 <div class="modale feuille" id="feuilleAideHeures"><div class="boite aide-h">
-  <div class="aide-h-tete"><span>⏱️</span><div><h3>Mes heures : le guide</h3><p>Touche une rubrique pour l'ouvrir.</p></div></div>
+  <div class="aide-h-tete"><span>⏱️</span><div><h3>Mes heures : l'essentiel</h3><p>Touche une rubrique pour l'ouvrir.</p></div></div>
 
   <div class="aide-h-alerte">
-    <b>⚠️ À lire en premier</b>
-    L'appli <b>t'aide</b> à compter tes heures, mais <b>c'est toi qui vérifies</b>.
-    Surtout quand tu utilises <b>🪄 Remplir depuis mon planning</b> : l'appli recopie le planning prévu, pas ce que tu as vraiment fait (échange, heures en plus, absence…).
-    <br><br>👉 <b>Un coup d'œil chaque semaine suffit.</b>
+    <b>⚠️ C'est toi qui vérifies</b>
+    Le bouton <b>🪄 Remplir depuis mon planning</b> recopie le planning <b>prévu</b>, pas ce que tu as vraiment fait. Jette un coup d'œil chaque semaine et corrige si besoin.
   </div>
 
-  <details open><summary><i>🧭</i>Comment ça marche ?</summary><div>
-    <p>Une semaine normale, c'est <b>35 heures</b>, soit <b>7 h par jour</b> du lundi au vendredi.</p>
-    <p>Chaque jour, tu notes <b>combien d'heures comptent</b>. L'appli additionne et compare à ce qui était prévu.</p>
-    <div class="aide-ex"><span>Semaine 50</span><span>40h00 / 35h00</span><em class="plus">+5h00</em></div>
-    <p>➡️ Ici, tu as fait <b>5 heures de plus</b> que prévu. En <span class="vert">vert</span> : tu es en avance. En <span class="rouge">rouge</span> : il te manque des heures.</p>
+  <details><summary><i>🪄</i>Remplir le mois</summary><div>
+    <p>Touche <b>🪄 Remplir depuis mon planning</b>, puis <b>Ajouter</b>. Chaque jour reçoit les heures de son poste. Les jours déjà remplis ne bougent pas.</p>
+    <div class="aide-astuce">Le bouton n'apparaît pas ? Ton planning n'est pas relié à ton compte : préviens-nous avec <b>✉️ Nous contacter</b> (menu ☰).</div>
   </div></details>
 
-  <details><summary><i>🪄</i>Remplir le mois automatiquement</summary><div>
-    <ol>
-      <li>Touche <b>🪄 Remplir depuis mon planning</b>.</li>
-      <li>Une fenêtre te dit combien de jours vont être ajoutés. Touche <b>Ajouter</b>.</li>
-      <li>Les jours se remplissent tout seuls avec le nombre d'heures de chaque poste.</li>
-      <li><b>Vérifie</b> les jours un par un et corrige ceux qui ne vont pas (voir « Modifier une journée »).</li>
-    </ol>
-    <div class="aide-astuce">💡 Les jours <b>déjà remplis ne sont jamais écrasés</b>. Tu peux relancer le bouton sans risque.</div>
-    <div class="aide-astuce">📅 Un <b>J (Journée) le vendredi</b> compte <b>7 h</b> au lieu de 8 h, automatiquement.</div>
-    <div class="aide-astuce">❓ <b>Le bouton n'apparaît pas ?</b> C'est que ton planning n'est pas encore relié à ton compte. Préviens l'administrateur avec <b>✉️ Nous contacter</b>, en bas du menu ☰.</div>
+  <details><summary><i>✏️</i>Corriger une journée</summary><div>
+    <p><b>Touche le jour</b>, choisis le type (Travail, Congé, Récup…), tape le <b>nombre d'heures</b> puis <b>Enregistrer</b>.</p>
+    <div class="aide-astuce">Une erreur sur un jour ? Touche-le, puis <b>🗑️ Supprimer</b>, et refais-le.</div>
+    <p><small>Pour 7h30, tape <b>7.5</b>.</small></p>
   </div></details>
 
-  <details><summary><i>✏️</i>Modifier une journée</summary><div>
-    <ol>
-      <li><b>Touche le jour</b> dans la liste.</li>
-      <li>Choisis ce que c'était : <b>🛠️ Travail</b>, <b>🏖️ Congé</b>, <b>🔁 Récup</b>, <b>🎉 Férié</b>, <b>🤒 Arrêt</b> ou <b>🚫 Absence</b>.</li>
-      <li>Tape le <b>nombre d'heures</b> qui comptent ce jour-là.<br><small>Pour 7h30, tape <b>7.5</b>. Pour 7h15, tape <b>7.25</b>.</small></li>
-      <li>Si une partie de ces heures est <b>fériée</b>, mets-la dans <b>« Dont heures fériées »</b>.</li>
-      <li>Ajoute une <b>note</b> si tu veux t'en souvenir (ex. « resté 1h pour la panne »).</li>
-      <li>Touche <b>Enregistrer</b>.</li>
-    </ol>
-    <div class="aide-astuce">🗑️ Pour vider un jour, touche-le puis <b>Supprimer</b>.</div>
-    <div class="aide-astuce">🏷️ L'étiquette en couleur à côté de « Travail » (<span class="aide-pc" style="background:#7e57c2;color:#fff">M</span> Matin…) rappelle le <b>poste prévu</b> au planning.</div>
+  <details><summary><i>🎉</i>Heures fériées</summary><div>
+    <p>Les codes <span class="aide-pc spirale">M<small>Férié</small></span> <span class="aide-pc spirale">AM<small>Férié</small></span> <span class="aide-pc spirale">Nuit<small>Férié</small></span> comptent leurs heures fériées tout seuls.</p>
+    <p>Pour une <b>nuit la veille d'un férié</b>, l'appli te demande le lendemain combien d'heures tu as fait après minuit.</p>
+    <div class="aide-astuce">Sinon, touche le jour et remplis <b>« Dont heures fériées »</b>.</div>
   </div></details>
 
-  <details><summary><i>🎉</i>Les heures fériées</summary><div>
-    <p>Les heures faites un jour férié sont comptées à part, dans la case rose <b>🎉 Heures fériées</b>.</p>
+  <details><summary><i>🔁</i>Congés, récup, arrêts</summary><div>
     <table class="aide-tab">
-      <tr><td><span class="aide-pc spirale">M<small>Férié</small></span></td><td>Matin un jour férié</td><td><b>8 h</b> fériées</td></tr>
-      <tr><td><span class="aide-pc spirale">AM<small>Férié</small></span></td><td>Après-midi un jour férié</td><td><b>8 h</b> fériées</td></tr>
-      <tr><td><span class="aide-pc spirale">Nuit<small>Férié</small></span></td><td>Nuit qui commence le soir du férié</td><td><b>3 h</b> fériées<br><small>21h → 0h</small></td></tr>
+      <tr><td>🏖️ Congé · 🎉 Férié · 🤒 Arrêt</td><td><b>7 h</b></td></tr>
+      <tr><td>🔁 Récup</td><td><b>0 h</b></td></tr>
     </table>
-    <p><b>Nuit la veille d'un férié :</b> les heures après minuit tombent sur le férié. L'appli compte <b>5 h</b> par défaut (0h → 5h), et le lendemain, en ouvrant l'appli, une fenêtre te demande <b>combien d'heures tu as vraiment faites après minuit</b>. Tu n'as qu'à corriger si besoin.</p>
-    <div class="aide-astuce">✏️ Tu peux toujours ajouter ou corriger des heures fériées à la main : touche le jour, puis remplis <b>« Dont heures fériées »</b>.</div>
+    <p><small>Une récup à 0 h se prend sur ton avance d'heures.</small></p>
   </div></details>
 
-  <details><summary><i>🔁</i>Récup, congés, arrêts</summary><div>
-    <table class="aide-tab">
-      <tr><td>🏖️</td><td>Congé payé</td><td>compte <b>7 h</b></td></tr>
-      <tr><td>🎉</td><td>Jour férié non travaillé</td><td>compte <b>7 h</b></td></tr>
-      <tr><td>🤒</td><td>Arrêt</td><td>compte <b>7 h</b></td></tr>
-      <tr><td>🔁</td><td>Récup</td><td>compte <b>0 h</b></td></tr>
-    </table>
-    <p><b>Pourquoi 0 h pour une récup ?</b> Parce que la semaine doit faire 35 h : une journée à 0 h fait baisser ta semaine de 7 h. C'est comme ça que la récup <b>se prend sur ton avance</b>.</p>
-    <div class="aide-ex"><span>4 jours à 8 h + 1 récup</span><span>32h00 / 35h00</span><em class="moins">−3h00</em></div>
+  <details><summary><i>📥</i>Garder mon relevé</summary><div>
+    <p><b>📥 Enregistrer (PDF)</b> le range dans tes Téléchargements. <b>🖨️ Imprimer</b> pour le papier.</p>
   </div></details>
 
-  <details><summary><i>📊</i>Lire le bilan</summary><div>
-    <ul>
-      <li><b>Travaillé</b> : toutes tes heures comptées.</li>
-      <li><b>Prévu</b> : 7 h par jour du lundi au vendredi.</li>
-      <li><b>Écart</b> : la différence. <span class="vert">+</span> = en avance, <span class="rouge">−</span> = en retard.</li>
-      <li><b>🎉 Heures fériées</b> et <b>Dimanches</b> : comptés à part.</li>
-    </ul>
-    <p>Le bouton <b>Mois / Année</b>, en haut du bilan, affiche les totaux du mois ou de toute l'année.</p>
-    <div class="aide-astuce">📆 Une semaine à cheval sur deux mois est coupée : son titre indique les dates, et une ligne grise en dessous donne le total de la <b>semaine complète</b>.</div>
-  </div></details>
-
-  <details><summary><i>📥</i>Garder ou imprimer mon relevé</summary><div>
-    <p><b>📥 Enregistrer (PDF)</b> : le relevé du mois arrive dans tes <b>Téléchargements</b>, sous le nom « Heures-12-2026 ». Tu peux l'envoyer par mail ou le garder.</p>
-    <p><b>🖨️ Imprimer</b> : pour l'imprimer sur papier.</p>
-  </div></details>
-
-  <details><summary><i>🔒</i>Qui voit mes heures ?</summary><div>
-    <p><b>Personne d'autre que toi.</b> Ni tes collègues, ni l'administrateur de l'appli ne peuvent voir tes heures.</p>
-  </div></details>
-
-  <details><summary><i>🙋</i>Questions fréquentes</summary><div>
-    <p class="aide-q">Je me suis trompé de jour…</p><p>Touche le mauvais jour, puis <b>Supprimer</b>. Ensuite, touche le bon jour et remplis-le.</p>
-    <p class="aide-q">J'ai échangé mon poste avec un collègue.</p><p>Touche le jour et mets le bon nombre d'heures. L'étiquette de poste affiche toujours celui du planning, mais seules les heures comptent.</p>
-    <p class="aide-q">Mon écart me paraît faux.</p><p>Vérifie les jours <b>sans rien</b> (« ＋ Ajouter ») et les récup : un jour vide compte 0 h.</p>
-    <p class="aide-q">Je dois remplir chaque jour ?</p><p>Non. Le plus simple : <b>🪄 Remplir</b> en début de mois, puis corriger au fur et à mesure.</p>
-  </div></details>
-
+  <p class="aide-prive">🔒 Tes heures ne sont visibles que par toi.</p>
   <button class="btn" onclick="fermer('feuilleAideHeures')">👍 J'ai compris</button>
 </div></div>
 
@@ -2840,7 +2788,7 @@ function aller(v, parRetour){
   if(v==='alertes') afficherAlertes();
   if(v==='accueil'){ majAlertes(); majAnnonces(); majHeuresAccueil(); }
   if(v==='annonces') afficherAnnonces();
-  if(v==='heures'){ afficherHeures(); try{ if(!localStorage.getItem('aideHeuresVue')) setTimeout(ouvrirAideHeures,700); }catch(e){} }
+  if(v==='heures') afficherHeures();
   if(v==='admin') ongletAdmin('comptes');
 }
 
