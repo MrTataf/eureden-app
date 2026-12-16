@@ -645,6 +645,16 @@
   .h-impr-pied{margin-top:8px;color:#888;font-size:9.5px}
   .h-actions .btn:first-child{flex:1 1 auto}.h-actions .btn:last-child:not(:first-child){flex:0 0 56px}
   .h-impr .pe-titre b,.h-impr tr.tot td{text-transform:none!important}
+  .h-actions2 .btn{flex:1 1 0!important;margin-top:8px}
+  .pdf-rendu.h-impr{width:760px;padding:18px}
+  .pdf-rendu.rl-impr{width:760px;padding:14px;columns:2;column-gap:14px}
+  .pdf-rendu.rl-impr .pe-titre, .pdf-rendu.rl-impr > .rl-section:nth-child(2){column-span:all}
+  .pdf-rendu.rl-impr .rl-section{break-inside:avoid;margin:0 0 10px;padding:10px 12px;border:1px solid #ccc;border-radius:12px;box-shadow:none}
+  .pdf-rendu.rl-impr .rl-section h3{font-size:14px}
+  .pdf-rendu.rl-impr .rl-ligne{font-size:11.5px;padding:5px 0;gap:6px}
+  .pdf-rendu.rl-impr .rl-ligne b{font-size:10.5px;padding:2px 6px}
+  .pdf-rendu.rl-impr .rl-texte{font-size:11.5px;padding:6px 9px;margin-top:5px}
+  .rl-impr .pe-titre b{text-transform:none!important}
 </style>
 </head>
 <body>
@@ -723,7 +733,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 5.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 5.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -819,7 +829,8 @@
     <button class="btn-rond" onclick="changerMoisH(-1)">‹</button><h2 id="hMoisTitre" style="flex:1;text-align:center;text-transform:capitalize;font-size:19px"></h2><button class="btn-rond" onclick="changerMoisH(1)">›</button>
   </div>
   <div class="bloc h-bilan" id="hBilan"></div>
-  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button><button class="btn clair" onclick="imprimerHeures()" aria-label="Imprimer ou enregistrer en PDF">🖨️</button></div>
+  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
+  <div class="h-actions h-actions2"><button class="btn clair" onclick="pdfHeures()">📥 Enregistrer (PDF)</button><button class="btn clair" onclick="imprimerHeures()">🖨️ Imprimer</button></div>
   <div id="hListe"></div>
 </main>
 
@@ -1003,7 +1014,7 @@
 </div></div>
 
 <!-- VUE PAGE ENTIÈRE -->
-<div id="pageEntiere" class="page-entiere cache"><div id="peZoom"><div id="peContenu"></div></div><div class="pe-boutons"><button onclick="imprimerPlanning()" aria-label="Imprimer">🖨️</button><button onclick="enregistrerImage()" aria-label="Enregistrer">💾</button><button onclick="fermerPage()" aria-label="Fermer">✕</button></div></div>
+<div id="pageEntiere" class="page-entiere cache"><div id="peZoom"><div id="peContenu"></div></div><div class="pe-boutons"><button onclick="imprimerPlanning()" aria-label="Imprimer">🖨️</button><button onclick="pdfPlanning()" aria-label="Enregistrer en PDF">📄</button><button onclick="enregistrerImage()" aria-label="Enregistrer">💾</button><button onclick="fermerPage()" aria-label="Fermer">✕</button></div></div>
 
 <!-- PALETTE DE PEINTURE -->
 <div id="palette" class="palette cache">
@@ -2131,7 +2142,7 @@ function detailRelaisHTML(r){
 function voirRelais(id){
   const r=rlListe.find(x=>x.id===id); if(!r) return; rlCourant=r;
   const peutSuppr = r.auteur_id===moi.id || moi.est_admin;
-  $('rlDetail').innerHTML=`<div class="rl-barre"><button onclick="chargerRelais()">‹</button><b style="flex:1">Passage de relais</b><button onclick="imprimerRelais()" aria-label="Imprimer">🖨️</button></div>`
+  $('rlDetail').innerHTML=`<div class="rl-barre"><button onclick="chargerRelais()">‹</button><b style="flex:1">Passage de relais</b><button onclick="pdfRelais()" aria-label="Enregistrer en PDF">📥</button><button onclick="imprimerRelais()" aria-label="Imprimer">🖨️</button></div>`
     +detailRelaisHTML(r)
     +(peutSuppr?`<div style="padding:16px 16px 24px"><button class="btn rouge" onclick="supprimerRelais('${r.id}')">🗑 Supprimer ce passage de relais</button></div>`:'<div style="height:24px"></div>');
   rlVue('rlDetail');
@@ -2142,10 +2153,13 @@ async function supprimerRelais(id){
   if(error) return toast('Erreur : '+error.message);
   toast('Supprimé'); chargerRelais();
 }
-function imprimerRelais(){
+function boiteRelais(){
   const boite=document.createElement('div'); boite.className='pe-export-boite rl-impr';
   boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Fabrication</b></div>`+detailRelaisHTML(rlCourant);
-  document.body.appendChild(boite);
+  document.body.appendChild(boite); return boite;
+}
+function imprimerRelais(){
+  const boite=boiteRelais();
   const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
   const d=new Date(rlCourant.cree_le), eq={nuit_matin:'Nuit-Matin',matin_aprem:'Matin-Aprem',aprem_nuit:'Aprem-Nuit'}[rlCourant.equipe]||'';
   const titreAvant=document.title; document.title=`Relais-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`;
@@ -2154,6 +2168,47 @@ function imprimerRelais(){
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
+
+// ---------------------------------------------------------------- Enregistrer en PDF (sans passer par Imprimer)
+function chargerLib(url, test){ return new Promise((ok,ko)=>{ if(test()) return ok(); const s=document.createElement('script'); s.src=url; s.onload=ok; s.onerror=ko; document.head.appendChild(s); }); }
+async function partagerFichier(blob, nom){
+  const fichier=new File([blob], nom, {type:blob.type});
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  if(ios && navigator.canShare && navigator.canShare({files:[fichier]})){
+    try{ await navigator.share({files:[fichier]}); } catch(e){ if(e.name!=='AbortError') throw e; } return;
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  toast(`📥 ${nom} enregistré dans Téléchargements`);
+}
+async function enregistrerPDF(boite, nom, paysage){
+  toast('Création du PDF…');
+  try{
+    await chargerLib('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', ()=>window.html2canvas);
+    await chargerLib('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', ()=>window.jspdf);
+    boite.classList.add('pdf-rendu');
+    const canvas=await html2canvas(boite, {scale:2, backgroundColor:'#ffffff'});
+    const pdf=new window.jspdf.jsPDF({orientation:paysage?'l':'p', unit:'mm', format:'a4'});
+    const m=8, W=pdf.internal.pageSize.getWidth()-2*m, H=pdf.internal.pageSize.getHeight()-2*m;
+    if(paysage){
+      const r=Math.min(W/canvas.width, H/canvas.height);
+      pdf.addImage(canvas, 'JPEG', m, m, canvas.width*r, canvas.height*r);
+    } else {
+      const r=W/canvas.width, tranche=Math.floor(H/r);
+      for(let y=0, p=0; y<canvas.height; y+=tranche, p++){
+        const h=Math.min(tranche, canvas.height-y), c=document.createElement('canvas'); c.width=canvas.width; c.height=h;
+        const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,h); ctx.drawImage(canvas,0,-y);
+        if(p) pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',0.92), 'JPEG', m, m, W, h*r);
+      }
+    }
+    await partagerFichier(pdf.output('blob'), nom+'.pdf');
+  }catch(e){ console.error(e); toast('Impossible de créer le PDF'); }
+  finally{ boite.remove(); }
+}
+function pdfHeures(){ const b=boiteHeures(); enregistrerPDF(b, `Heures-${String(hMois.getMonth()+1).padStart(2,'0')}-${hMois.getFullYear()}`); }
+function pdfRelais(){ const b=boiteRelais(); const d=new Date(rlCourant.cree_le), eq={nuit_matin:'Nuit-Matin',matin_aprem:'Matin-Aprem',aprem_nuit:'Aprem-Nuit'}[rlCourant.equipe]||'';
+  enregistrerPDF(b, `Relais-${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}${eq?'-'+eq:''}`); }
+function pdfPlanning(){ enregistrerPDF(clonePourExport(), nomFichier(), true); }
 
 // ---------------------------------------------------------------- Photos
 async function compresserPhoto(fichier, max=1600){
@@ -2679,7 +2734,7 @@ async function afficherHeures(){
     <div style="grid-column:1/-1"><b>${minEnTxt(dim)}</b><span>Dimanches et fériés</span></div></div>`;
   $('hListe').innerHTML=h;
 }
-function imprimerHeures(){
+function boiteHeures(){
   const mois=hMois.getMonth(), fm=new Date(hMois.getFullYear(), mois+1, 0), jPJ=hReg.objectif*60/5;
   const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
   let lignes='', tm=0, objM=0, dim=0;
@@ -2701,7 +2756,10 @@ function imprimerHeures(){
     <div class="h-impr-bilan"><div><span>Travaillé</span><b>${minEnTxt(tm)}</b></div><div><span>Prévu</span><b>${minEnTxt(objM)}</b></div><div><span>Écart</span><b>${tm-objM>0?'+':''}${minEnTxt(tm-objM)}</b></div><div><span>Dimanches et fériés</span><b>${minEnTxt(dim)}</b></div></div>
     <table><thead><tr><th>Jour</th><th>Type</th><th class="n">Heures</th><th>Note</th></tr></thead><tbody>${lignes}</tbody></table>
     <p class="h-impr-pied">Imprimé le ${new Date().toLocaleDateString('fr-FR')} depuis l'appli Eureden</p>`;
-  document.body.appendChild(boite);
+  document.body.appendChild(boite); return boite;
+}
+function imprimerHeures(){
+  const boite=boiteHeures(), mois=hMois.getMonth();
   const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
   const titreAvant=document.title; document.title=`Heures-${String(mois+1).padStart(2,'0')}-${hMois.getFullYear()}`;
   document.body.classList.add('impression');
