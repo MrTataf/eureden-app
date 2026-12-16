@@ -802,6 +802,17 @@
   #foImpApercu{text-align:left}
   .fo-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .fo-champs label{margin-top:6px}
+
+  /* Familles de formules */
+  .fam-ligne{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bord)}
+  .fam-ligne:first-child{border-top:none}
+  .fam-ligne span{flex:1}.fam-ligne b{display:block;font-size:15px}.fam-ligne small{color:var(--gris);font-size:12px}
+  .fam-ligne button{width:38px;height:38px;border-radius:10px;border:1px solid var(--bord);background:#fafbfa;font-size:16px}
+  .fam-ajout{display:flex;gap:8px;margin-top:12px}.fam-ajout input{flex:1;margin:0}.fam-ajout .btn{width:52px;margin:0;flex:0 0 auto}
+  .fo-item .fo-n{flex:1;min-width:0;display:flex;flex-direction:column}
+  .fo-item .fo-n span{flex:none}
+  .fo-item .fo-n i{font-style:normal;font-size:11.5px;color:#9a6a00;font-weight:700}
+  .fo-fam{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:#9a6a00;background:#fff4dc;border-radius:8px;padding:3px 8px}
 </style>
 </head>
 <body>
@@ -882,7 +893,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 8.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1036,6 +1047,7 @@
     <button data-t="comptes" class="on" onclick="ongletAdmin('comptes')"><i>👥</i>Comptes</button>
     <button data-t="horaires" onclick="ongletAdmin('horaires')"><i>🕒</i>Horaires</button>
     <button data-t="postes" onclick="ongletAdmin('postes')"><i>🏭</i>Postes</button>
+    <button data-t="familles" onclick="ongletAdmin('familles')"><i>🧾</i>Familles</button>
     <button data-t="import" onclick="ongletAdmin('import')"><i>📥</i>Coller</button>
     <button data-t="bugs" onclick="ongletAdmin('bugs')"><i>🐞</i>Contrôle</button>
   </div>
@@ -1064,6 +1076,14 @@
       <p class="sous">Les cases que tu pourras « peindre » dans le planning. Touche une ligne pour la modifier.</p>
       <div id="listeCodes" style="margin-top:8px"></div>
       <button class="btn clair" onclick="editerCode()">➕ Ajouter un horaire</button>
+    </div>
+  </div>
+  <div id="adm_familles" class="cache">
+    <div class="bloc">
+      <h3>🧾 Familles de formules</h3>
+      <p class="sous">Elles apparaissent dans le menu déroulant « Famille » des formules des presses.</p>
+      <div id="listeFamilles"></div>
+      <div class="fam-ajout"><input id="famNouvelle" placeholder="Nouvelle famille (ex. Volaille)" maxlength="40"><button class="btn or" onclick="ajouterFamille()">➕</button></div>
     </div>
   </div>
   <div id="adm_postes" class="cache">
@@ -2000,9 +2020,9 @@ function choixCouleurs(actuelle){
 
 // ---------------------------------------------------------------- Admin : onglets
 function ongletAdmin(t){
-  ['comptes','horaires','postes','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  ['comptes','horaires','postes','familles','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='familles') afficherFamillesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
 }
 // ---------------------------------------------------------------- Admin : contrôle de l'appli
 async function controleApp(){
@@ -3042,13 +3062,14 @@ async function dessinerFormules(){
       ${peutFormules()?`<div class="fo-actions"><button class="btn or" onclick="nouvelleFormule()">➕ Nouvelle formule</button>${moi.est_admin?`<button class="btn clair" onclick="ouvrirImportFormules()">📥 Coller</button>`:''}</div>`:''}
     </div><div id="foResultats"><p class="sous" style="padding:16px">Chargement…</p></div>`;
   if(dejaLa) listerFormules();
+  await chargerFamilles(true);
   if(await chargerFormules(true)) listerFormules();
 }
 function listerFormules(){
   const z=$('foResultats'); if(!z || !foListe) return;
   const q=foRecherche, res=q ? foListe.filter(f=>f.numero.startsWith(q)) : foListe, MAX=60;
   let h=`<p class="fo-compte">${q ? `${res.length} formule${res.length>1?'s':''} commençant par ${esc(q)}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
-  h+=res.slice(0,MAX).map(f=>{ const p=pressesDe(f); return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><b>${f.numero}</b><span>${esc(f.nom||'')}</span><small>${p.length?p.map(n=>'P'+n).join(' · '):'—'}</small><em>›</em></button>`; }).join('');
+  h+=res.slice(0,MAX).map(f=>{ const p=pressesDe(f); return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><b>${f.numero}</b><div class="fo-n"><span>${esc(f.nom||'')}</span>${nomFamille(f.famille_id)?`<i>${esc(nomFamille(f.famille_id))}</i>`:''}</div><small>${p.length?p.map(n=>'P'+n).join(' · '):'—'}</small><em>›</em></button>`; }).join('');
   if(res.length>MAX) h+=`<p class="fo-compte">… et ${res.length-MAX} autres : tape plus de chiffres.</p>`;
   if(!res.length) h+= q.length===6
     ? `<div class="info-vide">La formule <b>${q}</b> n'est pas encore enregistrée.${peutFormules()?`<br><button class="btn or" style="margin-top:12px" onclick="nouvelleFormule('${q}')">➕ Créer la formule ${q}</button>`:''}</div>`
@@ -3061,15 +3082,14 @@ const avecUnite = (v,u) => v && /^[\d.,\s]+$/.test(v) ? `${v} ${u}` : (v||'—')
 // --- Fiche d'une formule
 async function dessinerFiche(id){
   if(!await chargerFormules()) return;
+  await chargerFamilles();
   const f=foListe.find(x=>x.id===id); if(!f){ toast('Formule introuvable'); return csRetour(); }
   foCourante=f;
   const pr=pressesDe(f);
-  let h=barreCs('Formule '+f.numero)+`<div class="rl-section"><div class="fo-titre"><b>${f.numero}</b>${f.nom?`<span>${esc(f.nom)}</span>`:''}</div>`;
+  let h=barreCs('Formule '+f.numero)+`<div class="rl-section"><div class="fo-titre"><b>${f.numero}</b>${f.nom?`<span>${esc(f.nom)}</span>`:''}</div>${nomFamille(f.famille_id)?`<div class="fo-fam" style="margin:-4px 0 12px">🧾 ${esc(nomFamille(f.famille_id))}</div>`:''}`;
   h+= pr.length ? `<table class="fo-table"><thead><tr><th>Presse</th><th>Température</th><th>Vitesse</th></tr></thead><tbody>`+
       pr.map(n=>{ const p=f.presses[n]; return `<tr><td><b>Presse ${n}</b></td><td>${esc(avecUnite(p.t,'°C'))}</td><td>${esc(p.v||'—')}</td></tr>${p.r?`<tr class="fo-rem"><td colspan="3">💬 ${esc(p.r)}</td></tr>`:''}`; }).join('')+`</tbody></table>`
     : '<p class="sous">Aucune presse renseignée.</p>';
-  const autres=Array.from({length:NB_PRESSES},(_,i)=>i+1).filter(n=>!pr.includes(n));
-  if(pr.length && autres.length) h+=`<p class="fo-non">Ne passe pas sur : ${autres.map(n=>'presse '+n).join(', ')}</p>`;
   h+='</div>';
   if(f.remarques) h+=`<div class="rl-section"><h3>📝 Remarques</h3><div class="fo-texte">${esc(f.remarques)}</div></div>`;
   if(f.photos?.length){
@@ -3083,14 +3103,17 @@ async function dessinerFiche(id){
 }
 
 // --- Création / modification (réservé aux personnes autorisées)
-function nouvelleFormule(num=''){ if(!peutFormules()) return; foEdit={id:null, numero:num, nom:'', presses:{}, remarques:'', photos:[]}; csAller('edition'); }
+function nouvelleFormule(num=''){ if(!peutFormules()) return; foEdit={id:null, numero:num, nom:'', famille_id:null, presses:{}, remarques:'', photos:[]}; csAller('edition'); }
 function modifierFormule(){ if(!peutFormules()||!foCourante) return; foEdit=JSON.parse(JSON.stringify(foCourante)); foEdit.presses=foEdit.presses||{}; foEdit.photos=foEdit.photos||[]; csAller('edition'); }
 async function dessinerEditionFormule(){
   if(!foEdit) return csRetour();
+  await chargerFamilles(true);
   const f=foEdit;
   let h=barreCs(f.id?'Modifier '+f.numero:'Nouvelle formule')+`<div class="rl-section">
     <label>Numéro de formule (6 chiffres)</label><input id="foNum" inputmode="numeric" maxlength="6" value="${esc(f.numero)}" placeholder="123456" style="font-size:20px;letter-spacing:3px;font-weight:800">
-    <label>Nom (facultatif)</label><input id="foNom" value="${esc(f.nom||'')}" placeholder="ex. Porc croissance"></div>
+    <label>Nom (facultatif)</label><input id="foNom" value="${esc(f.nom||'')}" placeholder="ex. Porc croissance">
+    <label>Famille</label><select id="foFam"><option value="">— Aucune —</option>${(familles||[]).map(x=>`<option value="${x.id}" ${x.id===f.famille_id?'selected':''}>${esc(x.nom)}</option>`).join('')}</select>
+    ${!(familles||[]).length && moi.est_admin?'<p class="sous" style="margin:4px 0 0">Les familles se créent dans Administration › 🧾 Familles.</p>':''}</div>
     <div class="rl-section"><h3>⚙️ Presses</h3><p class="sous" style="margin:0 0 6px">Coche seulement les presses où passe cette formule.</p>`;
   for(let n=1;n<=NB_PRESSES;n++){
     const p=f.presses[n]||{}, on=!!(p.t||p.v||p.r||p.on);
@@ -3108,7 +3131,7 @@ async function dessinerEditionFormule(){
   $('csCorps').innerHTML=h; dessinerPhotosEdition();
 }
 function lireEditionFormule(){
-  foEdit.numero=$('foNum').value.replace(/\D/g,''); foEdit.nom=$('foNom').value.trim(); foEdit.remarques=$('foRem').value.trim();
+  foEdit.numero=$('foNum').value.replace(/\D/g,''); foEdit.nom=$('foNom').value.trim(); foEdit.famille_id=$('foFam').value||null; foEdit.remarques=$('foRem').value.trim();
   const pr={};
   document.querySelectorAll('.fo-presse').forEach(b=>{
     if(!b.querySelector('input[type=checkbox]').checked) return;
@@ -3136,7 +3159,7 @@ async function sauverFormule(){
   await chargerFormules();
   const doublon=foListe.find(x=>x.numero===f.numero && x.id!==f.id);
   if(doublon) return toast(`La formule ${f.numero} existe déjà`);
-  const ligne={numero:f.numero, nom:f.nom, presses:f.presses, remarques:f.remarques, photos:f.photos, modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
+  const ligne={numero:f.numero, nom:f.nom, famille_id:f.famille_id||null, presses:f.presses, remarques:f.remarques, photos:f.photos, modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
   const b=$('btnFoSauver'); occupe(b,true);
   const r = f.id ? await sb.from('app_formules').update(ligne).eq('id',f.id).select().single()
                  : await sb.from('app_formules').insert(ligne).select().single();
@@ -3157,6 +3180,43 @@ async function supprimerFormule(){
   csPile=csPile.filter(x=>!x.startsWith('fiche:') && x!=='edition'); afficherConsignes();
 }
 
+// --- Familles de formules (gérées dans Administration)
+let familles=null;
+async function chargerFamilles(forcer){
+  if(familles && !forcer) return familles;
+  const {data,error}=await sb.from('app_familles').select('*').order('nom');
+  familles = error ? (familles||[]) : data; return familles;
+}
+const nomFamille = id => (familles||[]).find(f=>f.id===id)?.nom || '';
+async function afficherFamillesAdmin(){
+  await chargerFamilles(true); await chargerFormules(true);
+  const z=$('listeFamilles');
+  z.innerHTML = familles.length ? familles.map(f=>{ const n=(foListe||[]).filter(x=>x.famille_id===f.id).length;
+      return `<div class="fam-ligne"><span><b>${esc(f.nom)}</b><small>${n} formule${n>1?'s':''}</small></span><button onclick="renommerFamille('${f.id}')" aria-label="Renommer">✏️</button><button onclick="supprimerFamille('${f.id}')" aria-label="Supprimer">🗑</button></div>`; }).join('')
+    : '<p class="sous">Aucune famille pour l\'instant.</p>';
+}
+async function ajouterFamille(){
+  const nom=$('famNouvelle').value.trim(); if(!nom) return toast('Écris le nom de la famille');
+  if((familles||[]).some(f=>f.nom.toLowerCase()===nom.toLowerCase())) return toast('Cette famille existe déjà');
+  const {error}=await sb.from('app_familles').insert({nom}); if(error) return toast('Erreur : '+error.message);
+  $('famNouvelle').value=''; toast('Famille ajoutée ✅'); afficherFamillesAdmin();
+}
+function renommerFamille(id){
+  const f=familles.find(x=>x.id===id); if(!f) return;
+  ouvrirFeuille('✏️ Renommer la famille', `<label>Nom</label><input id="famNom" value="${esc(f.nom)}" maxlength="40">`, async()=>{
+    const nom=$('famNom').value.trim(); if(!nom){ toast('Le nom ne peut pas être vide'); return false; }
+    const {error}=await sb.from('app_familles').update({nom}).eq('id',id); if(error){ toast('Erreur : '+error.message); return false; }
+    toast('Famille renommée ✅'); afficherFamillesAdmin();
+  });
+}
+async function supprimerFamille(id){
+  const f=familles.find(x=>x.id===id); if(!f) return;
+  const n=(foListe||[]).filter(x=>x.famille_id===id).length;
+  if(!await demander(`Supprimer la famille « ${f.nom} » ?`+(n?` Les ${n} formule${n>1?'s':''} concernée${n>1?'s':''} n'auront plus de famille.`:''),'Supprimer')) return;
+  const {error}=await sb.from('app_familles').delete().eq('id',id); if(error) return toast('Erreur : '+error.message);
+  toast('Famille supprimée'); afficherFamillesAdmin();
+}
+
 // --- Import en masse (admin) : une ligne par formule
 // 123456 | Nom | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: remarques générales
 let foImport=[];
@@ -3170,17 +3230,18 @@ function lireLigneFormule(l){
     if(m){ const n=+m[1]; if(n>NB_PRESSES) return {erreur:`${num} : presse ${n} inconnue`};
       const [tp='',vi='',...re]=m[2].split('/').map(s=>s.trim()); const p={on:true}; if(tp&&tp!=='-') p.t=tp; if(vi&&vi!=='-') p.v=vi; if(re.join('/').trim()) p.r=re.join('/').trim(); f.presses[n]=p; continue; }
     m=x.match(/^rem\s*:\s*(.*)$/i); if(m){ f.remarques=m[1]; continue; }
+    m=x.match(/^fam\s*:\s*(.*)$/i); if(m){ const fa=(familles||[]).find(y=>y.nom.toLowerCase()===m[1].trim().toLowerCase()); if(!fa) return {erreur:`${num} : famille « ${m[1].trim()} » inconnue`}; f.famille_id=fa.id; continue; }
     f.nom=f.nom?f.nom+' '+x:x;
   }
   return f;
 }
 function ouvrirImportFormules(){
-  ouvrirFeuille('📥 Coller des formules', `<p class="fo-imp-aide">Une formule par ligne :<code>123456 | Nom | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: texte</code></p>
+  ouvrirFeuille('📥 Coller des formules', `<p class="fo-imp-aide">Une formule par ligne :<code>123456 | Nom | fam: Porc | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: texte</code></p>
     <textarea id="foImpTxt" rows="8" oninput="apercuImportFormules()"></textarea><div id="foImpApercu" class="sous" style="margin-top:8px"></div>`,
     validerImportFormules, null, 'Enregistrer');
 }
 async function apercuImportFormules(){
-  await chargerFormules();
+  await chargerFormules(); await chargerFamilles();
   const lignes=$('foImpTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);
   const res=lignes.map(lireLigneFormule).filter(Boolean), err=res.filter(r=>r.erreur);
   foImport=res.filter(r=>!r.erreur);
