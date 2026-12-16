@@ -919,7 +919,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 8.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 8.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3113,7 +3113,7 @@ function cheminCs(){
 const barreCs = (titre='') => csPile.length>1 ? `<div class="rl-barre"><button onclick="csRetour()">‹</button><b style="flex:1">${esc(titre || noeudCs(csPile[csPile.length-1])?.titre || '')}</b></div>` : '';
 
 // --- Messages entre collègues d'un même poste (effacés après 30 jours)
-const MSG_JOURS=30;
+const MSG_JOURS=10;
 const peutEcrirePoste = poste => !!moi && (moi.est_admin || (poste==='presses' && peutFormules()));
 async function chargerMessagesPoste(poste){
   const z=$('csMsgs'); if(!z) return;
