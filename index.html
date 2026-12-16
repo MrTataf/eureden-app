@@ -596,6 +596,33 @@
   .ts-cats{flex-shrink:0;margin-left:auto}
   .grille .tuile:not(.tuile-signal){flex-wrap:wrap;justify-content:center;row-gap:8px}
   .grille .tuile:not(.tuile-signal) span{overflow-wrap:normal;white-space:nowrap}
+  #modaleTexte{white-space:pre-line}
+  .grille .tuile-heures{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left;cursor:pointer;flex-wrap:nowrap}
+  .tuile-heures .e{margin:0;flex-shrink:0}.tuile-heures .ts-txt{flex:1;min-width:0}
+  .tuile-heures .ts-txt span{font-size:15px}.tuile-heures small{display:block;color:var(--gris);font-size:12px;margin-top:2px}
+  .h-barre{height:6px;background:#e7eeeb;border-radius:4px;margin-top:7px;overflow:hidden}.h-barre i{display:block;height:100%;width:0;background:#1f8bb0;border-radius:4px;transition:width .4s}
+  .h-fleche{font-style:normal;color:var(--gris);font-size:24px}
+  .btn-rond{width:44px;height:44px;border-radius:14px;background:#fff;border:1px solid var(--bord);font-size:22px;font-weight:700}
+  .h-bilan{margin:12px 16px 0}
+  .h-gros{display:flex;justify-content:space-between;align-items:baseline}.h-gros span{color:var(--gris);font-weight:600}.h-gros b{font-size:28px;color:#1f6f8b}
+  .h-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .h-stats div{background:#f4f7f5;border-radius:12px;padding:9px 10px}.h-stats b{display:block;font-size:17px}.h-stats span{font-size:11.5px;color:var(--gris);line-height:1.25;display:block}
+  .h-actions{display:flex;gap:8px;padding:0 16px}.h-actions .btn{margin-top:10px}.h-actions .btn:last-child{flex:0 0 56px}
+  .h-sem{margin:14px 16px 0;background:#fff;border:1px solid var(--bord);border-radius:16px;overflow:hidden}
+  .h-sem-t{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f4f7f5;font-size:13.5px}
+  .h-sem-t b{flex:1}.h-sem-t span{color:var(--gris);font-weight:600}
+  .h-sem-t em{font-style:normal;font-weight:800;padding:2px 8px;border-radius:8px;background:#e7eeeb;font-size:12.5px}
+  .h-sem-t em.plus{background:#e3f4ea;color:#1e7a46}.h-sem-t em.moins{background:#fdecea;color:#b3261e}
+  .h-jour{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border-top:1px solid #eef2f0;background:#fff;text-align:left;min-height:48px}
+  .h-jour.we{background:#fafbfa}.h-jour.fer{background:#fdf1f3}.h-jour.hors{opacity:.4}
+  .h-date{width:38px;text-align:center;font-size:15px;font-weight:800;line-height:1.1}.h-date b{display:block;font-size:11px;color:var(--gris);text-transform:capitalize;font-weight:700}
+  .h-det{flex:1;font-size:14px;min-width:0}.h-det small{display:block;color:var(--gris);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .h-vide{color:#9aa7a0;font-size:13px}
+  .h-tot{font-weight:800;font-size:14px;color:#1f6f8b}
+  .h-types{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}.h-types button{padding:8px 2px;font-size:12.5px;line-height:1.3}
+  .h-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .h-pauses{display:flex;gap:6px;align-items:center}.h-pauses button{flex:1;padding:9px 0;border-radius:10px;background:#f1f4f2;font-weight:700}.h-pauses input{width:70px;text-align:center}
+  .h-duree{font-weight:800;color:#1f6f8b;margin:10px 0 0;min-height:20px}
 </style>
 </head>
 <body>
@@ -660,6 +687,7 @@
   <ul>
     <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
     <li><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
+    <li><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
     <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
@@ -673,7 +701,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.9</div>
+  <div class="version">Eureden · version 4.0</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -710,6 +738,8 @@
           <button onclick="event.stopPropagation();ouvrirAlertes('maintenance')">🔧<i id="nbMaint" class="cache"></i></button>
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
+      <div class="tuile tuile-heures" role="button" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div>
+        <div class="ts-txt"><span>Mes heures</span><small id="hAccTxt">Note tes heures de la journée</small><div class="h-barre"><i id="hAccBarre"></i></div></div><em class="h-fleche">›</em></div>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
@@ -760,6 +790,16 @@
   <div class="entete-vue" style="background:#c77d0a"><h1>📢 Annonces</h1><p class="sous-entete">Les infos du site</p></div>
   <div style="padding:16px 16px 0"><button class="btn or cache" id="btnPublier" style="margin-top:0" onclick="nouvelleAnnonce()">➕ Publier une annonce</button></div>
   <div id="listeAnnonces"></div>
+</main>
+
+<main id="heures" class="vue">
+  <div class="entete-vue" style="background:#1f6f8b"><h1>⏱️ Mes heures</h1><p class="sous-entete">🔒 Visibles par toi seul</p></div>
+  <div class="mois-nav" style="margin:14px 16px 0;display:flex;align-items:center;gap:10px">
+    <button class="btn-rond" onclick="changerMoisH(-1)">‹</button><h2 id="hMoisTitre" style="flex:1;text-align:center;text-transform:capitalize;font-size:19px"></h2><button class="btn-rond" onclick="changerMoisH(1)">›</button>
+  </div>
+  <div class="bloc h-bilan" id="hBilan"></div>
+  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button><button class="btn clair" onclick="reglagesHeures()">⚙️</button></div>
+  <div id="hListe"></div>
 </main>
 
 <!-- PROFIL -->
@@ -1076,7 +1116,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majEtatNotif(); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); majEtatNotif(); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -2505,9 +2545,153 @@ function aller(v, parRetour){
   if(v==='planning') chargerPlanning();
   if(v==='relais') window._chRelais=chargerRelais();
   if(v==='alertes') afficherAlertes();
-  if(v==='accueil'){ majAlertes(); majAnnonces(); }
+  if(v==='accueil'){ majAlertes(); majAnnonces(); majHeuresAccueil(); }
   if(v==='annonces') afficherAnnonces();
+  if(v==='heures') afficherHeures();
   if(v==='admin') ongletAdmin('comptes');
+}
+
+
+// ---------------------------------------------------------------- Mes heures
+const TYPES_H={travail:['🛠️','Travail','#2e7d4f'],cp:['🏖️','Congé','#f39c12'],recup:['🔁','Récup','#f39c12'],ferie:['🎉','Férié','#8e9aa0'],arret:['🤒','Arrêt','#c0392b'],absence:['🚫','Absence','#8e9aa0']};
+let hMois=(()=>{ const d=new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+let hData={}, hReg={objectif:35, pause:0};
+const minEnTxt = m => { const s=m<0?'−':''; m=Math.abs(Math.round(m)); return `${s}${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`; };
+const hm = t => { if(!t) return null; const [h,mi]=t.split(':').map(Number); return h*60+mi; };
+const hTxt = t => t ? t.slice(0,5).replace(':','h') : '';
+function dureeJour(e){
+  if(!e || e.type!=='travail' || !e.debut || !e.fin) return {tot:0,nuit:0};
+  let a=hm(e.debut), b=hm(e.fin); if(b<=a) b+=1440;
+  let nuit=0; for(const [x,y] of [[-180,360],[1260,1800],[2700,3240]]) nuit+=Math.max(0,Math.min(b,y)-Math.max(a,x));
+  const tot=Math.max(0,b-a-(e.pause||0));
+  return {tot, nuit:Math.min(nuit,tot)};
+}
+function lundiDe(d){ const r=new Date(d); r.setDate(r.getDate()-((r.getDay()+6)%7)); r.setHours(12,0,0,0); return r; }
+function numSemaine(d){ const t=new Date(d); t.setDate(t.getDate()+3-((t.getDay()+6)%7)); const j=new Date(t.getFullYear(),0,4); return 1+Math.round(((t-j)/864e5-3+((j.getDay()+6)%7))/7); }
+async function chargerHeures(du, au){
+  const [r,g]=await Promise.all([
+    sb.from('app_heures').select('*').eq('compte_id',moi.id).gte('jour',du).lte('jour',au),
+    sb.from('app_heures_reglages').select('*').eq('compte_id',moi.id).maybeSingle()]);
+  if(r.error){ toast('Erreur : '+r.error.message); return false; }
+  r.data.forEach(e=>hData[e.jour]=e);
+  if(g.data) hReg={objectif:+g.data.objectif, pause:g.data.pause};
+  return true;
+}
+function bilanSemaine(lundi){
+  let tot=0, nuit=0, absJ=0;
+  for(let i=0;i<7;i++){ const d=new Date(lundi); d.setDate(d.getDate()+i); const e=hData[iso(d)]; const x=dureeJour(e); tot+=x.tot; nuit+=x.nuit; if(e && ['cp','recup','ferie','arret'].includes(e.type) && i<5) absJ++; }
+  const obj=Math.max(0, hReg.objectif*60*(1-absJ/5));
+  const base35=Math.max(0, hReg.objectif*60*(1-absJ/5));
+  const hs25=Math.max(0, Math.min(tot, base35+8*60)-base35), hs50=Math.max(0, tot-base35-8*60);
+  return {tot, nuit, obj, ecart:tot-obj, hs25, hs50};
+}
+async function majHeuresAccueil(){
+  if(!moi) return;
+  const l=lundiDe(new Date()), f=new Date(l); f.setDate(f.getDate()+6);
+  if(!await chargerHeures(iso(l), iso(f))) return;
+  const b=bilanSemaine(l), p=b.obj?Math.min(100,b.tot/b.obj*100):0;
+  $('hAccTxt').textContent=`Cette semaine : ${minEnTxt(b.tot)} / ${minEnTxt(b.obj)}`;
+  $('hAccBarre').style.width=p+'%';
+}
+async function afficherHeures(){
+  $('hMoisTitre').textContent=hMois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const d0=lundiDe(hMois), fm=new Date(hMois.getFullYear(), hMois.getMonth()+1, 0), d1=new Date(lundiDe(fm)); d1.setDate(d1.getDate()+6);
+  $('hListe').innerHTML='<div class="info-vide">Chargement…</div>';
+  if(!await chargerHeures(iso(d0), iso(d1))) return;
+  // bilan du mois (jours du mois seulement) + heures sup des semaines du mois
+  let tm=0, nm=0, dim=0, fer=0, hs25=0, hs50=0, objM=0;
+  for(let d=new Date(hMois); d.getMonth()===hMois.getMonth(); d.setDate(d.getDate()+1)){
+    const x=dureeJour(hData[iso(d)]); tm+=x.tot; nm+=x.nuit; if(d.getDay()===0) dim+=x.tot; if(estFerie(iso(d))) fer+=x.tot;
+  }
+  let h='';
+  for(let l=new Date(d0); l<=fm; l.setDate(l.getDate()+7)){
+    const b=bilanSemaine(l);
+    const dim2=new Date(l); dim2.setDate(dim2.getDate()+6);
+    if(dim2.getMonth()===hMois.getMonth() || dim2>fm){ hs25+=b.hs25; hs50+=b.hs50; objM+=b.obj; }
+    const cl=b.ecart>0?'plus':b.ecart<0?'moins':'';
+    h+=`<div class="h-sem"><div class="h-sem-t"><b>Semaine ${numSemaine(l)}</b><span>${minEnTxt(b.tot)} / ${minEnTxt(b.obj)}</span><em class="${cl}">${b.ecart>0?'+':''}${minEnTxt(b.ecart)}</em></div>`;
+    for(let i=0;i<7;i++){
+      const d=new Date(l); d.setDate(d.getDate()+i); const k=iso(d), e=hData[k], horsMois=d.getMonth()!==hMois.getMonth();
+      const nomJ=d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''), t=e?TYPES_H[e.type]||TYPES_H.travail:null, x=dureeJour(e);
+      const det = !e ? '<span class="h-vide">＋ Ajouter</span>' : e.type==='travail' ? `${hTxt(e.debut)} → ${hTxt(e.fin)}${e.pause?` · pause ${e.pause} min`:''}` : `${t[0]} ${t[1]}`;
+      h+=`<button class="h-jour ${horsMois?'hors':''} ${d.getDay()%6===0?'we':''} ${estFerie(k)?'fer':''}" onclick="editerHeures('${k}')">
+        <span class="h-date"><b>${nomJ}</b>${d.getDate()}</span><span class="h-det">${det}${e?.note?`<small>📝 ${esc(e.note)}</small>`:''}</span><span class="h-tot">${x.tot?minEnTxt(x.tot):''}</span></button>`;
+    }
+    h+='</div>';
+  }
+  $('hBilan').innerHTML=`<div class="h-gros"><span>Travaillé ce mois</span><b>${minEnTxt(tm)}</b></div>
+    <div class="h-stats"><div><b>${minEnTxt(hs25)}</b><span>Heures sup à 25 %</span></div><div><b>${minEnTxt(hs50)}</b><span>Heures sup à 50 %</span></div>
+    <div><b>${minEnTxt(nm)}</b><span>Heures de nuit<br>(21h → 6h)</span></div><div><b>${minEnTxt(dim+fer)}</b><span>Dimanches et fériés</span></div></div>`;
+  $('hListe').innerHTML=h;
+}
+function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
+function majDureeFeuille(){
+  const t=$('hType').dataset.v; $('hBlocTravail').classList.toggle('cache', t!=='travail');
+  const x=dureeJour({type:t, debut:$('hDeb').value, fin:$('hFin').value, pause:+$('hPause').value||0});
+  $('hDuree').textContent = t==='travail' ? (x.tot?`= ${minEnTxt(x.tot)} travaillées${x.nuit?` (dont ${minEnTxt(x.nuit)} de nuit)`:''}`:'') : '';
+}
+function choisirTypeH(b){ $('hType').dataset.v=b.dataset.v; $('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); majDureeFeuille(); }
+function editerHeures(k){
+  const e=hData[k]||{type:'travail', debut:'', fin:'', pause:hReg.pause, note:''};
+  const d=new Date(k+'T12:00:00');
+  ouvrirFeuille(`⏱️ ${d.toLocaleDateString('fr-FR',{weekday:'long', day:'numeric', month:'long'})}`, `
+    <div class="choix h-types" id="hType" data-v="${e.type}">${Object.entries(TYPES_H).map(([v,[i,n]])=>`<button type="button" data-v="${v}" class="${v===e.type?'on':''}" onclick="choisirTypeH(this)">${i}<br>${n}</button>`).join('')}</div>
+    <div id="hBlocTravail">
+      <div class="h-2col"><div><label>Début</label><input type="time" id="hDeb" value="${(e.debut||'').slice(0,5)}" oninput="majDureeFeuille()"></div>
+      <div><label>Fin</label><input type="time" id="hFin" value="${(e.fin||'').slice(0,5)}" oninput="majDureeFeuille()"></div></div>
+      <label>Pause (minutes)</label>
+      <div class="h-pauses">${[0,20,30,45,60].map(p=>`<button type="button" onclick="$('hPause').value=${p};majDureeFeuille()">${p}</button>`).join('')}<input type="number" id="hPause" min="0" max="240" value="${e.pause||0}" oninput="majDureeFeuille()"></div>
+      <p class="h-duree" id="hDuree"></p>
+    </div>
+    <label>Note (facultatif)</label><input id="hNote" maxlength="120" value="${esc(e.note||'')}" placeholder="ex. resté 1h de plus pour la panne">`,
+    async ()=>{
+      const t=$('hType').dataset.v, v={compte_id:moi.id, jour:k, type:t, debut:null, fin:null, pause:0, note:$('hNote').value.trim()};
+      if(t==='travail'){ if(!$('hDeb').value||!$('hFin').value){ toast('Mets l\'heure de début et de fin'); return false; } v.debut=$('hDeb').value; v.fin=$('hFin').value; v.pause=Math.max(0,+$('hPause').value||0); }
+      const {error}=await sb.from('app_heures').upsert(v); if(error){ toast('Erreur : '+error.message); return false; }
+      hData[k]=v; afficherHeures(); majHeuresAccueil();
+    },
+    hData[k] ? async ()=>{ const {error}=await sb.from('app_heures').delete().eq('compte_id',moi.id).eq('jour',k); if(error){ toast('Erreur : '+error.message); return false; } delete hData[k]; afficherHeures(); majHeuresAccueil(); } : null);
+  majDureeFeuille();
+}
+function reglagesHeures(){
+  ouvrirFeuille('⚙️ Mes réglages', `
+    <label>Heures prévues par semaine</label><input type="number" id="hObj" min="1" max="60" step="0.5" value="${hReg.objectif}">
+    <p class="sous">Au-delà, les heures comptent en heures sup (25 % jusqu'à 8 h de plus, 50 % ensuite). Un jour de congé, de récup, férié ou d'arrêt en semaine retire 1/5 de ce total.</p>
+    <label>Pause habituelle (minutes)</label><input type="number" id="hPauseDef" min="0" max="240" value="${hReg.pause}">
+    <p class="sous">Proposée automatiquement quand tu ajoutes une journée.</p>`,
+    async ()=>{
+      const v={compte_id:moi.id, objectif:Math.max(1,+$('hObj').value||35), pause:Math.max(0,+$('hPauseDef').value||0)};
+      const {error}=await sb.from('app_heures_reglages').upsert(v); if(error){ toast('Erreur : '+error.message); return false; }
+      hReg={objectif:v.objectif, pause:v.pause}; afficherHeures(); majHeuresAccueil();
+    });
+}
+const CODE_VERS_TYPE={CP:'cp', REC:'recup', F:'ferie', ART:'arret', ABS:'absence'};
+function horaireDe(txt){
+  const m=(txt||'').replace(/\s/g,'').match(/^(\d{1,2})[h:](\d{2})?-(\d{1,2})[h:]?(\d{2})?/i);
+  if(!m) return null; const f=(h,mi)=>`${String(+h%24).padStart(2,'0')}:${mi||'00'}`;
+  return [f(m[1],m[2]), f(m[3],m[4])];
+}
+async function remplirHeuresPlanning(){
+  const fm=new Date(hMois.getFullYear(), hMois.getMonth()+1, 0), du=iso(hMois), au=iso(fm);
+  if(!codes.length && !await chargerRef()) return;
+  const ma=salaries.find(s=>s.compte_id===moi.id);
+  const [rp,rg]=await Promise.all([
+    sb.from('app_perso').select('jour,code_id').eq('compte_id',moi.id).gte('jour',du).lte('jour',au),
+    ma ? sb.from('app_planning').select('jour,code_id').eq('salarie_id',ma.id).gte('jour',du).lte('jour',au) : Promise.resolve({data:[]})]);
+  const src={}; (rg.data||[]).forEach(x=>src[x.jour]=x.code_id); (rp.data||[]).forEach(x=>src[x.jour]=x.code_id);
+  const lignes=[]; let sansHoraire=new Set();
+  Object.entries(src).forEach(([k,cid])=>{
+    if(hData[k]) return; const c=codes.find(x=>x.id===cid); if(!c) return;
+    const ty=CODE_VERS_TYPE[c.code.toUpperCase()];
+    if(ty) return lignes.push({compte_id:moi.id, jour:k, type:ty, debut:null, fin:null, pause:0, note:''});
+    const hr=horaireDe(c.horaire); if(!hr){ sansHoraire.add(c.code); return; }
+    lignes.push({compte_id:moi.id, jour:k, type:'travail', debut:hr[0], fin:hr[1], pause:hReg.pause, note:''});
+  });
+  if(!lignes.length) return toast(Object.keys(src).length?'Rien à ajouter : les jours sont déjà remplis':'Ton planning de ce mois est vide');
+  const ok=await demander(`Ajouter ${lignes.length} journée${lignes.length>1?'s':''} d'après ton planning ?\nLes jours déjà remplis ne bougent pas.${sansHoraire.size?`\n\n(Sans horaire défini : ${[...sansHoraire].join(', ')} — à remplir à la main.)`:''}`,'Ajouter');
+  if(!ok) return;
+  const {error}=await sb.from('app_heures').upsert(lignes); if(error) return toast('Erreur : '+error.message);
+  toast('Heures ajoutées ✅'); afficherHeures(); majHeuresAccueil();
 }
 
 // ---------------------------------------------------------------- Bouton « retour » du téléphone
