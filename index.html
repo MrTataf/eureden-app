@@ -547,6 +547,24 @@
   .onglets-aide button{flex:1;padding:9px;border-radius:9px;font-weight:700;font-size:14px;background:none;color:var(--texte)}
   .onglets-aide button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
   .aide-encart{margin:12px 0;padding:12px 14px;background:#f4f7f5;border-radius:14px;font-size:14px;line-height:1.45}
+  .grille .tuile-signal{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px 14px;text-align:left;cursor:pointer}
+  .tuile-signal .e{margin:0;flex-shrink:0}
+  .tuile-signal .ts-txt{flex:1;min-width:0}
+  .tuile-signal .ts-txt span{font-size:15px}
+  .tuile-signal .ts-txt small{display:block;color:var(--gris);font-size:11.5px;margin-top:2px}
+  .ts-cats{display:flex;gap:6px}
+  .ts-cats button{position:relative;width:40px;height:40px;border-radius:12px;background:#f3f5f4;font-size:19px;display:grid;place-items:center;opacity:.55}
+  .ts-cats button.on{opacity:1;background:#fff;border:1px solid var(--bord)}
+  .ts-cats i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e53935;color:#fff;font-style:normal;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+  .ts-cats i.cache{display:none}
+  .al-filtres{display:flex;gap:6px;overflow-x:auto;padding:14px 16px 0;scrollbar-width:none}
+  .al-filtres button{flex-shrink:0;padding:8px 12px;border-radius:20px;background:#fff;border:1.5px solid var(--bord);font-weight:700;font-size:13px;color:var(--texte);display:flex;align-items:center;gap:6px}
+  .al-filtres button.on{color:#fff}
+  .al-filtres button span{background:#e53935;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;line-height:17px}
+  .al-filtres button.on span{background:rgba(255,255,255,.3)}
+  .al-type{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+  .choix-type button{padding:10px 4px;font-size:13px;line-height:1.3}
+  .choix-type button.on{color:#fff}
 </style>
 </head>
 <body>
@@ -610,9 +628,7 @@
   </div>
   <ul>
     <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
-    <li><button onclick="ouvrirAlertes('alerte')"><span class="e">🚨</span>Alertes</button></li>
-    <li><button onclick="ouvrirAlertes('maintenance')"><span class="e">🔧</span>Maintenance</button></li>
-    <li><button onclick="ouvrirAlertes('qualite')"><span class="e">🧪</span>Qualité</button></li>
+    <li><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
     <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
@@ -626,7 +642,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 2.10</div>
+  <div class="version">Eureden · version 3.0</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -657,9 +673,13 @@
   <section>
     <div class="titre"><h2>Accès rapide</h2></div>
     <div class="grille">
-      <button class="tuile tuile-alerte" onclick="ouvrirAlertes('alerte')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbAlertes"></i></div><span>Alertes</span></button>
-      <button class="tuile tuile-alerte" onclick="ouvrirAlertes('maintenance')"><div class="e" style="background:#e6efff">🔧<i class="pastille-nb cache" id="nbMaint"></i></div><span>Maintenance</span></button>
-      <button class="tuile tuile-alerte" onclick="ouvrirAlertes('qualite')"><div class="e" style="background:#f1e9ff">🧪<i class="pastille-nb cache" id="nbQual"></i></div><span>Qualité</span></button>
+      <div class="tuile tuile-alerte tuile-signal" role="button" onclick="ouvrirAlertes('tout')"><div class="e" style="background:#fde8e6">🚨<i class="pastille-nb cache" id="nbSignal"></i></div>
+        <div class="ts-txt"><span>Signalements</span><small>Alertes · Maintenance · Qualité</small></div>
+        <div class="ts-cats">
+          <button onclick="event.stopPropagation();ouvrirAlertes('alerte')">🚨<i id="nbAlertes" class="cache"></i></button>
+          <button onclick="event.stopPropagation();ouvrirAlertes('maintenance')">🔧<i id="nbMaint" class="cache"></i></button>
+          <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
+        </div></div>
       <button class="tuile" onclick="aller('relais')"><div class="e" style="background:#e7f4ec">🔄</div><span>Passage de relais</span></button>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" onclick="aller('planning')"><div class="e" style="background:#e3f6f7">📅</div><span>Planning</span></button>
@@ -705,7 +725,7 @@
 </main>
 <main id="alertes" class="vue">
   <div class="entete-vue" id="alEntete" style="background:#c0392b"></div>
-  <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Lancer une alerte</button></div>
+  <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Signaler</button></div>
   <div id="listeAlertes"></div>
 </main>
 <main id="annonces" class="vue">
@@ -1992,7 +2012,10 @@ const CATS={
   maintenance: {nom:'Maintenance', ico:'🔧', coul:'#2f5fb3', sous:'Interventions, pannes et astreinte', bouton:'Signaler un souci de maintenance', badge:'nbMaint'},
   qualite:     {nom:'Qualité',     ico:'🧪', coul:'#7b3fa0', sous:'Non-conformités et remarques qualité', bouton:'Signaler un souci qualité', badge:'nbQual'},
 };
-let alCat='alerte';
+let alCat='tout';
+const SIGNAL={nom:'Signalements', ico:'🚨', coul:'#b5372b', sous:'Alertes, maintenance et qualité'};
+const infoCat = c => CATS[c] || SIGNAL;
+const EXEMPLES={alerte:"Sol glissant devant la presse 2", maintenance:"Fuite d'huile au pied du BR3", qualite:"De la farine dans la dinde"};
 let alRelais=[], alManuelles=[], alReponses={}, alListe=[];
 const vuesLe = (cat=alCat) => { try{ return localStorage.getItem('alertesVuesLe_'+cat)||''; }catch(e){ return ''; } };
 function ilYa(iso){
@@ -2023,17 +2046,22 @@ async function chargerAlertes(){
 }
 async function majAlertes(){
   if(!moi || !await chargerAlertes()) return;
+  let total=0;
   Object.entries(CATS).forEach(([cat,c])=>{
     const v=vuesLe(cat);
     const nb=alListe.filter(x=>x.cat===cat && !x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id))).length;
+    total+=nb;
     const p=$(c.badge); p.textContent=nb>9?'9+':nb; p.classList.toggle('cache',!nb);
-    p.closest('.tuile').classList.toggle('actif',!!nb);
+    p.parentNode.classList.toggle('on',!!nb);
   });
+  const p=$('nbSignal'); p.textContent=total>9?'9+':total; p.classList.toggle('cache',!total);
+  p.closest('.tuile').classList.toggle('actif',!!total);
 }
 function carteAlerte(x, v){
   const neuf = !x.reglee && (x.date>v || x.reponses.some(r=>r.cree_le>v && r.auteur_id!==moi.id));
   const mini = a => avatarHTML({avatar:a.auteur_avatar, couleur:a.auteur_couleur, libelle:a.auteur_nom}, 'mini');
   let h=`<div class="al-carte ${x.n==='orange'?'orange':''} ${x.reglee?'reglee':''}" data-cible="${x.cible}">
+    ${alCat==='tout'?`<div class="al-type" style="color:${CATS[x.cat].coul}">${CATS[x.cat].ico} ${CATS[x.cat].nom}</div>`:''}
     <div class="al-haut"><b>${x.reglee?'✅':x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</div>`;
   if(!x.reglee && x.age>=JOURS_FRAIS) h+=`<div class="al-age">⏳ Ouverte depuis ${Math.floor(x.age)} jours · s'effacera dans ${Math.max(1,Math.ceil(JOURS_VISIBLES-x.age))} j</div>`;
   if(x.reglee){ const dur=(new Date(x.reglee.cree_le)-new Date(x.date))/36e5; h+=`<div class="al-age ok">✅ Réglée en ${dureeTxt(dur)} par ${esc(x.reglee.auteur_nom)}</div>`; }
@@ -2061,29 +2089,34 @@ function dureeTxt(h){ return h<1 ? `${Math.max(1,Math.round(h*60))} min` : h<48 
 function ongletAlertes(o){ alOnglet=o; afficherAlertes(true); }
 function ouvrirAlertes(cat){ alCat=cat; alOnglet='cours'; aller('alertes'); }
 function enteteAlertes(){
-  const c=CATS[alCat];
-  $('alEntete').style.background=c.coul;
-  $('alEntete').innerHTML=`<h1>${c.ico} ${c.nom}</h1><p class="sous-entete">${c.sous}</p>`;
-  $('btnLancerAlerte').textContent='➕ '+c.bouton; $('btnLancerAlerte').style.background=c.coul;
+  const c=infoCat(alCat);
+  $('alEntete').style.background=SIGNAL.coul;
+  $('alEntete').innerHTML=`<h1>${SIGNAL.ico} ${SIGNAL.nom}</h1><p class="sous-entete">${SIGNAL.sous}</p>`;
+  $('btnLancerAlerte').textContent='➕ Signaler'+(CATS[alCat]?' · '+c.nom:''); $('btnLancerAlerte').style.background=c.coul;
 }
+function filtreAlertes(c){ alCat=c; alOnglet='cours'; afficherAlertes(); }
 async function afficherAlertes(garderVues){
   enteteAlertes();
   if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
   sb.rpc('app_purger_alertes').then(()=>{}); purgerPhotos();
-  const v=vuesLe();
+  const vs={}; Object.keys(CATS).forEach(k=>vs[k]=vuesLe(k));
   if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
   await chargerUrlsPhotos([...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))]);
-  const liste=alListe.filter(x=>x.cat===alCat);
+  const ouvertes=c=>alListe.filter(x=>!x.reglee && (c==='tout'||x.cat===c)).length;
+  const filtres=`<div class="al-filtres">${[['tout','Tout'],...Object.entries(CATS).map(([k,c])=>[k,c.ico+' '+c.nom])].map(([k,l])=>{ const n=ouvertes(k), coul=(CATS[k]||SIGNAL).coul;
+    return `<button class="${alCat===k?'on':''}" style="${alCat===k?`background:${coul};border-color:${coul}`:''}" onclick="filtreAlertes('${k}')">${l}${n?`<span>${n}</span>`:''}</button>`; }).join('')}</div>`;
+  const liste=alListe.filter(x=>alCat==='tout'||x.cat===alCat);
+  const v=null, carte=x=>carteAlerte(x, vs[x.cat]);
   const enCours=liste.filter(x=>!x.reglee && x.age<JOURS_FRAIS).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
   const attente=liste.filter(x=>!x.reglee && x.age>=JOURS_FRAIS).sort((a,b)=>a.date.localeCompare(b.date));
   const resolues=liste.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
   const onglets=[['cours','🔴 En cours',enCours.length],['attente','⏳ Attente',attente.length],['resolues','✅ Résolues',resolues.length]];
-  let h=`<div class="al-onglets">${onglets.map(([k,l,n])=>{ const [ico,...mots]=l.split(' '); return `<button class="${alOnglet===k?'on':''}" onclick="ongletAlertes('${k}')"><em>${ico}${n!==''&&n>0?`<span>${n}</span>`:''}</em>${mots.join(' ')}</button>`; }).join('')}</div>`;
-  if(alOnglet==='cours') h+= enCours.length ? enCours.map(x=>carteAlerte(x,v)).join('') : `<div class="info-vide">✅ Rien de récent en ${CATS[alCat].nom.toLowerCase()}.<br>Tout roule !</div>`;
-  if(alOnglet==='attente') h+= '<p class="sous al-expl">Alertes de plus de 3 jours toujours pas réglées. Elles s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">Rien en attente 👌</div>');
-  if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les alertes réglées restent ici 15 jours.</p>' + (resolues.length ? resolues.map(x=>carteAlerte(x,v)).join('') : '<div class="info-vide">Aucune alerte résolue ces 15 derniers jours.</div>');
+  let h=filtres+`<div class="al-onglets">${onglets.map(([k,l,n])=>{ const [ico,...mots]=l.split(' '); return `<button class="${alOnglet===k?'on':''}" onclick="ongletAlertes('${k}')"><em>${ico}${n!==''&&n>0?`<span>${n}</span>`:''}</em>${mots.join(' ')}</button>`; }).join('')}</div>`;
+  if(alOnglet==='cours') h+= enCours.length ? enCours.map(carte).join('') : `<div class="info-vide">✅ Rien de récent${CATS[alCat]?' en '+CATS[alCat].nom.toLowerCase():''}.<br>Tout roule !</div>`;
+  if(alOnglet==='attente') h+= '<p class="sous al-expl">Signalements de plus de 3 jours toujours pas réglés. Ils s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(carte).join('') : '<div class="info-vide">Rien en attente 👌</div>');
+  if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les signalements réglés restent ici 15 jours.</p>' + (resolues.length ? resolues.map(carte).join('') : '<div class="info-vide">Rien de réglé ces 15 derniers jours.</div>');
   $('listeAlertes').innerHTML=h;
-  if(!garderVues){ try{ localStorage.setItem('alertesVuesLe_'+alCat, new Date().toISOString()); }catch(e){} }
+  if(!garderVues){ try{ (alCat==='tout'?Object.keys(CATS):[alCat]).forEach(k=>localStorage.setItem('alertesVuesLe_'+k, new Date().toISOString())); }catch(e){} }
   majAlertes();
 }
 
@@ -2092,26 +2125,35 @@ let photoAlerteBlob=null, photosRep={};
 function apercuHTML(blob, onSuppr){ return blob?`<div class="apercu-photo"><img src="${URL.createObjectURL(blob)}" alt=""><button type="button" onclick="${onSuppr}">✕</button></div>`:''; }
 async function photoAlerte(){ const b=await choisirPhoto(); if(b){ photoAlerteBlob=b; $('apercuAlerte').innerHTML=apercuHTML(b,"photoAlerteBlob=null;this.parentNode.remove()"); } }
 async function photoReponse(cible){ const b=await choisirPhoto(); if(b){ photosRep[cible]=b; zoneRep(cible).querySelector('.al-apercu').innerHTML=apercuHTML(b,`delete photosRep['${cible}'];this.parentNode.remove()`); } }
+function choisirTypeAlerte(b){
+  const boite=b.parentNode; boite.dataset.v=b.dataset.v;
+  boite.querySelectorAll('button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.style.background=on?CATS[x.dataset.v].coul:''; });
+  $('fgAlTitre').placeholder='ex. '+EXEMPLES[b.dataset.v];
+}
 function nouvelleAlerte(){
   photoAlerteBlob=null;
-  ouvrirFeuille(`${CATS[alCat].ico} ${CATS[alCat].bouton}`, `
+  const cat0=CATS[alCat]?alCat:'';
+  ouvrirFeuille(`🚨 Nouveau signalement`, `
+    <label>C'est quoi ?</label>
+    <div class="choix choix-type" id="fgType" data-v="${cat0}">${Object.entries(CATS).map(([k,c])=>`<button type="button" data-v="${k}" class="${k===cat0?'on':''}" style="${k===cat0?`background:${c.coul}`:''}" onclick="choisirTypeAlerte(this)">${c.ico}<br>${c.nom}</button>`).join('')}</div>
     <label>Niveau</label>
     <div class="choix" id="fgNiveau" data-v="rouge">
       <button type="button" class="on v-rouge" data-v="rouge" onclick="this.parentNode.dataset.v='rouge';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🔴 Urgent</button>
       <button type="button" class="v-jaune" data-v="orange" onclick="this.parentNode.dataset.v='orange';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🟠 À surveiller</button>
     </div>
-    <label for="fgAlTitre">En quelques mots</label><input id="fgAlTitre" maxlength="60" placeholder="ex. ${alCat==='qualite'?'De la farine dans la dinde':"Fuite d'huile au pied du BR3"}">
+    <label for="fgAlTitre">En quelques mots</label><input id="fgAlTitre" maxlength="60" placeholder="ex. ${EXEMPLES[cat0||'alerte']}">
     <label for="fgTexte">Détails (facultatif)</label><textarea id="fgTexte" rows="3" maxlength="600" style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa" placeholder="Où ? Qu'est-ce qui a été fait ? Qui est prévenu ?"></textarea>
     <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAlerte()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAlerte"></div>
     <p class="sous" style="margin-top:8px">Tout le monde la verra. Si elle n'est pas réglée au bout de 3 jours, elle passe dans « Attente », puis s'efface après 15 jours.</p>`,
     async ()=>{
+      const cat=$('fgType').dataset.v; if(!cat){ toast('Choisis : Alerte, Maintenance ou Qualité'); return false; }
       const titre=$('fgAlTitre').value.trim(); if(!titre){ toast('Écris au moins quelques mots'); return false; }
       let photo='';
       if(photoAlerteBlob){ try{ photo=await envoyerPhoto(photoAlerteBlob); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
-      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:alCat, niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim(), photo});
+      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:cat, niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim(), photo});
       if(error){ toast('Pas envoyée : '+error.message); return false; }
-      toast('Alerte envoyée 🚨'); afficherAlertes(true);
-    }, null, '🚨 Envoyer l\'alerte');
+      toast('Signalement envoyé 🚨'); afficherAlertes(true);
+    }, null, '🚨 Envoyer');
   setTimeout(()=>$('fgAlTitre').focus(),200);
 }
 function zoneRep(cible){ return $('listeAlertes').querySelector(`.al-carte[data-cible="${cible}"] .al-zone-rep`); }
