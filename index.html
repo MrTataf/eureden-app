@@ -753,6 +753,13 @@
   .actu small{display:block;color:var(--gris);font-size:12px;margin-top:6px}
   .actu-pied{text-align:center;color:var(--gris);font-size:12px;margin:18px 16px 10px;line-height:1.6}
   .actu-pied button{margin-top:6px;padding:8px 14px;border-radius:10px;background:#fff;border:1px solid var(--bord);font-weight:700;color:var(--vert)}
+
+  /* Raccourcis ajoutés depuis le menu */
+  .menu li{position:relative}
+  .menu li:has(.plus-racc) > button:first-child{padding-right:48px}
+  .menu .plus-racc{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0!important;border-radius:50%;border:1.5px solid var(--bord);background:#fff;color:var(--gris);font-size:16px;font-weight:700;display:grid!important;place-items:center;line-height:1}
+  .menu .plus-racc.on{background:var(--vert);border-color:var(--vert);color:#fff;font-size:13px}
+  .menu-astuce{font-size:11.5px;color:var(--gris);padding:2px 12px 8px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -818,20 +825,22 @@
     <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
     <li><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
     <li><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
-    <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
-    <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
-    <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
+    <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button><button class="plus-racc" data-k="relais" onclick="basculerRaccourci('relais')">+</button></li>
+    <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button><button class="plus-racc" data-k="planning" onclick="basculerRaccourci('planning')">+</button></li>
+    <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button><button class="plus-racc" data-k="annonces" onclick="basculerRaccourci('annonces')">+</button></li>
     <li><button onclick="bientot('Consignes')"><span class="e">📋</span>Consignes</button></li>
-    <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
+    <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button><button class="plus-racc" data-k="expeditions" onclick="basculerRaccourci('expeditions')">+</button></li>
     <li><button onclick="bientot('Sécurité')"><span class="e">🦺</span>Sécurité</button></li>
     <li><button onclick="bientot('Documents')"><span class="e">📁</span>Documents</button></li>
     <li><button onclick="bientot('Annuaire')"><span class="e">📞</span>Annuaire</button></li>
+    <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button><button class="plus-racc" data-k="actus" onclick="basculerRaccourci('actus')">+</button></li>
+    <li class="menu-astuce">＋ ajoute un raccourci sur l'accueil</li>
     <li class="sep"></li>
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -873,7 +882,6 @@
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
       <button class="tuile" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
-      <button class="tuile tuile-actu" onclick="aller('actus')"><div class="e" style="background:#eaf4e2">🌾</div><div class="ts-txt"><span>Actu agricole</span><small>Les dernières nouvelles du secteur</small></div><em>›</em></button>
     </div>
   </section>
 
@@ -1306,7 +1314,7 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data;
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerRaccourcis(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
 }
@@ -2912,6 +2920,30 @@ function aller(v, parRetour){
   if(v==='admin') ongletAdmin('comptes');
 }
 
+
+// ---------------------------------------------------------------- Raccourcis sur l'accueil (choisis depuis le menu)
+const RACCOURCIS={
+  relais:['🔄','Passage de relais',"aller('relais')",'#e7f0fb'],
+  planning:['📅','Planning',"aller('planning')",'#e3f6f7'],
+  annonces:['📢','Annonces',"aller('annonces')",'#fff1dc'],
+  expeditions:['🚚','Expéditions aliment',"bientot('Expéditions')",'#eef0f6'],
+  actus:['🌾','Actu agricole',"aller('actus')",'#eaf4e2']};
+const cleRacc = () => 'raccourcis_'+(moi?.id||'');
+function mesRaccourcis(){ try{ return (JSON.parse(localStorage.getItem(cleRacc())||'[]')).filter(k=>RACCOURCIS[k]); }catch(e){ return []; } }
+function dessinerRaccourcis(){
+  const liste=mesRaccourcis(), g=document.querySelector('#accueil .grille'); if(!g) return;
+  g.querySelectorAll('.racc').forEach(e=>e.remove());
+  liste.forEach(k=>{ const [ico,nom,action,fond]=RACCOURCIS[k];
+    g.insertAdjacentHTML('beforeend', `<button class="tuile racc" onclick="${action}"><div class="e" style="background:${fond}">${ico}</div><span>${nom}</span></button>`); });
+  document.querySelectorAll('.menu .plus-racc').forEach(b=>{ const on=liste.includes(b.dataset.k); b.classList.toggle('on',on); b.textContent=on?'✓':'+';
+    b.setAttribute('aria-label', on?'Retirer le raccourci de l\'accueil':'Ajouter un raccourci sur l\'accueil'); });
+}
+function basculerRaccourci(k){
+  let l=mesRaccourcis(); const on=l.includes(k);
+  l = on ? l.filter(x=>x!==k) : [...l,k];
+  try{ localStorage.setItem(cleRacc(), JSON.stringify(l)); }catch(e){}
+  dessinerRaccourcis(); toast(on ? 'Raccourci retiré de l\'accueil' : 'Raccourci ajouté sur l\'accueil ✅');
+}
 
 // ---------------------------------------------------------------- Actu agricole
 async function afficherActus(forcer){
