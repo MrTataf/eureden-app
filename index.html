@@ -829,6 +829,17 @@
   .tu-ligne.off{opacity:.75}.tu-ligne .tu-plus{width:auto;padding:0 12px;font-weight:700}
   #segAdmin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
   #segAdmin button{font-size:12px}
+
+  /* Messages entre collègues d'un poste */
+  #csMsgs{padding:16px 16px 0;display:flex;flex-direction:column;gap:10px}
+  #csMsgs:empty{display:none}
+  .msg-poste{background:#fff8e1;border:1.5px solid #f2d27a;border-radius:16px;padding:12px 14px}
+  .msg-txt{white-space:pre-wrap;font-size:15px;line-height:1.4;font-weight:600}
+  .msg-pied{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#7a5200}
+  .msg-pied span{flex:1}.msg-pied button{width:32px;height:32px;border-radius:9px;background:#fff;border:1px solid #f2d27a;font-size:14px}
+  .msg-reste{font-size:11.5px;color:#9a7a30;margin-top:4px}
+  .msg-ecrire{padding:12px;border-radius:14px;border:1.5px dashed #d9b44a;background:#fffdf5;color:#7a5200;font-weight:700;font-size:14px}
+  #csMsgs + .cs-liste{padding-top:12px}
 </style>
 </head>
 <body>
@@ -908,7 +919,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 8.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 8.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3070,7 +3081,7 @@ function basculerTuile(k){ let l=[...(tuilesAccueil||lireTuilesLocales()||TUILES
 
 // ---------------------------------------------------------------- Consignes (classeur à plusieurs niveaux)
 const CONSIGNES = {id:'racine', titre:'Consignes', enfants:[
-  {id:'presses', ico:'⚙️', titre:'Presses', sous:'Granulation', enfants:[
+  {id:'presses', ico:'⚙️', titre:'Presses', sous:'Granulation', messages:true, libMsg:'presseurs', enfants:[
     {id:'formules', ico:'🧾', titre:'Formules (paramètres)', sous:'Températures et vitesses par presse', vue:'formules'}]}]};
 const NB_PRESSES = 6;
 let csPile=[], foListe=null, foCourante=null, foEdit=null, foRecherche='';
@@ -3088,7 +3099,8 @@ function csAller(id, sansEmpiler){
   const n=noeudCs(id); if(!n) return csRetour();
   if(n.vue==='formules') return dessinerFormules();
   $('csChemin').textContent = cheminCs();
-  $('csCorps').innerHTML = barreCs() + `<div class="cs-liste">`+n.enfants.map(e=>`<button class="cs-item" onclick="csAller('${e.id}')"><i>${e.ico}</i><span><b>${esc(e.titre)}</b>${e.sous?`<small>${esc(e.sous)}</small>`:''}</span><em>›</em></button>`).join('')+`</div>`;
+  $('csCorps').innerHTML = barreCs() + (n.messages?'<div id="csMsgs"></div>':'') + `<div class="cs-liste">`+n.enfants.map(e=>`<button class="cs-item" onclick="csAller('${e.id}')"><i>${e.ico}</i><span><b>${esc(e.titre)}</b>${e.sous?`<small>${esc(e.sous)}</small>`:''}</span><em>›</em></button>`).join('')+`</div>`;
+  if(n.messages) chargerMessagesPoste(n.id);
 }
 function csRetour(){
   csPile.pop();
@@ -3099,6 +3111,42 @@ function cheminCs(){
   return csPile.filter(x=>!x.includes(':') && x!=='edition').map(x=>noeudCs(x)?.titre).filter(Boolean).join(' › ') || 'Consignes';
 }
 const barreCs = (titre='') => csPile.length>1 ? `<div class="rl-barre"><button onclick="csRetour()">‹</button><b style="flex:1">${esc(titre || noeudCs(csPile[csPile.length-1])?.titre || '')}</b></div>` : '';
+
+// --- Messages entre collègues d'un même poste (effacés après 30 jours)
+const MSG_JOURS=30;
+const peutEcrirePoste = poste => !!moi && (moi.est_admin || (poste==='presses' && peutFormules()));
+async function chargerMessagesPoste(poste){
+  const z=$('csMsgs'); if(!z) return;
+  const limite=new Date(Date.now()-MSG_JOURS*864e5).toISOString();
+  sb.from('app_messages_postes').delete().eq('poste',poste).lt('cree_le',limite).then(()=>{});
+  const {data,error}=await sb.from('app_messages_postes').select('*').eq('poste',poste).gte('cree_le',limite).order('cree_le',{ascending:false});
+  if(error || $('csMsgs')!==z) return;
+  const n=noeudCs(poste);
+  z.innerHTML = data.map(m=>{
+    const reste=Math.max(1, Math.ceil((new Date(m.cree_le).getTime()+MSG_JOURS*864e5-Date.now())/864e5));
+    const suppr = m.auteur_id===moi.id || moi.est_admin;
+    return `<div class="msg-poste"><div class="msg-txt">${esc(m.texte)}</div>
+      <div class="msg-pied"><span>${esc(m.auteur_nom)} · ${ilYa(m.cree_le)}</span>${suppr?`<button onclick="supprimerMessagePoste('${m.id}','${poste}')" aria-label="Supprimer">🗑</button>`:''}</div>
+      <div class="msg-reste">⏳ Effacé automatiquement après ${MSG_JOURS} jours : reste ${reste} jour${reste>1?'s':''}</div></div>`;
+  }).join('') + (peutEcrirePoste(poste) ? `<button class="msg-ecrire" onclick="ecrireMessagePoste('${poste}')">✏️ Écrire un message aux ${esc(n?.libMsg||'collègues')}</button>` : '');
+}
+function ecrireMessagePoste(poste){
+  const n=noeudCs(poste);
+  ouvrirFeuille(`✏️ Message aux ${n?.libMsg||'collègues'}`, `<p class="sous" style="margin:0 0 8px;text-align:left">Visible en haut de « ${esc(n?.titre||'')} ». Effacé automatiquement après ${MSG_JOURS} jours.</p>
+    <textarea id="msgTexte" rows="4" maxlength="1000" placeholder="ex. Presse 3 : filière changée cette nuit, surveiller la dureté." style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa"></textarea>`,
+    async()=>{
+      const texte=$('msgTexte').value.trim(); if(!texte){ toast('Le message est vide'); return false; }
+      const {error}=await sb.from('app_messages_postes').insert({poste, texte, auteur_id:moi.id, auteur_nom:moi.libelle||moi.login});
+      if(error){ toast('Pas envoyé : '+error.message); return false; }
+      toast('Message publié ✅'); chargerMessagesPoste(poste);
+    }, null, 'Publier');
+}
+async function supprimerMessagePoste(id, poste){
+  if(!await demander('Supprimer ce message ?','Supprimer')) return;
+  const {error}=await sb.from('app_messages_postes').delete().eq('id',id);
+  if(error) return toast('Erreur : '+error.message);
+  toast('Message supprimé'); chargerMessagesPoste(poste);
+}
 
 // --- Formules : liste + recherche par numéro
 async function chargerFormules(forcer){
