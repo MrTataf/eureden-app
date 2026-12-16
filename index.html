@@ -760,6 +760,9 @@
   .menu .plus-racc{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0!important;border-radius:50%;border:1.5px solid var(--bord);background:#fff;color:var(--gris);font-size:16px;font-weight:700;display:grid!important;place-items:center;line-height:1}
   .menu .plus-racc.on{background:var(--vert);border-color:var(--vert);color:#fff;font-size:13px}
   .menu-astuce{font-size:11.5px;color:var(--gris);padding:2px 12px 8px;line-height:1.4}
+
+  .h-stats .h-adate{display:block;font-size:11px;font-weight:600;color:var(--gris);margin-top:2px}
+  .h-stats .h-adate.h-plus{color:#2e9d5b}.h-stats .h-adate.h-moins{color:#c0392b}
 </style>
 </head>
 <body>
@@ -840,7 +843,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3094,22 +3097,23 @@ async function majBoutonRemplir(){
 let hVueBilan='mois', hBilanMois=null;
 function dessinerBilan(b){
   b = b || hBilanMois; if(!b) return;
-  const ec=b.tm-b.obj;
+  const ec=b.tm-b.obj, aDate=b.objA!=null ? `au ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}` : '', ecA=(b.tmA||0)-(b.objA||0);
   $('hBilan').innerHTML=`<div class="h-bascule"><button class="${hVueBilan==='mois'?'on':''}" onclick="basculerBilan('mois')">Mois</button><button class="${hVueBilan==='annee'?'on':''}" onclick="basculerBilan('annee')">Année ${hMois.getFullYear()}</button></div>
     <div class="h-gros"><span>Travaillé ${b.titre}</span><b>${minEnTxt(b.tm)}</b></div>
-    <div class="h-stats"><div><b>${minEnTxt(b.obj)}</b><span>Prévu</span></div><div><b class="${ec>0?'h-plus':ec<0?'h-moins':''}">${ec>0?'+':''}${minEnTxt(ec)}</b><span>Écart</span></div>
+    <div class="h-stats"><div><b>${minEnTxt(b.obj)}</b><span>Prévu</span>${aDate?`<small class="h-adate">(${minEnTxt(b.objA)} ${aDate})</small>`:''}</div><div><b class="${ec>0?'h-plus':ec<0?'h-moins':''}">${ec>0?'+':''}${minEnTxt(ec)}</b><span>Écart</span>${aDate?`<small class="h-adate ${ecA>0?'h-plus':ecA<0?'h-moins':''}">(${ecA>0?'+':''}${minEnTxt(ecA)} ${aDate})</small>`:''}</div>
     <div class="h-fer-stat"><b>${minEnTxt(b.fer)}</b><span>🎉 Heures fériées</span></div><div><b>${minEnTxt(b.dim)}</b><span>Dimanches</span></div></div>`;
 }
 async function basculerBilan(v){
   hVueBilan=v; if(v==='mois') return dessinerBilan();
-  const a=hMois.getFullYear(), auj=new Date(), fin=a===auj.getFullYear()?auj:new Date(a,11,31);
+  const a=hMois.getFullYear(), auj=new Date(), kAuj=iso(auj), enCours=a===auj.getFullYear();
   $('hBilan').querySelector('.h-gros b').textContent='…';
-  const {data,error}=await sb.from('app_heures').select('*').eq('compte_id',moi.id).gte('jour',`${a}-01-01`).lte('jour',iso(fin));
+  const {data,error}=await sb.from('app_heures').select('*').eq('compte_id',moi.id).gte('jour',`${a}-01-01`).lte('jour',`${a}-12-31`);
   if(error) return toast('Erreur : '+error.message);
-  let tm=0, fer=0, dim=0, obj=0;
-  data.forEach(e=>{ const x=dureeJour(e); tm+=x.tot; fer+=x.fer; if(new Date(e.jour+'T12:00:00').getDay()===0) dim+=x.tot; });
-  for(let d=new Date(a,0,1); d<=fin; d.setDate(d.getDate()+1)) if(d.getDay()>=1&&d.getDay()<=5) obj+=hReg.objectif*60/5;
-  dessinerBilan({tm, obj, fer, dim, titre: a===auj.getFullYear()?`au ${auj.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}`:`en ${a}`});
+  // Année entière + (pour l'année en cours) la situation du 1er janvier à aujourd'hui
+  let tm=0, fer=0, dim=0, obj=0, tmA=0, objA=0;
+  data.forEach(e=>{ const x=dureeJour(e); tm+=x.tot; fer+=x.fer; if(e.jour<=kAuj) tmA+=x.tot; if(new Date(e.jour+'T12:00:00').getDay()===0) dim+=x.tot; });
+  for(let d=new Date(a,0,1,12); d.getFullYear()===a; d.setDate(d.getDate()+1)) if(d.getDay()>=1&&d.getDay()<=5){ obj+=hReg.objectif*60/5; if(iso(d)<=kAuj) objA+=hReg.objectif*60/5; }
+  dessinerBilan({tm, obj, fer, dim, titre:`en ${a}`, ...(enCours?{tmA, objA}:{})});
 }
 // Nuit la veille d'un férié : demander le lendemain combien d'heures après minuit
 async function verifNuitFerie(){
