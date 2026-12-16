@@ -728,6 +728,19 @@
   .rl-types button.on{background:#fff;color:var(--vert);box-shadow:0 1px 4px rgba(0,0,0,.1)}
   .rl-type-titre{margin:14px 16px 0;font-weight:800;font-size:18px}
   .rl-exemple{margin:10px 16px 0;padding:10px 12px;border-radius:12px;background:#fff4dc;color:#7a5200;font-size:13px;font-weight:600}
+
+  /* Relais : regroupement par semaine */
+  .rl-sem{margin:14px 16px 0}
+  .rl-sem summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 4px 2px;cursor:pointer}
+  .rl-sem summary::-webkit-details-marker{display:none}
+  .rl-sem summary::before{content:'›';font-size:20px;color:var(--gris);transition:transform .2s;width:12px}
+  .rl-sem[open] summary::before{transform:rotate(90deg)}
+  .rl-sem summary b{font-size:15px}
+  .rl-sem summary small{color:var(--gris);font-size:12.5px;flex:1}
+  .rl-sem summary em{font-style:normal;font-size:12px;font-weight:800;background:#e7ece9;color:var(--gris);border-radius:10px;padding:2px 9px}
+  .rl-sem-al{font-style:normal;font-size:14px}
+  .rl-sem .rl-carte{margin:10px 0 0;width:100%}
+  .rl-conserve{text-align:center;color:var(--gris);font-size:12px;margin:18px 16px 8px}
 </style>
 </head>
 <body>
@@ -806,7 +819,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 7.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 7.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2210,6 +2223,7 @@ const CHOIX = {
 const visible = (c,d) => !c.si || c.si[1].includes(d[c.si[0]]);
 const champsObligatoires = () => RELAIS.flatMap(s=>s.champs).filter(c=>c.t!=='texte' && visible(c, rlBrouillon||{}));
 let rlBrouillon=null, rlListe=[], rlCourant=null;
+const RL_SEMAINES=10;
 
 function equipeProbable(){ const h=new Date().getHours(); return h>=3&&h<9?'nuit_matin':h>=11&&h<16?'matin_aprem':h>=19||h<1?'aprem_nuit':''; }
 function rlVue(v){ ['rlListe','rlForm','rlDetail'].forEach(x=>$(x).classList.toggle('cache', x!==v)); window.scrollTo(0,0); }
@@ -2219,19 +2233,31 @@ async function chargerRelais(){
   $('rlHaut').innerHTML=`<div class="rl-types">${TYPES_RELAIS.map(([k,,nom])=>`<button class="${k===rlType?'on':''}" onclick="choisirTypeRl('${k}');chargerRelais()">${nom}</button>`).join('')}</div>
     <button class="btn or" style="margin-top:12px" onclick="nouveauRelais()">➕ Nouveau relais ${nomTypeRl(rlType)}</button>`;
   $('rlCartes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
-  const {data,error}=await sb.from('app_relais').select('*').eq('type',rlType).order('cree_le',{ascending:false}).limit(30);
+  const depuis=new Date(Date.now()-RL_SEMAINES*7*864e5).toISOString();
+  const {data,error}=await sb.from('app_relais').select('*').eq('type',rlType).gte('cree_le',depuis).order('cree_le',{ascending:false});
   if(error){ $('rlCartes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
   rlListe=data;
   let h='';
   try{ if(localStorage.getItem(cleBrouillon())) h+=`<button class="rl-carte" style="border:2px dashed var(--or)" onclick="nouveauRelais()"><div class="avatar" style="background:var(--or)">✏️</div><div class="corps"><b>Brouillon en cours</b><small>Touche pour le reprendre</small></div></button>`; }catch(e){}
-  h+=data.map(r=>{
-    const d=new Date(r.cree_le);
-    return `<button class="rl-carte" onclick="voirRelais('${r.id}')">${avatarHTML({avatar:r.auteur_avatar,couleur:r.auteur_couleur,libelle:r.auteur_nom})}
-      <div class="corps"><b>${esc(nomEquipe(r.equipe))}</b>
-      <small>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</small>
-      <div class="rl-badges">${badgesRelais(r.donnees)}</div></div><span style="color:var(--gris);font-size:22px">›</span></button>`;
-  }).join('');
-  $('rlCartes').innerHTML = h || `<div class="info-vide">Aucun relais ${nomTypeRl(rlType)} pour l'instant.<br>Touche « Nouveau relais ${nomTypeRl(rlType)} » pour commencer.</div>`;
+  // Regroupement par semaine : les 2 plus récentes ouvertes, les autres repliées
+  const lun0=lundiDe(new Date()), semaines=[];
+  data.forEach(r=>{ const l=lundiDe(new Date(r.cree_le)), k=l.toDateString(); let s=semaines.find(x=>x.k===k); if(!s) semaines.push(s={k, lundi:l, l:[]}); s.l.push(r); });
+  const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  semaines.forEach(s=>{
+    const ecart=Math.round((lun0-s.lundi)/(7*864e5)), dim=new Date(s.lundi); dim.setDate(dim.getDate()+6);
+    const titre = ecart===0 ? 'Cette semaine' : ecart===1 ? 'Semaine dernière' : `Semaine ${semaineISO(s.lundi)}`;
+    const alerte = s.l.some(r=>badgesRelais(r.donnees).includes('bg-rouge'));
+    h+=`<details class="rl-sem" ${s===semaines[0]?'open':''}><summary><b>${titre}</b><small>${fmt(s.lundi)} – ${fmt(dim)}</small>${alerte?'<i class="rl-sem-al">⚠️</i>':''}<em>${s.l.length}</em></summary>`+
+      s.l.map(r=>{
+        const d=new Date(r.cree_le);
+        return `<button class="rl-carte" onclick="voirRelais('${r.id}')">${avatarHTML({avatar:r.auteur_avatar,couleur:r.auteur_couleur,libelle:r.auteur_nom})}
+          <div class="corps"><b>${esc(nomEquipe(r.equipe))}</b>
+          <small>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})} à ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${esc(r.auteur_nom)}</small>
+          <div class="rl-badges">${badgesRelais(r.donnees)}</div></div><span style="color:var(--gris);font-size:22px">›</span></button>`;
+      }).join('')+'</details>';
+  });
+  if(data.length) h+=`<p class="rl-conserve">Les relais sont conservés ${RL_SEMAINES} semaines.</p>`;
+  $('rlCartes').innerHTML = h || `<div class="info-vide">Aucun relais ${nomTypeRl(rlType)} ces ${RL_SEMAINES} dernières semaines.<br>Touche « Nouveau relais ${nomTypeRl(rlType)} » pour commencer.</div>`;
 }
 function badgesRelais(d){
   const b=[], tous=RELAIS.flatMap(s=>s.champs);
@@ -2253,16 +2279,10 @@ const TYPES_RELAIS=[['chargement',ICO_CAMION_VIS,'Chargement','Expéditions, liv
 function choixRelais(){
   $('typeRelaisCorps').innerHTML=`<h3>🔄 Quel passage de relais ?</h3><div class="types-relais">`+
     TYPES_RELAIS.map(([k,ico,nom,sous])=>`<button onclick="lancerRelais('${k}')"><i>${ico}</i><span><b>${nom}</b><small>${sous}</small></span><em>›</em></button>`).join('')+
-    `</div><button class="btn clair" onclick="choixVoirRelais()">📋 Voir les relais précédents</button>`;
+    `</div><button class="btn clair" onclick="fermer('feuilleTypeRelais');aller('relais')">📋 Voir les relais précédents</button>`;
   $('feuilleTypeRelais').classList.add('vu');
 }
 function lancerRelais(k){ fermer('feuilleTypeRelais'); choisirTypeRl(k); aller('relais'); nouveauRelais(); }
-function choixVoirRelais(){
-  $('typeRelaisCorps').innerHTML=`<h3>📋 Quels relais veux-tu voir ?</h3><div class="types-relais">`+
-    TYPES_RELAIS.map(([k,ico,nom,sous])=>`<button onclick="voirListeRelais('${k}')"><i>${ico}</i><span><b>${nom}</b><small>${sous}</small></span><em>›</em></button>`).join('')+
-    `</div><button class="btn clair" onclick="choixRelais()">‹ Retour</button>`;
-}
-function voirListeRelais(k){ fermer('feuilleTypeRelais'); choisirTypeRl(k); aller('relais'); }
 
 // --- Formulaire
 function nouveauRelais(){
