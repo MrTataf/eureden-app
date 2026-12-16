@@ -699,6 +699,18 @@
   .aide-h details>div,.aide-h-alerte,.aide-h-tete{text-align:left}
   .aide-h p,.aide-h li,.aide-h div,.aide-h-tete h3{text-align:left!important}
   .aide-prive{text-align:center!important;color:var(--gris);font-size:13.5px;margin:4px 0 0}
+
+  /* Planning : cadre + impression ajustée à la page */
+  .pe-export{border:3px solid #0b5d3b;border-radius:18px;margin:10px;padding:18px 20px 20px!important}
+  .pe-export .pe-titre{border-bottom:2px solid #0b5d3b;padding-bottom:10px;margin-bottom:12px}
+  @media print{
+    body.impression .impr-plan{position:static;width:100%;height:auto}
+    body.impression .impr-plan img{display:block;max-width:100%;max-height:186mm;width:auto;height:auto;margin:0 auto}
+  }
+
+  /* Planning exporté : une ligne sur deux grisée + date d'édition */
+  .pe-export .plan tr.alt:not(.moi) td.nom, .pe-export .plan tr.alt td.c:not([style]):not(.we):not(.fe){background-color:#eceff0}
+  .pe-export .pe-titre .pe-date{margin-left:auto;font-size:12px;color:#6b756f;font-weight:600}
 </style>
 </head>
 <body>
@@ -777,7 +789,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1667,7 +1679,7 @@ function tableHTML(pourExport){
     if(!b.l.length) return;
     h+=`<tr class="groupe"><td class="nom">${esc(b.nom)}</td>${pourExport ? `<td colspan="${jours.length}"></td>`
       : jours.map(d=>{ const k=iso(d); return `<td class="gj ${d.getDay()===0?'gj-we':''} ${estFerie(k)?'gj-fe':''} ${k===auj?'gj-auj':''} ${d.getDay()===1?'lun':''}"><small>${JOURS[d.getDay()]}</small>${d.getDate()}</td>`; }).join('')}</tr>`;
-    b.l.forEach(s=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
+    b.l.forEach((s,i)=>{ h+=`<tr class="${s.compte_id===moi.id?'moi':''} ${i%2?'alt':''}"><td class="nom">${esc(s.nom)}</td>${jours.map(d=>celluleHTML(s,d)).join('')}</tr>`; });
   });
   return h+'</tbody></table>';
 }
@@ -1713,6 +1725,7 @@ function clonePourExport(){
   const c=$('peContenu').cloneNode(true);
   c.id=''; c.className='pe-export'; c.style.cssText='';
   c.style.setProperty('--pe-col','40px');
+  const t=c.querySelector('.pe-titre'); if(t) t.insertAdjacentHTML('beforeend', `<span class="pe-date">Édité le ${new Date().toLocaleDateString('fr-FR')}</span>`);
   const boite=document.createElement('div'); boite.className='pe-export-boite'; boite.appendChild(c);
   document.body.appendChild(boite); return boite;
 }
@@ -1736,15 +1749,23 @@ async function enregistrerImage(){
   }catch(e){ toast('Impossible de créer l\'image'); }
   finally{ boite?.remove(); }
 }
-function imprimerPlanning(){
-  const boite=clonePourExport(); boite.classList.add('pour-impression');
-  const t=boite.querySelector('.pe-export'), W=t.offsetWidth, H=t.offsetHeight;
-  boite.style.setProperty('--zoom-impr', Math.min(1, 1050/W, 730/H));
-  const titreAvant=document.title; document.title=nomFichier();
-  document.body.classList.add('impression');
-  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
-  window.addEventListener('afterprint',fin);
-  setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); }, 1500); }, 100);
+async function imprimerPlanning(){
+  toast('Préparation de l\'impression…');
+  let boite, impr;
+  try{
+    await chargerLib('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', ()=>window.html2canvas);
+    boite=clonePourExport();
+    const canvas=await html2canvas(boite.firstChild,{scale:3, backgroundColor:'#ffffff'});
+    boite.remove(); boite=null;
+    impr=document.createElement('div'); impr.className='pe-export-boite impr-plan';
+    const img=new Image(); img.alt=''; impr.appendChild(img); document.body.appendChild(impr);
+    await new Promise(ok=>{ img.onload=ok; img.onerror=ok; img.src=canvas.toDataURL('image/png'); });
+    const titreAvant=document.title; document.title=nomFichier();
+    document.body.classList.add('impression');
+    const fin=()=>{ document.body.classList.remove('impression'); impr.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
+    window.addEventListener('afterprint',fin);
+    setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); }, 1500); }, 150);
+  }catch(e){ console.error(e); toast('Impossible d\'imprimer'); boite?.remove(); impr?.remove(); }
 }
 async function fermerPage(){
   $('pageEntiere').classList.add('cache');
