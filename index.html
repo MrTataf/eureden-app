@@ -587,6 +587,15 @@
   .imp-grille th.nom{position:sticky;left:0;background:#fff;text-align:left;white-space:nowrap;padding:0 6px;font-size:11px}
   #segAdmin button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:12.5px}
   #segAdmin button i{font-style:normal;font-size:19px;line-height:1}
+  html,body{overflow-x:hidden}
+  .grille{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grille .tuile{min-width:0}
+  .grille .tuile:not(.tuile-signal) span{overflow-wrap:anywhere}
+  .tuile-signal{flex-wrap:wrap}
+  .tuile-signal .ts-txt{min-width:120px}
+  .ts-cats{flex-shrink:0;margin-left:auto}
+  .grille .tuile:not(.tuile-signal){flex-wrap:wrap;justify-content:center;row-gap:8px}
+  .grille .tuile:not(.tuile-signal) span{overflow-wrap:normal;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -664,7 +673,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.7</div>
+  <div class="version">Eureden · version 3.8</div>
 </aside>
 
 <!-- ACCUEIL -->
