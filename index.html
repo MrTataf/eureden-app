@@ -623,6 +623,7 @@
   .h-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .h-pauses{display:flex;gap:6px;align-items:center}.h-pauses button{flex:1;padding:9px 0;border-radius:10px;background:#f1f4f2;font-weight:700}.h-pauses input{width:70px;text-align:center}
   .h-duree{font-weight:800;color:#1f6f8b;margin:10px 0 0;min-height:20px}
+  .grille .tuile:last-child:nth-child(even){grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -701,7 +702,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 4.0</div>
+  <div class="version">Eureden · version 4.1</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -738,8 +739,7 @@
           <button onclick="event.stopPropagation();ouvrirAlertes('maintenance')">🔧<i id="nbMaint" class="cache"></i></button>
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
-      <div class="tuile tuile-heures" role="button" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div>
-        <div class="ts-txt"><span>Mes heures</span><small id="hAccTxt">Note tes heures de la journée</small><div class="h-barre"><i id="hAccBarre"></i></div></div><em class="h-fleche">›</em></div>
+      <button class="tuile" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div><span>Mes heures</span></button>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
@@ -2586,7 +2586,7 @@ function bilanSemaine(lundi){
   return {tot, nuit, obj, ecart:tot-obj, hs25, hs50};
 }
 async function majHeuresAccueil(){
-  if(!moi) return;
+  if(!moi || !$('hAccTxt')) return;
   const l=lundiDe(new Date()), f=new Date(l); f.setDate(f.getDate()+6);
   if(!await chargerHeures(iso(l), iso(f))) return;
   const b=bilanSemaine(l), p=b.obj?Math.min(100,b.tot/b.obj*100):0;
