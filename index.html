@@ -718,6 +718,10 @@
   .pe-export .plan td.nom{border-bottom:1px solid #b9c0bc}
   .pe-export .plan .nom-d{border-right:none;border-left:2px solid #1c2420}
   .pe-export .plan th.lun, .pe-export .plan td.lun{border-left:2px solid #1c2420}
+
+  /* Codes fériés (spirale) : texte sur fond sombre, toujours lisible */
+  .spi-t{display:inline-block;background:rgba(20,20,20,.72);color:#fff;border-radius:5px;padding:2px 4px;line-height:1.05;text-shadow:none!important}
+  .spi-t .l2b{font-size:.78em;font-weight:800}
 </style>
 </head>
 <body>
@@ -796,7 +800,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 6.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 6.8</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1551,7 +1555,7 @@ const JOURS=['D','L','M','M','J','V','S'];
 const couleurHex = c => /^#[0-9a-f]{6}$/i.test(c||'') ? c : '#bdbdbd';
 function texteSur(hex){ const c=couleurHex(hex); const r=parseInt(c.substr(1,2),16), g=parseInt(c.substr(3,2),16), b=parseInt(c.substr(5,2),16); return (r*299+g*587+b*114)/1000>155 ? '#1c2420' : '#fff'; }
 const styleCode = c => c.couleur==='spirale' ? 'background:repeating-conic-gradient(from 0deg,#ff3b30 0 30deg,#ff9500 0 60deg,#ffcc00 0 90deg,#34c759 0 120deg,#007aff 0 150deg,#af52de 0 180deg);color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 1px #000' : `background:${couleurHex(c.couleur)};color:${texteSur(c.couleur)}`;
-const codeTxt = c => esc(c.code)+(c.ligne2?`<small class="l2">${esc(c.ligne2)}</small>`:'');
+const codeTxt = c => { const t=esc(c.code)+(c.ligne2?`<small class="l2">${esc(c.ligne2)}</small>`:''); return c.couleur==='spirale' ? `<span class="spi-t">${esc(c.code)}${c.ligne2?`<br><span class="l2b">${esc(c.ligne2)}</span>`:''}</span>` : t; };
 const codeDe = id => codes.find(c=>c.id===id);
 const codesGeneraux = () => codes.filter(c=>!c.compte_id);
 const mesCodes = () => codes.filter(c=>c.compte_id===moi.id);
@@ -1733,6 +1737,8 @@ function clonePourExport(){
   const c=$('peContenu').cloneNode(true);
   c.id=''; c.className='pe-export'; c.style.cssText='';
   c.style.setProperty('--pe-col','40px');
+  // La spirale n'est pas reproduite à l'export : dégradé arc-en-ciel à la place
+  c.querySelectorAll('[style*="conic"]').forEach(e=>{ e.style.background='linear-gradient(135deg,#ff3b30,#ff9500,#ffcc00,#34c759,#007aff,#af52de)'; e.style.textShadow='none'; });
   const t=c.querySelector('.pe-titre'); if(t) t.insertAdjacentHTML('beforeend', `<span class="pe-date">Édité le ${new Date().toLocaleDateString('fr-FR')}</span>`);
   const boite=document.createElement('div'); boite.className='pe-export-boite'; boite.appendChild(c);
   document.body.appendChild(boite); return boite;
