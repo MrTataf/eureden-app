@@ -655,6 +655,12 @@
   .pdf-rendu.rl-impr .rl-ligne b{font-size:10.5px;padding:2px 6px}
   .pdf-rendu.rl-impr .rl-texte{font-size:11.5px;padding:6px 9px;margin-top:5px}
   .rl-impr .pe-titre b{text-transform:none!important}
+  .bug{border:1px solid var(--bord);border-radius:14px;padding:10px 12px;margin-top:10px;background:#fafbfa}
+  .bug.grave{border-color:#f3c58a;background:#fff8ec}
+  .bug b{display:flex;align-items:center;gap:6px;font-size:14px}.bug b span{margin-left:auto;background:#e7eeeb;border-radius:9px;padding:0 8px;font-size:12px}
+  .bug ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}.bug li small{color:var(--gris)}
+  .bug p{margin:6px 0 0;font-size:12.5px;color:var(--gris)}
+  #segAdmin button{font-size:11.5px}
 </style>
 </head>
 <body>
@@ -733,7 +739,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 5.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 5.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -829,7 +835,7 @@
     <button class="btn-rond" onclick="changerMoisH(-1)">‹</button><h2 id="hMoisTitre" style="flex:1;text-align:center;text-transform:capitalize;font-size:19px"></h2><button class="btn-rond" onclick="changerMoisH(1)">›</button>
   </div>
   <div class="bloc h-bilan" id="hBilan"></div>
-  <div class="h-actions"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
+  <div class="h-actions" id="hRemplir"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
   <div class="h-actions h-actions2"><button class="btn clair" onclick="pdfHeures()">📥 Enregistrer (PDF)</button><button class="btn clair" onclick="imprimerHeures()">🖨️ Imprimer</button></div>
   <div id="hListe"></div>
 </main>
@@ -880,6 +886,15 @@
     <button data-t="horaires" onclick="ongletAdmin('horaires')"><i>🕒</i>Horaires</button>
     <button data-t="postes" onclick="ongletAdmin('postes')"><i>🏭</i>Postes</button>
     <button data-t="import" onclick="ongletAdmin('import')"><i>📥</i>Coller</button>
+    <button data-t="bugs" onclick="ongletAdmin('bugs')"><i>🐞</i>Contrôle</button>
+  </div>
+  <div id="adm_bugs" class="cache">
+    <div class="bloc">
+      <h3>🐞 Contrôle de l'appli</h3>
+      <p class="sous">Ce qui cloche ou mérite un coup d'œil : comptes, planning, horaires…</p>
+      <div id="bugsListe"></div>
+      <button class="btn clair" onclick="controleApp()">🔄 Relancer le contrôle</button>
+    </div>
   </div>
   <div id="adm_import" class="cache">
     <div class="bloc">
@@ -1771,10 +1786,48 @@ function choixCouleurs(actuelle){
 
 // ---------------------------------------------------------------- Admin : onglets
 function ongletAdmin(t){
-  ['comptes','horaires','postes','import'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  ['comptes','horaires','postes','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else if(t==='import') ouvrirImport(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
 }
+// ---------------------------------------------------------------- Admin : contrôle de l'appli
+async function controleApp(){
+  $('bugsListe').innerHTML='<div class="info-vide">Contrôle en cours…</div>';
+  if(!await chargerRef()) return;
+  const {data:cpts, error}=await sb.from('app_comptes').select('*').order('libelle');
+  if(error) return $('bugsListe').innerHTML='<p class="sous">Erreur : '+esc(error.message)+'</p>';
+  const auj=new Date(), m0=new Date(auj.getFullYear(),auj.getMonth(),1), m1=new Date(auj.getFullYear(),auj.getMonth()+1,1), m2=new Date(auj.getFullYear(),auj.getMonth()+2,0);
+  const {data:pl}=await sb.from('app_planning').select('jour').gte('jour',iso(m0)).lte('jour',iso(m2));
+  const nomM=d=>d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const actifs=cpts.filter(c=>c.actif), nomC=c=>`${esc(nomDe(c))} <small>@${esc(c.login)}</small>`;
+  const P=[]; // [gravité, titre, détails[]]
+  // Comptes
+  const sansLigne=actifs.filter(c=>!salaries.some(s=>s.compte_id===c.id));
+  if(sansLigne.length) P.push(['⚠️','Comptes sans ligne dans le planning', sansLigne.map(nomC), 'Ils ne peuvent pas remplir leurs heures ni voir leurs cases. À régler dans Comptes → Modifier → « Sa ligne dans le planning ».']);
+  const multi=actifs.filter(c=>salaries.filter(s=>s.compte_id===c.id).length>1);
+  if(multi.length) P.push(['⚠️','Comptes reliés à plusieurs lignes', multi.map(c=>nomC(c)+' : '+salaries.filter(s=>s.compte_id===c.id).map(s=>esc(s.nom)).join(', ')), 'Un compte ne devrait avoir qu\'une ligne.']);
+  const nonActives=actifs.filter(c=>!c.user_id);
+  if(nonActives.length) P.push(['ℹ️','Comptes pas encore activés', nonActives.map(c=>nomC(c)+` · code ${esc(c.code||'')}`), 'Le collègue n\'a pas encore choisi son mot de passe.']);
+  const absents=actifs.filter(c=>c.user_id && c.vu_le && (auj-new Date(c.vu_le))>30*864e5);
+  if(absents.length) P.push(['ℹ️','Pas venus depuis plus de 30 jours', absents.map(c=>nomC(c)+' · '+new Date(c.vu_le).toLocaleDateString('fr-FR')), '']);
+  // Planning
+  const lignesLibres=salaries.filter(s=>!s.compte_id);
+  if(lignesLibres.length) P.push(['ℹ️','Lignes du planning sans compte', lignesLibres.map(s=>esc(s.nom)), 'Normal si ces collègues n\'ont pas encore de compte.']);
+  const sansPoste=salaries.filter(s=>!s.groupe_id || !groupes.some(g=>g.id===s.groupe_id));
+  if(sansPoste.length) P.push(['⚠️','Lignes sans poste', sansPoste.map(s=>esc(s.nom)), 'Elles n\'apparaissent dans aucun poste du planning.']);
+  const jours=new Set((pl||[]).map(x=>x.jour.slice(0,7)));
+  [m0,m1].forEach(d=>{ const k=iso(d).slice(0,7); if(!jours.has(k)) P.push([d===m0?'⚠️':'ℹ️',`Planning de ${nomM(d)} vide`, [], d===m0?'Le planning général du mois en cours n\'est pas rempli.':'Pense à coller le planning du mois prochain quand il sort.']); });
+  // Horaires
+  const gen=codesGeneraux();
+  const sansH=gen.filter(c=>(c.heures==null||c.heures==='') && !['CP','REC','F','ART','ABS'].includes(c.code.toUpperCase()));
+  if(sansH.length) P.push(['⚠️','Codes sans nombre d\'heures', sansH.map(c=>`${esc(c.code)} · ${esc(c.libelle||'')}`), '« Mes heures » ne peut pas les compter. À remplir dans Horaires.']);
+  const vus={}, dbl=[]; gen.forEach(c=>{ const k=c.code.toUpperCase()+'|'+couleurHex(c.couleur).toLowerCase(); if(vus[k]) dbl.push(`${esc(c.code)} : « ${esc(vus[k].libelle||'')} » et « ${esc(c.libelle||'')} »`); else vus[k]=c; });
+  if(dbl.length) P.push(['⚠️','Codes identiques avec la même couleur', dbl, 'Impossible de les distinguer dans le planning.']);
+  const h = P.length ? P.map(([g,t,l,x])=>`<div class="bug ${g==='⚠️'?'grave':''}"><b>${g} ${t}${l.length?` <span>${l.length}</span>`:''}</b>${l.length?`<ul>${l.map(v=>`<li>${v}</li>`).join('')}</ul>`:''}${x?`<p>${x}</p>`:''}</div>`).join('')
+    : '<div class="info-vide">✅ Rien à signaler, tout est en ordre !</div>';
+  $('bugsListe').innerHTML=h;
+}
+
 // ---------------------------------------------------------------- Admin : coller un planning
 const IMP_COUL={ve:[140,195,80],ja:[245,215,20],sa:[245,175,145],bl:[15,110,170],gb:[165,180,210],ro:[220,40,40],vi:[125,85,170],or:[245,150,40]};
 let impCases=[];
@@ -2705,6 +2758,7 @@ async function afficherHeures(){
   const d0=lundiDe(hMois), fm=new Date(hMois.getFullYear(), hMois.getMonth()+1, 0), d1=new Date(lundiDe(fm)); d1.setDate(d1.getDate()+6);
   $('hListe').innerHTML='<div class="info-vide">Chargement…</div>';
   if(!await chargerHeures(iso(d0), iso(d1))) return;
+  majBoutonRemplir();
   const mois=hMois.getMonth(), jourParJour=hReg.objectif*60/5;
   const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace('.','');
   const ecartTxt=(v,cl)=>`<em class="${cl?(v>0?'plus':v<0?'moins':''):''}">${v>0?'+':''}${minEnTxt(v)}</em>`;
@@ -2766,6 +2820,13 @@ function imprimerHeures(){
   const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
+}
+async function majBoutonRemplir(){
+  const fm=new Date(hMois.getFullYear(), hMois.getMonth()+1, 0);
+  if(!salaries.length) await chargerRef();
+  let ok=salaries.some(s=>s.compte_id===moi.id);
+  if(!ok){ const {count}=await sb.from('app_perso').select('jour',{count:'exact',head:true}).eq('compte_id',moi.id).gte('jour',iso(hMois)).lte('jour',iso(fm)); ok=!!count; }
+  $('hRemplir').classList.toggle('cache',!ok);
 }
 function changerMoisH(n){ hMois=new Date(hMois.getFullYear(), hMois.getMonth()+n, 1); afficherHeures(); }
 function majDureeFeuille(){}
