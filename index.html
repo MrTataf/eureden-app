@@ -565,6 +565,13 @@
   .al-type{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
   .choix-type button{padding:10px 4px;font-size:13px;line-height:1.3}
   .choix-type button.on{color:#fff}
+  .types-relais{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+  .types-relais button{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1.5px solid var(--bord);background:#fafbfa;text-align:left}
+  .types-relais i{font-style:normal;font-size:28px;width:48px;height:48px;border-radius:14px;background:#fff;display:grid;place-items:center;border:1px solid var(--bord)}
+  .types-relais span{flex:1}.types-relais b{display:block;font-size:16px}.types-relais small{color:var(--gris);font-size:12.5px}
+  .types-relais em{font-style:normal;color:var(--gris);font-size:24px}
+  .pas-pret{text-align:center;padding:18px 8px 8px}
+  .pas-pret div{font-size:46px}.pas-pret b{display:block;font-size:18px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -642,7 +649,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.0</div>
+  <div class="version">Eureden · version 3.1</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -680,7 +687,6 @@
           <button onclick="event.stopPropagation();ouvrirAlertes('maintenance')">🔧<i id="nbMaint" class="cache"></i></button>
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
-      <button class="tuile" onclick="aller('relais')"><div class="e" style="background:#e7f4ec">🔄</div><span>Passage de relais</span></button>
       <button class="tuile" onclick="bientot('Consignes')"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" onclick="aller('planning')"><div class="e" style="background:#e3f6f7">📅</div><span>Planning</span></button>
       <button class="tuile" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
@@ -698,9 +704,9 @@
 
 <!-- AUTRES ONGLETS -->
 <main id="relais" class="vue">
-  <div class="entete-vue"><h1>🔄 Passage de relais</h1><p class="sous-entete">Pupitre</p></div>
+  <div class="entete-vue"><h1>🔄 Passage de relais</h1><p class="sous-entete">🏭 Fabrication (pupitre)</p></div>
   <div id="rlListe">
-    <div style="padding:16px 16px 0"><button class="btn or" style="margin-top:0" onclick="nouveauRelais()">➕ Nouveau passage de relais</button></div>
+    <div style="padding:16px 16px 0"><button class="btn or" style="margin-top:0" onclick="nouveauRelais()">➕ Nouveau relais Fabrication</button></div>
     <div id="rlCartes"></div>
   </div>
   <div id="rlForm" class="cache"></div>
@@ -828,7 +834,7 @@
 <nav class="onglets">
   <button data-v="accueil" class="on" onclick="aller('accueil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button data-v="planning" onclick="aller('planning')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</button>
-  <button data-v="relais" class="centre" onclick="aller('relais')"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
+  <button data-v="relais" class="centre" onclick="choixRelais()"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Relais</button>
   <button data-v="annonces" onclick="aller('annonces')"><i class="nav-ico"><i class="pastille-nb nav-nb cache" id="nbAnnonces"></i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Annonces</button>
   <button data-v="profil" onclick="aller('profil')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profil</button>
 </nav>
@@ -857,6 +863,9 @@
   </div>
   <button class="lien" onclick="fermer('feuilleBonhomme')">Annuler</button>
 </div></div>
+
+<!-- FEUILLE : choix du type de relais -->
+<div class="modale feuille" id="feuilleTypeRelais"><div class="boite" id="typeRelaisCorps"></div></div>
 
 <!-- FEUILLE : aide notifications -->
 <div class="modale feuille" id="feuilleAideNotif"><div class="boite aide-notif">
@@ -1832,6 +1841,21 @@ function badgesRelais(d){
   return b.join('');
 }
 
+// --- Choix du type de relais
+const TYPES_RELAIS=[['fabrication','🏭','Fabrication','Pupitre, lignes, qualité, maintenance'],['reception','🚛','Réception','Matières premières, camions'],['chargement','📦','Chargement','Expéditions, livraisons']];
+function choixRelais(){
+  $('typeRelaisCorps').innerHTML=`<h3>🔄 Quel passage de relais ?</h3><div class="types-relais">`+
+    TYPES_RELAIS.map(([k,ico,nom,sous])=>`<button onclick="lancerRelais('${k}')"><i>${ico}</i><span><b>${nom}</b><small>${sous}</small></span><em>›</em></button>`).join('')+
+    `</div><button class="btn clair" onclick="fermer('feuilleTypeRelais');aller('relais')">📋 Voir les relais précédents</button>`;
+  $('feuilleTypeRelais').classList.add('vu');
+}
+function lancerRelais(k){
+  if(k==='fabrication'){ fermer('feuilleTypeRelais'); aller('relais'); nouveauRelais(); return; }
+  const [,ico,nom]=TYPES_RELAIS.find(t=>t[0]===k);
+  $('typeRelaisCorps').innerHTML=`<h3>${ico} Relais ${nom}</h3><div class="pas-pret"><div>🚧</div><b>Pas encore paramétré</b><p>Les questions du relais ${nom} n'ont pas encore été mises en place. Ça arrive bientôt !</p></div>
+    <button class="btn" onclick="choixRelais()">‹ Retour</button>`;
+}
+
 // --- Formulaire
 function nouveauRelais(){
   let b=null;
@@ -1941,7 +1965,7 @@ async function supprimerRelais(id){
 }
 function imprimerRelais(){
   const boite=document.createElement('div'); boite.className='pe-export-boite rl-impr';
-  boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Pupitre</b></div>`+detailRelaisHTML(rlCourant);
+  boite.innerHTML=`<div class="pe-titre" style="padding:0 16px"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Passage de relais · Fabrication</b></div>`+detailRelaisHTML(rlCourant);
   document.body.appendChild(boite);
   const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:10mm}'; document.head.appendChild(page);
   document.body.classList.add('impression');
