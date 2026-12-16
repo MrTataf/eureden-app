@@ -651,7 +651,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 3.3</div>
+  <div class="version">Eureden · version 3.4</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1845,7 +1845,7 @@ function badgesRelais(d){
 
 // --- Choix du type de relais
 const ICO_CAMION_VIS='<svg viewBox="0 0 64 64"><path d="M44 33 L60 9" stroke="#7a8a94" stroke-width="5" stroke-linecap="round"/><path d="M44 33 L60 9" stroke="#b9c6cd" stroke-width="2" stroke-dasharray="2 2.5"/><path d="M58 8 l4 -1 l1 4 l-3 3 z" fill="#7a8a94"/><rect x="17" y="22" width="30" height="20" rx="3" fill="#2e7d4f"/><path d="M19 22 h26 l-3 -5 h-20 z" fill="#3f9a63"/><rect x="20" y="26" width="24" height="3" rx="1.5" fill="#fff" opacity=".35"/><path d="M3 30 q0 -8 6 -8 h7 v20 h-13 z" fill="#d93a2b"/><path d="M6 30 q0 -4 3 -4 h4 v5 h-7 z" fill="#cfe9f7"/><rect x="2" y="40" width="46" height="5" rx="1.5" fill="#455a64"/><circle cx="10" cy="47" r="5" fill="#263238"/><circle cx="10" cy="47" r="2" fill="#b0bec5"/><circle cx="31" cy="47" r="5" fill="#263238"/><circle cx="31" cy="47" r="2" fill="#b0bec5"/><circle cx="42" cy="47" r="5" fill="#263238"/><circle cx="42" cy="47" r="2" fill="#b0bec5"/></svg>', ICO_PRESSE='<svg viewBox="0 0 64 64"><path d="M20 4 h24 l-6 12 h-12 z" fill="#f0b429"/><path d="M23 7 h18" stroke="#c98a0b" stroke-width="2"/><rect x="27" y="15" width="10" height="6" fill="#9aa7ae"/><rect x="6" y="20" width="52" height="30" rx="4" fill="#2e7d4f"/><rect x="40" y="24" width="14" height="22" rx="2" fill="#256b42"/><path d="M43 28 h8 M43 32 h8 M43 36 h8 M43 40 h8" stroke="#3f9a63" stroke-width="2"/><circle cx="23" cy="35" r="12" fill="#cfd8dc" stroke="#78909c" stroke-width="2"/><circle cx="23" cy="35" r="7" fill="#90a4ae"/><g fill="#455a64"><circle cx="23" cy="25.5" r="1.3"/><circle cx="23" cy="44.5" r="1.3"/><circle cx="13.5" cy="35" r="1.3"/><circle cx="32.5" cy="35" r="1.3"/><circle cx="16.3" cy="28.3" r="1.3"/><circle cx="29.7" cy="28.3" r="1.3"/><circle cx="16.3" cy="41.7" r="1.3"/><circle cx="29.7" cy="41.7" r="1.3"/></g><circle cx="23" cy="35" r="2.5" fill="#37474f"/><rect x="4" y="50" width="56" height="4" rx="1.5" fill="#455a64"/><g fill="#a0703c"><rect x="14" y="56" width="3" height="6" rx="1.5" transform="rotate(20 15 59)"/><rect x="21" y="57" width="3" height="6" rx="1.5" transform="rotate(-25 22 60)"/><rect x="28" y="56" width="3" height="6" rx="1.5" transform="rotate(60 29 59)"/><rect x="34" y="57" width="3" height="6" rx="1.5" transform="rotate(-10 35 60)"/></g></svg>';
-const TYPES_RELAIS=[['chargement',ICO_CAMION_VIS,'Chargement','Expéditions, livraisons'],['fabrication',ICO_PRESSE,'Fabrication','Pupitre, lignes, qualité, maintenance'],['reception','🚛','Réception','Matières premières, camions']];
+const TYPES_RELAIS=[['chargement',ICO_CAMION_VIS,'Chargement','Expéditions, livraisons'],['fabrication',ICO_PRESSE,'Fabrication','Dosage, Granulation'],['reception','🚛','Réception','Matières premières']];
 function choixRelais(){
   $('typeRelaisCorps').innerHTML=`<h3>🔄 Quel passage de relais ?</h3><div class="types-relais">`+
     TYPES_RELAIS.map(([k,ico,nom,sous])=>`<button onclick="lancerRelais('${k}')"><i>${ico}</i><span><b>${nom}</b><small>${sous}</small></span><em>›</em></button>`).join('')+
