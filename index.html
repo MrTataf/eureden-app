@@ -626,6 +626,7 @@
   .grille .tuile:last-child:nth-child(even){grid-column:1/-1}
   .h-stats b.h-plus{color:#1e7a46}.h-stats b.h-moins{color:#b3261e}
   .h-dur{display:flex;align-items:center;gap:10px}.h-dur input{width:110px;text-align:center;font-weight:800;font-size:17px}.h-dur span{color:var(--gris);font-weight:600}
+  .h-actions .btn:last-child{flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -704,7 +705,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version">Eureden · version 4.6</div>
+  <div class="version">Eureden · version 4.8</div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -886,6 +887,8 @@
     <input id="aLogin" autocapitalize="none" spellcheck="false" placeholder="ex. 1234">
     <label for="aLibelle">Nom affiché</label>
     <input id="aLibelle" maxlength="40" placeholder="ex. Jean Dupont">
+    <label for="aLigne">Sa ligne dans le planning</label>
+    <select id="aLigne"><option value="">— Aucune —</option></select>
     <label class="coche"><input type="checkbox" id="aAdmin"> Peut gérer les comptes (admin)</label>
     <button class="btn" id="btnCreer" onclick="creerCompte()">➕ Créer le compte</button>
     <div class="erreur" id="erreurAdmin"></div>
@@ -971,6 +974,8 @@
   <h3 id="eTitre">Modifier</h3>
   <label for="eNom">Nom affiché</label>
   <input id="eNom" maxlength="40">
+  <label for="eLigne">Sa ligne dans le planning</label>
+  <select id="eLigne"><option value="">— Aucune —</option></select>
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
   <label class="coche"><input type="checkbox" id="eNotif" onchange="$('eNotifTypes').classList.toggle('cache',!this.checked)"> 🔔 Notifications activées</label>
   <div class="types-notif" id="eNotifTypes"></div>
@@ -1290,10 +1295,24 @@ function vuLe(c){
 }
 
 // ---------------------------------------------------------------- Admin : comptes
+function optionsLignes(compteId){
+  const nomG=Object.fromEntries(groupes.map(g=>[g.id,g.nom]));
+  const libres=salaries.filter(s=>!s.compte_id || s.compte_id===compteId);
+  const parG={}; libres.forEach(s=>(parG[s.groupe_id]=parG[s.groupe_id]||[]).push(s));
+  return '<option value="">— Aucune —</option>'+groupes.concat([{id:null,nom:'Sans poste'}]).filter(g=>parG[g.id]).map(g=>
+    `<optgroup label="${esc(g.nom)}">${parG[g.id].map(s=>`<option value="${s.id}" ${compteId&&s.compte_id===compteId?'selected':''}>${esc(s.nom)}</option>`).join('')}</optgroup>`).join('');
+}
+async function relierLigne(compteId, salarieId){
+  const r1=await sb.from('app_salaries').update({compte_id:null}).eq('compte_id',compteId);
+  if(r1.error) return r1.error;
+  if(salarieId){ const r2=await sb.from('app_salaries').update({compte_id:compteId}).eq('id',salarieId); if(r2.error) return r2.error; }
+  await chargerRef(); return null;
+}
 async function chargerComptes(){
   const {data, error} = await sb.from('app_comptes').select('*').order('libelle');
   if(error) return $('listeComptes').innerHTML='<p class="sous" style="padding:14px 0">Erreur de chargement.</p>';
   listeComptes=data;
+  if(await chargerRef()) $('aLigne').innerHTML=optionsLignes(null);
   $('nbComptes').textContent=data.length+' compte'+(data.length>1?'s':'');
   $('listeComptes').innerHTML = data.map(c=>{
     const soi = c.id===moi.id;
@@ -1324,6 +1343,7 @@ async function creerCompte(){
     .insert({login, libelle, est_admin:$('aAdmin').checked}).select().single();
   occupe(b,false);
   if(error) return erreur('erreurAdmin', /duplicate|unique/i.test(error.message) ? 'Ce login existe déjà.' : 'Erreur : '+error.message);
+  if($('aLigne').value){ const e=await relierLigne(data.id, $('aLigne').value); if(e) toast('Compte créé, mais ligne du planning non reliée : '+e.message); }
   $('rNom').textContent=data.libelle; $('rLogin').textContent=data.login; $('rCode').textContent=data.code;
   $('resultat').classList.add('vu'); $('aLogin').value=$('aLibelle').value=''; $('aAdmin').checked=false;
   chargerComptes();
@@ -1337,6 +1357,7 @@ function ouvrirEdition(id){
   compteEdite=compte(id);
   $('eTitre').textContent='Modifier '+nomDe(compteEdite);
   $('eNom').value=compteEdite.libelle||'';
+  $('eLigne').innerHTML=optionsLignes(compteEdite.id);
   $('eAdmin').checked=!!compteEdite.est_admin;
   $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
   $('eNotif').checked=!!compteEdite.notif;
@@ -1355,6 +1376,8 @@ async function sauverEdition(){
   maj.notif_types=typesCoches('eNt_');
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
   if(error) return toast('Erreur : '+error.message);
+  const avant=(salaries.find(s=>s.compte_id===compteEdite.id)||{}).id||'';
+  if(avant!==$('eLigne').value){ const e=await relierLigne(compteEdite.id, $('eLigne').value); if(e) return toast('Erreur : '+e.message); }
   if(compteEdite.id===moi.id){ Object.assign(moi, maj); remplirProfil(); }
   fermer('feuilleCompte'); toast('Compte modifié ✅'); chargerComptes();
 }
