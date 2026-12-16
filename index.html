@@ -813,6 +813,9 @@
   .fo-item .fo-n span{flex:none}
   .fo-item .fo-n i{font-style:normal;font-size:11.5px;color:#9a6a00;font-weight:700}
   .fo-fam{display:inline-block;margin-top:2px;font-size:12px;font-weight:700;color:#9a6a00;background:#fff4dc;border-radius:8px;padding:3px 8px}
+
+  .fo-item .fo-n span{white-space:normal;overflow:visible;font-size:15px;font-weight:600;line-height:1.3}
+  .fo-item .fo-n i{white-space:normal;font-size:12.5px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -893,7 +896,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 8.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 8.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3069,7 +3072,7 @@ function listerFormules(){
   const z=$('foResultats'); if(!z || !foListe) return;
   const q=foRecherche, res=q ? foListe.filter(f=>f.numero.startsWith(q)) : foListe, MAX=60;
   let h=`<p class="fo-compte">${q ? `${res.length} formule${res.length>1?'s':''} commençant par ${esc(q)}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
-  h+=res.slice(0,MAX).map(f=>{ const p=pressesDe(f); return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><b>${f.numero}</b><div class="fo-n"><span>${esc(f.nom||'')}</span>${nomFamille(f.famille_id)?`<i>${esc(nomFamille(f.famille_id))}</i>`:''}</div><small>${p.length?p.map(n=>'P'+n).join(' · '):'—'}</small><em>›</em></button>`; }).join('');
+  h+=res.slice(0,MAX).map(f=>{ return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><b>${f.numero}</b><div class="fo-n"><span>${esc(f.nom||'')}</span>${nomFamille(f.famille_id)?`<i>${esc(nomFamille(f.famille_id))}</i>`:''}</div><em>›</em></button>`; }).join('');
   if(res.length>MAX) h+=`<p class="fo-compte">… et ${res.length-MAX} autres : tape plus de chiffres.</p>`;
   if(!res.length) h+= q.length===6
     ? `<div class="info-vide">La formule <b>${q}</b> n'est pas encore enregistrée.${peutFormules()?`<br><button class="btn or" style="margin-top:12px" onclick="nouvelleFormule('${q}')">➕ Créer la formule ${q}</button>`:''}</div>`
