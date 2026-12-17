@@ -905,6 +905,17 @@
   .fo-var-haut button{width:36px;height:36px;border-radius:10px;border:1px solid var(--bord);background:#fff}
   #foCherche{letter-spacing:0!important;font-size:17px!important}
   .fo-item .fo-n span{font-size:16px!important}
+  /* Admin : utilisation de l'appli */
+  .us-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .us-stats div{background:var(--vert-clair);border-radius:12px;padding:10px 4px;text-align:center}
+  .us-stats b{display:block;font-size:22px;color:var(--vert)}
+  .us-stats span{font-size:11px;color:var(--gris);font-weight:600}
+  .us-stats p{grid-column:1/-1;margin:0}
+  .cp-filtres{padding:12px 0 2px}
+  .cx-bande{display:flex;gap:2px;margin-top:6px;max-width:260px}
+  .cx-bande i{flex:1;height:10px;border-radius:2px;background:#e6ebe8}
+  .cx-bande i.on{background:var(--vert)}
+  .cx-bande i.lun{margin-left:3px}
 </style>
 </head>
 <body>
@@ -988,7 +999,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 9.8</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 9.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1226,8 +1237,14 @@
 
 
   <div class="bloc">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Comptes</h3><span class="sous" id="nbComptes"></span></div>
-    <div id="listeComptes"><p class="sous" style="padding:14px 0">Chargement…</p></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Utilisation de l'appli</h3><span class="sous" id="nbComptes"></span></div>
+    <div class="us-stats" id="usStats"></div>
+    <button class="btn clair" id="btnListeComptes" onclick="basculerListeComptes()">👥 Afficher la liste des utilisateurs</button>
+    <div id="zoneComptes" class="cache">
+      <input id="cpCherche" type="search" placeholder="🔎 Chercher un nom ou un login" oninput="dessinerComptes()" style="margin-top:12px">
+      <div class="vid-cats cp-filtres" id="cpFiltres"></div>
+      <div id="listeComptes"><p class="sous" style="padding:14px 0">Chargement…</p></div>
+    </div>
   </div>
   </div>
 </main>
@@ -1679,27 +1696,70 @@ async function relierLigne(compteId, salarieId){
   if(salarieId){ const r2=await sb.from('app_salaries').update({compte_id:compteId}).eq('id',salarieId); if(r2.error) return r2.error; }
   await chargerRef(); return null;
 }
+let statsCx={}, cpFiltre='tous';
+const jourParis = d => new Date(d).toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'}); // AAAA-MM-JJ
 async function chargerComptes(){
-  const {data, error} = await sb.from('app_comptes').select('*').order('libelle');
+  const [r, rs] = await Promise.all([sb.from('app_comptes').select('*').order('libelle'), sb.rpc('app_stats_connexions')]);
+  const {data, error}=r;
   if(error) return $('listeComptes').innerHTML='<p class="sous" style="padding:14px 0">Erreur de chargement.</p>';
   listeComptes=data;
+  statsCx = rs.error ? null : Object.fromEntries((rs.data||[]).map(x=>[x.compte_id,x]));
   if(await chargerRef()) $('aLigne').innerHTML=optionsLignes(null);
   $('nbComptes').textContent=data.length+' compte'+(data.length>1?'s':'');
-  $('listeComptes').innerHTML = data.map(c=>{
+  dessinerStatsUsage(); dessinerComptes();
+}
+function joursDepuis(c){ return c.vu_le ? (Date.now()-new Date(c.vu_le))/864e5 : Infinity; }
+function dessinerStatsUsage(){
+  const act=listeComptes.filter(c=>c.actif);
+  const auj=jourParis(Date.now());
+  const n=f=>act.filter(f).length;
+  const cases=[
+    [n(c=>c.vu_le && jourParis(c.vu_le)===auj),"aujourd'hui"],
+    [n(c=>joursDepuis(c)<7),'sur 7 jours'],
+    [n(c=>joursDepuis(c)<30),'sur 30 jours'],
+    [n(c=>!c.vu_le),'jamais venus']];
+  $('usStats').innerHTML=cases.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')+
+    `<p class="sous">Sur ${act.length} compte${act.length>1?'s':''} actif${act.length>1?'s':''}.${statsCx===null?' ⚠️ Lance le SQL « connexions » pour compter les jours de connexion.':''}</p>`;
+}
+function basculerListeComptes(){
+  const z=$('zoneComptes'), ouvert=z.classList.toggle('cache')===false;
+  $('btnListeComptes').textContent= ouvert ? '🙈 Masquer la liste' : '👥 Afficher la liste des utilisateurs';
+}
+const CP_FILTRES={tous:['Tous',()=>true], recents:['Venus cette semaine',c=>joursDepuis(c)<7], absents:['Absents +30 j',c=>c.vu_le&&joursDepuis(c)>=30], jamais:['Jamais connectés',c=>!c.vu_le], off:['Désactivés',c=>!c.actif]};
+function bandeJours(st){
+  const vus=new Set(st?.jours||[]), out=[];
+  for(let i=29;i>=0;i--){ const d=new Date(Date.now()-i*864e5); out.push(`<i class="${vus.has(jourParis(d))?'on':''}${d.getDay()===1?' lun':''}"></i>`); }
+  return `<div class="cx-bande" title="30 derniers jours">${out.join('')}</div>`;
+}
+function infoConnexions(c){
+  if(statsCx===null) return '';
+  const st=statsCx[c.id];
+  if(!st) return c.vu_le||c.user_id ? `<div class="det">📅 Aucune connexion comptée pour l'instant</div>` : '';
+  const prem=new Date(st.premier+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+  return `<div class="det">📅 <b>${st.total}</b> jour${st.total>1?'s':''} de connexion · ${st.j7} sur les 7 derniers jours · ${st.j30} sur 30</div>
+    <div class="det">🚀 Première connexion comptée le ${prem}</div>${bandeJours(st)}`;
+}
+function dessinerComptes(){
+  const q=sansAccent(($('cpCherche')?.value||'').trim().toLowerCase());
+  const ligneDe=Object.fromEntries((typeof salaries!=='undefined'?salaries:[]).filter(x=>x.compte_id).map(x=>[x.compte_id,x.nom]));
+  $('cpFiltres').innerHTML=Object.entries(CP_FILTRES).map(([k,[l,f]])=>`<button class="${k===cpFiltre?'on':''}" onclick="cpFiltre='${k}';dessinerComptes()">${l} · ${listeComptes.filter(f).length}</button>`).join('');
+  const liste=listeComptes.filter(CP_FILTRES[cpFiltre][1]).filter(c=>!q||sansAccent((c.libelle+' '+c.login).toLowerCase()).includes(q));
+  $('listeComptes').innerHTML = liste.map(c=>{
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
       : !c.user_id ? `<span class="badge b-attente">À activer · code ${esc(c.code)}</span>`
-      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
+      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.droit_formules&&!c.est_admin?'<span class="badge b-admin">⚙️ Presses</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
     const actions = `<div class="actions"><button onclick="ouvrirEdition('${c.id}')">✏️ Modifier</button>` + (soi ? '' : `
         <button onclick="reinitialiser('${c.id}')">🔑 Réinitialiser</button>
         <button onclick="basculer('${c.id}')">${c.actif?'⏸ Désactiver':'▶ Réactiver'}</button>
         <button class="danger" onclick="supprimer('${c.id}')">🗑</button>`) + '</div>';
     return `<div class="compte">${avatarHTML(c)}<div class="corps">
       <div class="nom">${esc(c.libelle||c.login)}${soi?' <span class="sous">(toi)</span>':''}</div>
-      <div class="det">@${esc(c.login)}</div>
+      <div class="det">@${esc(c.login)}${ligneDe[c.id]?' · 📅 Planning : '+esc(ligneDe[c.id]):''}</div>
       <div class="det">🕒 ${vuLe(c)}</div>
+      ${infoConnexions(c)}
       ${badge}${actions}</div></div>`;
-  }).join('') || '<p class="sous" style="padding:14px 0">Aucun compte.</p>';
+  }).join('') || '<p class="sous" style="padding:14px 0">Personne dans cette liste.</p>';
 }
 const compte = id => listeComptes.find(x=>x.id===id) || {};
 const nomDe = c => c.libelle || c.login;
