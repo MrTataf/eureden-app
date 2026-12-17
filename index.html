@@ -993,7 +993,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 9.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 9.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1197,11 +1197,6 @@
       <p class="sous">Elles apparaissent dans le menu déroulant « Famille » des formules des presses.</p>
       <div id="listeFamilles"></div>
       <div class="fam-ajout"><input id="famNouvelle" placeholder="Nouvelle famille (ex. Volaille)" maxlength="40"><button class="btn or" onclick="ajouterFamille()">➕</button></div>
-    </div>
-    <div class="bloc">
-      <h3>⚙️ Noms des presses</h3>
-      <p class="sous">Utilisés dans les fiches des formules (ex. « Ligne 6 – Presse 6/2 »).</p>
-      <div id="listePressesAdmin"></div>
     </div>
   </div>
   <div id="adm_postes" class="cache">
@@ -3265,11 +3260,8 @@ async function supprimerMessagePoste(id, poste){
 // --- Formules : liste + recherche par libellé ou par code
 const sansAccent = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let PRESSES_NOMS=['Ligne 1','Ligne 2','Ligne 3','Ligne 4','Ligne 5','Ligne 6'];
-const nomPresse = n => PRESSES_NOMS[n-1] || ('Ligne '+n);
-async function chargerNomsPresses(){
-  const {data}=await sb.from('app_config').select('valeur').eq('cle','presses_noms').maybeSingle();
-  if(Array.isArray(data?.valeur)) PRESSES_NOMS=Array.from({length:NB_PRESSES},(_,i)=>data.valeur[i]||('Ligne '+(i+1)));
-}
+const nomPresse = n => 'Ligne '+n;
+async function chargerNomsPresses(){} // on parle uniquement en numéro de ligne
 // Chaque formule a une ou plusieurs « variantes » (une par % de Proteilic), chacune avec ses réglages par presse
 function variantesDe(f){
   if(Array.isArray(f.variantes) && f.variantes.length) return f.variantes;
@@ -3421,17 +3413,7 @@ async function supprimerFormule(){
   csPile=csPile.filter(x=>!x.startsWith('fiche:') && x!=='edition'); afficherConsignes();
 }
 // --- Administration : noms des 6 lignes / presses
-async function afficherPressesAdmin(){
-  await chargerNomsPresses();
-  $('listePressesAdmin').innerHTML=PRESSES_NOMS.map((n,i)=>`<label>Presse ${i+1}</label><input data-presse="${i}" value="${esc(n)}" maxlength="40">`).join('')+
-    `<button class="btn" style="margin-top:12px" onclick="sauverNomsPresses()">Enregistrer les noms</button>`;
-}
-async function sauverNomsPresses(){
-  const l=[...document.querySelectorAll('[data-presse]')].map((i,k)=>i.value.trim()||('Ligne '+(k+1)));
-  const {error}=await sb.from('app_config').upsert({cle:'presses_noms', valeur:l});
-  if(error) return toast('Erreur : '+error.message);
-  PRESSES_NOMS=l; toast('Noms des presses enregistrés ✅');
-}
+function afficherPressesAdmin(){}
 
 // --- Familles de formules (gérées dans Administration)
 let familles=null;
@@ -3503,7 +3485,7 @@ function ouvrirImportFormules(){
       <li>Regarde l'aperçu sous la case : ✅ formules lues, ⚠️ déjà existantes (elles seront remplacées), ❌ lignes refusées avec la raison.</li>
       <li>Si tout est bon, touche <b>Enregistrer</b>.</li></ol>
       <p>💡 Une formule déjà enregistrée (même code, ou même libellé) est remplacée en entier par la nouvelle ligne (ses photos sont gardées).</p>
-      <p>💡 Les chiffres « 6: » « 3: »… sont les numéros des presses (Administration › 🧾 Familles › Noms des presses).</p></div>`,
+      <p>💡 Les chiffres « 6: » « 3: »… sont les numéros de ligne (6: = Ligne 6).</p></div>`,
     validerImportFormules, null, 'Enregistrer');
   avecAide(()=>{ const a=$('foImpAide'); a.classList.toggle('cache'); if(!a.classList.contains('cache')) a.scrollIntoView({behavior:'smooth',block:'start'}); });
 }
