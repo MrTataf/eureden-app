@@ -916,6 +916,11 @@
   .cx-bande i{flex:1;height:10px;border-radius:2px;background:#e6ebe8}
   .cx-bande i.on{background:var(--vert)}
   .cx-bande i.lun{margin-left:3px}
+  /* Menu de la semaine */
+  .repas-carte{margin:16px;background:#fff;border-radius:20px;padding:10px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .repas-carte img{width:100%;display:block;border-radius:12px}
+  .repas-vieux{background:#fff4dc;color:#7a5410;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px}
+  .vide-joli{text-align:center;padding:50px 24px}.vide-joli .e{font-size:54px}.vide-joli b{display:block;font-size:17px;margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -984,6 +989,7 @@
     <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
+    <li><button onclick="aller('repas')"><span class="e">🍽️</span>Menu de la semaine</button></li>
     <li><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
     <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
     <li><button onclick="bientot('Sécurité')"><span class="e">🦺</span>Sécurité</button></li>
@@ -999,7 +1005,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 9.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1082,6 +1088,10 @@
   <div class="entete-vue" id="alEntete" style="background:#c0392b"></div>
   <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Signaler</button></div>
   <div id="listeAlertes"></div>
+</main>
+<main id="repas" class="vue">
+  <div class="entete-vue" style="background:#c2562d"><h1>🍽️ Menu de la semaine</h1><p class="sous-entete" id="repasInfo">Le menu du self</p></div>
+  <div id="repasCorps"></div>
 </main>
 <main id="actus" class="vue">
   <div class="entete-vue" style="background:#5b7f2a"><h1>🌾 Actu agricole</h1><p class="sous-entete">Les dernières nouvelles du secteur</p></div>
@@ -2724,14 +2734,14 @@ function pdfRelais(){ const b=boiteRelais(); const d=new Date(rlCourant.cree_le)
 function pdfPlanning(){ enregistrerPDF(clonePourExport(), nomFichier(), true); }
 
 // ---------------------------------------------------------------- Photos
-async function compresserPhoto(fichier, max=1600){
+async function compresserPhoto(fichier, max=1600, qualite=0.8){
   let src;
   try{ src=await createImageBitmap(fichier,{imageOrientation:'from-image'}); }
   catch(e){ src=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=URL.createObjectURL(fichier); }); }
   const w=src.width, h=src.height, k=Math.min(1, max/Math.max(w,h));
   const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.8));
+  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',qualite));
 }
 async function envoyerPhoto(blob, dossier=''){
   const nom=`${dossier}${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
@@ -3165,6 +3175,7 @@ function aller(v, parRetour){
   if(v==='annonces') afficherAnnonces();
   if(v==='heures') afficherHeures();
   if(v==='actus') afficherActus();
+  if(v==='repas') afficherRepas();
   if(v==='videos') afficherVideos();
   if(v==='consignes') afficherConsignes();
   if(v==='admin') ongletAdmin('comptes');
@@ -3184,6 +3195,7 @@ const TUILES={
   annonces:['📢','Annonces',"aller('annonces')",'#fff1dc'],
   expeditions:['🚚','Expéditions aliment',"bientot('Expéditions')",'#eef0f6'],
   actus:['🌾','Actu agricole',"aller('actus')",'#eaf4e2'],
+  repas:['🍽️','Menu de la semaine',"aller('repas')",'#fdebe3'],
   videos:['🎬','Vidéos',"aller('videos')",'#e4ecf6']};
 const TUILES_DEFAUT=['signalements','heures','consignes','securite','annuaire','documents'];
 let tuilesAccueil=null;
@@ -3689,6 +3701,52 @@ function suivreVue(v, el){
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVue) suiviVue.envoyer(); });
 
+
+// ---------------------------------------------------------------- Menu de la semaine (photo du menu du self)
+let repasCfg=null;
+async function afficherRepas(){
+  const corps=$('repasCorps');
+  corps.innerHTML='<p class="sous" style="padding:20px">Chargement…</p>';
+  const {data}=await sb.from('app_config').select('valeur').eq('cle','menu_semaine').maybeSingle();
+  repasCfg=data?.valeur||null;
+  let h='';
+  if(repasCfg?.chemin){
+    await chargerUrlsPhotos([repasCfg.chemin]);
+    const url=urlsPhotos[repasCfg.chemin], d=new Date(repasCfg.le);
+    const vieux=Date.now()-d>7*864e5;
+    $('repasInfo').textContent='Mis en ligne le '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+    h+=`<div class="repas-carte">${vieux?'<p class="repas-vieux">⏳ Ce menu date de plus d\'une semaine, il n\'est peut-être plus à jour.</p>':''}
+      <img src="${url}" alt="Menu de la semaine" onclick="voirPhoto(this.src);$('visionneuse').classList.add('zoom')">
+      <p class="sous" style="text-align:center;margin:10px 0 0">👆 Touche le menu pour l'agrandir</p></div>`;
+  } else {
+    $('repasInfo').textContent='Le menu du self';
+    h+=`<div class="vide-joli"><div class="e">🍽️</div><b>Pas de menu pour le moment</b><p class="sous">Il sera affiché ici dès qu'on le reçoit.</p></div>`;
+  }
+  if(moi.est_admin) h+=`<div style="padding:0 16px 20px"><button class="btn" onclick="envoyerRepas()">📷 ${repasCfg?.chemin?'Remplacer le menu':'Mettre le menu de la semaine'}</button>
+      ${repasCfg?.chemin?'<button class="btn clair" style="margin-top:10px" onclick="retirerRepas()">🗑 Retirer le menu</button>':''}
+      <p class="sous" style="margin-top:8px">Une photo ou une capture d'écran du menu. L'ancien est remplacé.</p></div>`;
+  corps.innerHTML=h;
+}
+async function envoyerRepas(){
+  const f=await new Promise(ok=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ok(i.files[0]||null); i.click(); });
+  if(!f) return;
+  toast('Envoi du menu…');
+  try{
+    const blob=await compresserPhoto(f, 2400, 0.9);
+    const chemin=await envoyerPhoto(blob,'menus/');
+    const {error}=await sb.from('app_config').upsert({cle:'menu_semaine', valeur:{chemin, le:new Date().toISOString(), par:moi.libelle||moi.login}});
+    if(error) throw error;
+    if(repasCfg?.chemin) sb.storage.from('alertes').remove([repasCfg.chemin]).then(()=>{});
+    toast('Menu mis en ligne ✅'); afficherRepas();
+  }catch(e){ toast('Erreur : '+(e.message||e)); }
+}
+async function retirerRepas(){
+  if(!await demander('Retirer le menu de la semaine ?','Retirer')) return;
+  const {error}=await sb.from('app_config').delete().eq('cle','menu_semaine');
+  if(error) return toast('Erreur : '+error.message);
+  if(repasCfg?.chemin) sb.storage.from('alertes').remove([repasCfg.chemin]).then(()=>{});
+  toast('Menu retiré'); afficherRepas();
+}
 // ---------------------------------------------------------------- Actu agricole
 async function afficherActus(forcer){
   const zone=$('listeActus');
