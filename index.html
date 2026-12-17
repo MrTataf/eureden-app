@@ -1014,7 +1014,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3718,8 +3718,8 @@ function semaineAuto(){ // jeudi → dimanche : c'est le menu de la semaine suiv
 }
 function texteSemaine(iso){
   const l=new Date(iso+'T12:00:00'), v=new Date(l); v.setDate(v.getDate()+4);
-  const j=d=>d.getDate()===1?'1er':d.getDate(), m=d=>d.toLocaleDateString('fr-FR',{month:'long'});
-  return l.getMonth()===v.getMonth() ? `du lundi ${j(l)} au vendredi ${j(v)} ${m(v)}` : `du lundi ${j(l)} ${m(l)} au vendredi ${j(v)} ${m(v)}`;
+  const j=d=>d.getDate()===1?'1er':d.getDate(), m=d=>{ const t=d.toLocaleDateString('fr-FR',{month:'long'}); return t[0].toUpperCase()+t.slice(1); };
+  return l.getMonth()===v.getMonth() ? `Du Lundi ${j(l)} au Vendredi ${j(v)} ${m(v)}` : `Du Lundi ${j(l)} ${m(l)} au Vendredi ${j(v)} ${m(v)}`;
 }
 async function afficherRepas(){
   const corps=$('repasCorps');
@@ -3739,7 +3739,7 @@ async function afficherRepas(){
       <div class="repas-cartouche">
         <div class="orn">✦ &nbsp;✦ &nbsp;✦</div>
         <small>Le menu de la semaine</small>
-        ${sem?`<h2>${texteSemaine(sem).replace(' au ','<br>au ')}</h2>`:''}
+        ${sem?`<h2>${texteSemaine(sem)}</h2>`:''}
         <div class="filet"><span>❦</span></div>
         <p class="bon">Bon appétit !</p>
       </div></div>`;
