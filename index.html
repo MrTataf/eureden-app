@@ -930,6 +930,21 @@
   .repas-cartouche .bon{font-style:italic;font-size:16px;color:#6b5640;margin:4px 0 0}
   .repas-vieux{background:#fff4dc;color:#7a5410;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px;position:relative}
   .vide-joli{text-align:center;padding:50px 24px}.vide-joli .e{font-size:54px}.vide-joli b{display:block;font-size:17px;margin:8px 0 4px}
+  /* Annuaire / Sécurité / Documents */
+  .fi-dossier{margin:20px 16px 8px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gris)}
+  .fi-groupe{margin:0 16px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .fi-item{display:flex;align-items:center;gap:12px;padding:14px 14px;border-bottom:1px solid var(--bord)}
+  .fi-groupe>.fi-item:last-child{border-bottom:0}
+  .fi-txt{flex:1;min-width:0}.fi-txt b{display:block;font-size:15.5px}.fi-txt span{display:block;color:var(--gris);font-size:14px;margin-top:2px}
+  .fi-txt small{display:block;color:var(--gris);font-size:12px;margin-top:3px}.fi-num{font-variant-numeric:tabular-nums;color:var(--texte)!important}
+  .fi-appel{width:46px;height:46px;border-radius:50%;background:var(--vert);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;text-decoration:none;flex:none}
+  .fi-ed{background:none;border:0;font-size:17px;padding:6px;flex:none;cursor:pointer}
+  .fi-ico{font-size:26px;flex:none}
+  .fi-det{display:block}.fi-det summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}
+  .fi-det summary::-webkit-details-marker{display:none}.fi-det summary b{flex:1;font-size:15.5px}
+  .fi-det summary::after{content:'›';font-size:22px;color:var(--gris);transition:transform .2s}.fi-det[open] summary::after{transform:rotate(90deg)}
+  .fi-contenu{white-space:pre-wrap;margin-top:10px;line-height:1.5;font-size:15px}
+  .fi-pj{display:inline-block;margin-top:10px;background:var(--vert-clair);color:var(--vert);border:0;border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1000,10 +1015,10 @@
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
     <li><button onclick="aller('repas')"><span class="e">🍽️</span>Menu de la semaine</button></li>
     <li><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
-    <li><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
-    <li><button onclick="bientot('Sécurité')"><span class="e">🦺</span>Sécurité</button></li>
-    <li><button onclick="bientot('Documents')"><span class="e">📁</span>Documents</button></li>
-    <li><button onclick="bientot('Annuaire')"><span class="e">📞</span>Annuaire</button></li>
+    <li class="cache" id="mnExpeditions"><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
+    <li class="cache" data-rub="securite"><button onclick="ouvrirFiches('securite')"><span class="e">🦺</span>Sécurité</button></li>
+    <li class="cache" data-rub="documents"><button onclick="ouvrirFiches('documents')"><span class="e">📁</span>Documents</button></li>
+    <li class="cache" data-rub="annuaire"><button onclick="ouvrirFiches('annuaire')"><span class="e">📞</span>Annuaire</button></li>
     <li><button onclick="aller('videos')"><span class="e">🎬</span>Vidéos</button></li>
     <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
@@ -1014,7 +1029,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1053,9 +1068,9 @@
         </div></div>
       <button class="tuile" data-tuile="heures" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div><span>Mes heures</span></button>
       <button class="tuile" data-tuile="consignes" onclick="ouvrirConsignes()"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
-      <button class="tuile" data-tuile="securite" onclick="bientot('Sécurité')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
-      <button class="tuile" data-tuile="annuaire" onclick="bientot('Annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
-      <button class="tuile" data-tuile="documents" onclick="bientot('Documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
+      <button class="tuile" data-tuile="securite" onclick="ouvrirFiches('securite')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
+      <button class="tuile" data-tuile="annuaire" onclick="ouvrirFiches('annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
+      <button class="tuile" data-tuile="documents" onclick="ouvrirFiches('documents')"><div class="e" style="background:#fff4dc">📁</div><span>Documents</span></button>
     </div>
   </section>
 
@@ -1097,6 +1112,10 @@
   <div class="entete-vue" id="alEntete" style="background:#c0392b"></div>
   <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Signaler</button></div>
   <div id="listeAlertes"></div>
+</main>
+<main id="fiches" class="vue">
+  <div class="entete-vue" id="fiEntete"><h1 id="fiTitre"></h1><p class="sous-entete" id="fiSous"></p></div>
+  <div id="fiCorps"></div>
 </main>
 <main id="repas" class="vue">
   <div class="entete-vue" style="background:linear-gradient(135deg,#3a2e26,#5a4433)"><h1>🍽️ Menu de la semaine</h1><p class="sous-entete" id="repasInfo">Le menu du self</p></div>
@@ -1379,6 +1398,7 @@
   <select id="eLigne"><option value="">— Aucune —</option></select>
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
   <label class="coche"><input type="checkbox" id="eFormules"> ⚙️ Peut modifier Presses</label>
+  <label class="coche"><input type="checkbox" id="eContenu"> 📝 Peut remplir Annuaire, Sécurité, Documents</label>
   <label class="coche"><input type="checkbox" id="eNotif" onchange="$('eNotifTypes').classList.toggle('cache',!this.checked)"> 🔔 Notifications activées</label>
   <div class="types-notif" id="eNotifTypes"></div>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
@@ -1527,8 +1547,8 @@ async function chargerMoi(){
   if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data; vraiAdmin=!!data.est_admin;
-  if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; }
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; }
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerRubriques(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
   try{ if(sessionStorage.getItem('ouvrirAdmin')){ sessionStorage.removeItem('ouvrirAdmin'); aller('admin'); } }catch(e){}
@@ -1767,7 +1787,7 @@ function dessinerComptes(){
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
       : !c.user_id ? `<span class="badge b-attente">À activer · code ${esc(c.code)}</span>`
-      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.droit_formules&&!c.est_admin?'<span class="badge b-admin">⚙️ Presses</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
+      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.droit_formules&&!c.est_admin?'<span class="badge b-admin">⚙️ Presses</span>':'') + (c.droit_contenu&&!c.est_admin?'<span class="badge b-admin">📝 Contenu</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
     const actions = `<div class="actions"><button onclick="ouvrirEdition('${c.id}')">✏️ Modifier</button>` + (soi ? '' : `
         <button onclick="reinitialiser('${c.id}')">🔑 Réinitialiser</button>
         <button onclick="basculer('${c.id}')">${c.actif?'⏸ Désactiver':'▶ Réactiver'}</button>
@@ -1811,6 +1831,7 @@ function ouvrirEdition(id){
   $('eAdmin').checked=!!compteEdite.est_admin;
   $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
   $('eFormules').checked=!!compteEdite.droit_formules;
+  $('eContenu').checked=!!compteEdite.droit_contenu;
   $('eNotif').checked=!!compteEdite.notif;
   cochesTypes($('eNotifTypes'),'eNt_',typesDe(compteEdite));
   $('eNotifTypes').classList.toggle('cache',!compteEdite.notif);
@@ -1824,6 +1845,7 @@ async function sauverEdition(){
   if(compteEdite.id!==moi.id) maj.est_admin=$('eAdmin').checked;
   maj.peut_annoncer=$('eAnnonce').checked;
   maj.droit_formules=$('eFormules').checked;
+  maj.droit_contenu=$('eContenu').checked;
   maj.notif=$('eNotif').checked;
   maj.notif_types=typesCoches('eNt_');
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
@@ -3185,6 +3207,7 @@ function aller(v, parRetour){
   if(v==='heures') afficherHeures();
   if(v==='actus') afficherActus();
   if(v==='repas') afficherRepas();
+  if(v==='fiches') afficherFiches();
   if(v==='videos') afficherVideos();
   if(v==='consignes') afficherConsignes();
   if(v==='admin') ongletAdmin('comptes');
@@ -3196,9 +3219,9 @@ const TUILES={
   signalements:['🚨','Signalements',null,'#fde8e6'],
   heures:['⏱️','Mes heures',"aller('heures')",'#e1f1f6'],
   consignes:['📋','Consignes',"ouvrirConsignes()",'#fff4dc'],
-  securite:['🦺','Sécurité',"bientot('Sécurité')",'#ffe8e3'],
-  annuaire:['📞','Annuaire',"bientot('Annuaire')",'#e3f6f7'],
-  documents:['📁','Documents',"bientot('Documents')",'#fff4dc'],
+  securite:['🦺','Sécurité',"ouvrirFiches('securite')",'#ffe8e3'],
+  annuaire:['📞','Annuaire',"ouvrirFiches('annuaire')",'#e3f6f7'],
+  documents:['📁','Documents',"ouvrirFiches('documents')",'#fff4dc'],
   relais:['🔄','Passage de relais',"aller('relais')",'#e7f0fb'],
   planning:['📅','Planning',"aller('planning')",'#e3f6f7'],
   annonces:['📢','Annonces',"aller('annonces')",'#fff1dc'],
@@ -3217,7 +3240,7 @@ async function chargerTuilesAccueil(){
 function dessinerTuilesAccueil(){
   const g=document.querySelector('#accueil .grille'); if(!g) return;
   let reserve=$('tuilesReserve'); if(!reserve){ reserve=document.createElement('div'); reserve.id='tuilesReserve'; reserve.className='cache'; g.after(reserve); }
-  const liste=(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT).filter(k=>TUILES[k]);
+  const liste=(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT).filter(k=>TUILES[k] && rubriqueVisible(k));
   // crée les tuiles qui n'existent pas encore
   Object.entries(TUILES).forEach(([k,[ico,nom,action,fond]])=>{
     if(document.querySelector(`[data-tuile="${k}"]`) || !action) return;
@@ -3711,6 +3734,134 @@ function suivreVue(v, el){
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVue) suiviVue.envoyer(); });
 
 
+
+// ---------------------------------------------------------------- Annuaire / Sécurité / Documents
+const RUBRIQUES={
+  annuaire:{ico:'📞',nom:'Annuaire',sous:'Les numéros utiles',coul:'#1f8a8a',dossier:'Service',titre:'Nom',texte:'Fonction',vide:"Les numéros utiles de l'usine arrivent bientôt."},
+  securite:{ico:'🦺',nom:'Sécurité',sous:"Les consignes de sécurité et d'urgence",coul:'#c0392b',dossier:'Thème',titre:'Titre',texte:'Consigne',vide:'Les consignes de sécurité arrivent bientôt.'},
+  documents:{ico:'📁',nom:'Documents',sous:'Procédures, notes et fiches',coul:'#b7791f',dossier:'Dossier',titre:'Titre',texte:'Description (facultatif)',vide:'Les documents arrivent bientôt.'}};
+let nbRubriques=null, rubCourante='annuaire', fichesCache={}, fiCherche='';
+const peutContenu = () => !!(moi && (moi.est_admin || moi.droit_contenu));
+const rubriqueVisible = k => k==='expeditions' ? false : !RUBRIQUES[k] || peutContenu() || (nbRubriques && nbRubriques[k]>0);
+async function chargerRubriques(){
+  const {data,error}=await sb.from('app_fiches').select('rubrique');
+  nbRubriques={annuaire:0,securite:0,documents:0};
+  if(!error) (data||[]).forEach(x=>nbRubriques[x.rubrique]=(nbRubriques[x.rubrique]||0)+1);
+  majRubriquesMenu();
+}
+function majRubriquesMenu(){
+  document.querySelectorAll('[data-rub]').forEach(li=>li.classList.toggle('cache', !rubriqueVisible(li.dataset.rub)));
+  dessinerTuilesAccueil();
+}
+function ouvrirFiches(r){ rubCourante=r; fiCherche=''; menu(false); aller('fiches'); }
+async function afficherFiches(){
+  const R=RUBRIQUES[rubCourante];
+  $('fiEntete').style.background=R.coul; $('fiTitre').textContent=R.ico+' '+R.nom; $('fiSous').textContent=R.sous;
+  if(!fichesCache[rubCourante]) $('fiCorps').innerHTML='<p class="sous" style="padding:20px">Chargement…</p>';
+  else dessinerFiches();
+  const {data,error}=await sb.from('app_fiches').select('*').eq('rubrique',rubCourante);
+  if(error){ $('fiCorps').innerHTML='<p class="sous" style="padding:20px">Erreur de chargement.</p>'; return; }
+  fichesCache[rubCourante]=data||[];
+  if(nbRubriques){ nbRubriques[rubCourante]=data.length; majRubriquesMenu(); }
+  await chargerUrlsPhotos(data.map(f=>f.fichier).filter(Boolean));
+  if(vueCourante==='fiches') dessinerFiches();
+}
+const triTexte=(a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'});
+function iconeFichier(f){ return /\.pdf$/i.test(f.nom_fichier||f.fichier) ? '📄' : '🖼️'; }
+function dessinerFiches(){
+  const R=RUBRIQUES[rubCourante], toutes=fichesCache[rubCourante]||[];
+  const q=sansAccent(fiCherche.trim().toLowerCase());
+  const liste=toutes.filter(f=>!q || sansAccent([f.dossier,f.titre,f.texte,f.tel].join(' ').toLowerCase()).includes(q))
+    .sort((a,b)=>triTexte(a.dossier||'~',b.dossier||'~')||triTexte(a.titre,b.titre));
+  let h='';
+  if(peutContenu()) h+=`<div style="padding:16px 16px 0"><button class="btn" onclick="editerFiche()">➕ Ajouter</button></div>`;
+  if(toutes.length>5 || q) h+=`<div style="padding:12px 16px 0"><input type="search" id="fiQ" placeholder="🔎 Rechercher" value="${esc(fiCherche)}" oninput="fiCherche=this.value;dessinerFiches();const e=$('fiQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>`;
+  if(!toutes.length){
+    h+=`<div class="vide-joli"><div class="e">${R.ico}</div><b>Rien pour le moment</b><p class="sous">${R.vide}</p></div>`;
+  } else if(!liste.length){
+    h+=`<p class="sous" style="padding:20px 16px">Aucun résultat.</p>`;
+  } else {
+    let dossier=null;
+    liste.forEach(f=>{
+      if(f.dossier!==dossier){ if(dossier!==null) h+='</div>'; dossier=f.dossier; h+=`<h3 class="fi-dossier">${esc(dossier||'Divers')}</h3><div class="fi-groupe">`; }
+      h+=ficheHTML(f);
+    });
+    h+='</div>';
+  }
+  $('fiCorps').innerHTML=h;
+}
+function ficheHTML(f){
+  const ed=peutContenu()?`<button class="fi-ed" onclick="event.stopPropagation();editerFiche('${f.id}')" aria-label="Modifier">✏️</button>`:'';
+  const pj=f.fichier?`<button class="fi-pj" onclick="event.stopPropagation();ouvrirFichierFiche('${f.id}')">${iconeFichier(f)} ${esc(f.nom_fichier||'Ouvrir le fichier')}</button>`:'';
+  const lien=f.lien?`<a class="fi-pj" href="${esc(f.lien)}" target="_blank" rel="noopener">🔗 Ouvrir le lien</a>`:'';
+  if(rubCourante==='annuaire'){
+    const tel=(f.tel||'').replace(/[^\d+]/g,'');
+    return `<div class="fi-item"><div class="fi-txt"><b>${esc(f.titre)}</b>${f.texte?`<span>${esc(f.texte)}</span>`:''}${f.tel?`<span class="fi-num">${esc(f.tel)}</span>`:''}</div>
+      ${tel?`<a class="fi-appel" href="tel:${tel}" aria-label="Appeler"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></a>`:''}${ed}</div>`;
+  }
+  if(rubCourante==='securite')
+    return `<details class="fi-item fi-det"><summary><b>${esc(f.titre)}</b>${ed}</summary><div class="fi-contenu">${esc(f.texte)}</div>${pj}</details>`;
+  const ouvrir=f.fichier?`ouvrirFichierFiche('${f.id}')`:(f.lien?`window.open('${esc(f.lien)}','_blank')`:'');
+  return `<div class="fi-item" ${ouvrir?`onclick="${ouvrir}" style="cursor:pointer"`:''}><div class="fi-ico">${f.fichier?iconeFichier(f):(f.lien?'🔗':'📝')}</div>
+    <div class="fi-txt"><b>${esc(f.titre)}</b>${f.texte?`<span>${esc(f.texte)}</span>`:''}<small>Mis à jour le ${new Date(f.modifie_le).toLocaleDateString('fr-FR')}</small></div>${ed}</div>`;
+}
+async function ouvrirFichierFiche(id){
+  const f=(fichesCache[rubCourante]||[]).find(x=>x.id===id); if(!f?.fichier) return;
+  await chargerUrlsPhotos([f.fichier]); const url=urlsPhotos[f.fichier];
+  if(!url) return toast('Fichier introuvable');
+  if(/\.pdf$/i.test(f.fichier)) window.open(url,'_blank'); else { voirPhoto(url); }
+}
+function editerFiche(id){
+  const R=RUBRIQUES[rubCourante], f=id?(fichesCache[rubCourante]||[]).find(x=>x.id===id):{dossier:'',titre:'',texte:'',tel:'',lien:'',fichier:'',nom_fichier:''};
+  const dossiers=[...new Set((fichesCache[rubCourante]||[]).map(x=>x.dossier).filter(Boolean))].sort(triTexte);
+  let html=`<label>${R.dossier}</label><input id="fiD" list="fiDL" value="${esc(f.dossier)}" placeholder="ex. ${rubCourante==='annuaire'?'Maintenance':rubCourante==='securite'?'Incendie':'Procédures'}">
+    <datalist id="fiDL">${dossiers.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+    <label>${R.titre}</label><input id="fiT" value="${esc(f.titre)}">`;
+  if(rubCourante==='annuaire') html+=`<label>${R.texte}</label><input id="fiX" value="${esc(f.texte)}"><label>Téléphone</label><input id="fiTel" type="tel" value="${esc(f.tel)}" placeholder="02 97 …">`;
+  else html+=`<label>${R.texte}</label><textarea id="fiX" rows="${rubCourante==='securite'?7:3}">${esc(f.texte)}</textarea>`;
+  if(rubCourante!=='annuaire'){
+    html+=`<label>Fichier joint (PDF ou photo${rubCourante==='securite'?', facultatif':''})</label>
+      ${f.fichier?`<p class="sous" style="margin:4px 0">Actuel : ${iconeFichier(f)} ${esc(f.nom_fichier||'fichier')} <label class="coche" style="display:inline-flex;margin-left:6px"><input type="checkbox" id="fiSupF"> retirer</label></p>`:''}
+      <input id="fiF" type="file" accept="application/pdf,image/*">`;
+    if(rubCourante==='documents') html+=`<label>… ou un lien internet (facultatif)</label><input id="fiL" type="url" value="${esc(f.lien)}" placeholder="https://…">`;
+  }
+  ouvrirFeuille(id?'Modifier':'Ajouter — '+R.nom, html, ()=>sauverFiche(id), id?()=>supprimerFiche(id):null);
+}
+async function sauverFiche(id){
+  const ancien=id?(fichesCache[rubCourante]||[]).find(x=>x.id===id):null;
+  const v={rubrique:rubCourante, dossier:$('fiD').value.trim(), titre:$('fiT').value.trim(), texte:$('fiX').value.trim(),
+    modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
+  if(!v.titre){ toast('Il faut un '+RUBRIQUES[rubCourante].titre.toLowerCase()); return false; }
+  if($('fiTel')) v.tel=$('fiTel').value.trim();
+  if($('fiL')) v.lien=$('fiL').value.trim();
+  let aSupprimer=null;
+  const fic=$('fiF')?.files?.[0];
+  try{
+    if(fic){
+      if(fic.size>15e6){ toast('Fichier trop lourd (15 Mo maximum)'); return false; }
+      toast('Envoi du fichier…');
+      const pdf=/pdf/i.test(fic.type)||/\.pdf$/i.test(fic.name);
+      const blob=pdf?fic:await compresserPhoto(fic,2400,0.88);
+      const chemin=`docs/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${pdf?'pdf':'jpg'}`;
+      const {error}=await sb.storage.from('alertes').upload(chemin, blob, {contentType:pdf?'application/pdf':'image/jpeg'});
+      if(error) throw error;
+      v.fichier=chemin; v.nom_fichier=fic.name.replace(/\.[^.]+$/,'')+(pdf?'.pdf':''); aSupprimer=ancien?.fichier||null;
+    } else if($('fiSupF')?.checked){ v.fichier=''; v.nom_fichier=''; aSupprimer=ancien?.fichier||null; }
+    if(rubCourante==='documents' && !(v.fichier ?? ancien?.fichier) && !v.lien && !v.texte){ toast('Ajoute un fichier, un lien ou une description'); return false; }
+    const {error}= id ? await sb.from('app_fiches').update(v).eq('id',id) : await sb.from('app_fiches').insert(v);
+    if(error) throw error;
+    if(aSupprimer) sb.storage.from('alertes').remove([aSupprimer]).then(()=>{});
+    toast('Enregistré ✅'); afficherFiches();
+  }catch(e){ toast('Erreur : '+(e.message||e)); return false; }
+}
+async function supprimerFiche(id){
+  const f=(fichesCache[rubCourante]||[]).find(x=>x.id===id);
+  if(!await demander(`Supprimer « ${f?.titre||''} » ?`,'Supprimer')) return false;
+  const {error}=await sb.from('app_fiches').delete().eq('id',id);
+  if(error){ toast('Erreur : '+error.message); return false; }
+  if(f?.fichier) sb.storage.from('alertes').remove([f.fichier]).then(()=>{});
+  toast('Supprimé'); afficherFiches();
+}
 // ---------------------------------------------------------------- Menu de la semaine (photo du menu du self)
 let repasCfg=null;
 function semaineAuto(quand){ // jeudi → dimanche : c'est le menu de la semaine suivante
