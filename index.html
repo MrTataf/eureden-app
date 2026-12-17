@@ -931,6 +931,7 @@
   .repas-vieux{background:#fff4dc;color:#7a5410;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 10px;position:relative}
   .vide-joli{text-align:center;padding:50px 24px}.vide-joli .e{font-size:54px}.vide-joli b{display:block;font-size:17px;margin:8px 0 4px}
   /* Annuaire / Sécurité / Documents */
+  .fi-haut{padding:16px 16px 0}
   .fi-dossier{margin:20px 16px 8px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--gris)}
   .fi-groupe{margin:0 16px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.05)}
   .fi-item{display:flex;align-items:center;gap:12px;padding:14px 14px;border-bottom:1px solid var(--bord)}
@@ -1029,7 +1030,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3737,7 +3738,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVu
 
 // ---------------------------------------------------------------- Annuaire / Sécurité / Documents
 const RUBRIQUES={
-  annuaire:{ico:'📞',nom:'Annuaire',sous:'Les numéros utiles',coul:'#1f8a8a',dossier:'Service',titre:'Nom',texte:'Fonction',vide:"Les numéros utiles de l'usine arrivent bientôt."},
+  annuaire:{ico:'📞',nom:'Annuaire',sous:'Les numéros utiles',coul:'#1f8a8a',dossier:'',titre:'Nom',texte:'Fonction (facultatif)',vide:"Les numéros utiles de l'usine arrivent bientôt."},
   securite:{ico:'🦺',nom:'Sécurité',sous:"Les consignes de sécurité et d'urgence",coul:'#c0392b',dossier:'Thème',titre:'Titre',texte:'Consigne',vide:'Les consignes de sécurité arrivent bientôt.'},
   documents:{ico:'📁',nom:'Documents',sous:'Procédures, notes et fiches',coul:'#b7791f',dossier:'Dossier',titre:'Titre',texte:'Description (facultatif)',vide:'Les documents arrivent bientôt.'}};
 let nbRubriques=null, rubCourante='annuaire', fichesCache={}, fiCherche='';
@@ -3757,10 +3758,10 @@ function ouvrirFiches(r){ rubCourante=r; fiCherche=''; menu(false); aller('fiche
 async function afficherFiches(){
   const R=RUBRIQUES[rubCourante];
   $('fiEntete').style.background=R.coul; $('fiTitre').textContent=R.ico+' '+R.nom; $('fiSous').textContent=R.sous;
-  if(!fichesCache[rubCourante]) $('fiCorps').innerHTML='<p class="sous" style="padding:20px">Chargement…</p>';
+  if(!fichesCache[rubCourante]){ $('fiCorps').dataset.vue=''; $('fiCorps').innerHTML='<p class="sous" style="padding:20px">Chargement…</p>'; }
   else dessinerFiches();
   const {data,error}=await sb.from('app_fiches').select('*').eq('rubrique',rubCourante);
-  if(error){ $('fiCorps').innerHTML='<p class="sous" style="padding:20px">Erreur de chargement.</p>'; return; }
+  if(error){ $('fiCorps').dataset.vue=''; $('fiCorps').innerHTML='<p class="sous" style="padding:20px">Erreur de chargement.</p>'; return; }
   fichesCache[rubCourante]=data||[];
   if(nbRubriques){ nbRubriques[rubCourante]=data.length; majRubriquesMenu(); }
   await chargerUrlsPhotos(data.map(f=>f.fichier).filter(Boolean));
@@ -3771,24 +3772,30 @@ function iconeFichier(f){ return /\.pdf$/i.test(f.nom_fichier||f.fichier) ? '�
 function dessinerFiches(){
   const R=RUBRIQUES[rubCourante], toutes=fichesCache[rubCourante]||[];
   const q=sansAccent(fiCherche.trim().toLowerCase());
-  const liste=toutes.filter(f=>!q || sansAccent([f.dossier,f.titre,f.texte,f.tel].join(' ').toLowerCase()).includes(q))
+  const liste=toutes.filter(f=>!q || (sansAccent([f.dossier,f.titre,f.texte,f.tel].join(' ').toLowerCase()).includes(q) || (q.replace(/\D/g,'').length>1 && (f.tel||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')))))
     .sort((a,b)=>triTexte(a.dossier||'~',b.dossier||'~')||triTexte(a.titre,b.titre));
+  if(!$('fiListe') || $('fiCorps').dataset.vue!==rubCourante){
+    $('fiCorps').dataset.vue=rubCourante;
+    $('fiCorps').innerHTML=`<div class="fi-haut"><input type="search" id="fiQ" placeholder="🔎 Rechercher${rubCourante==='annuaire'?' un nom ou un numéro':''}" value="${esc(fiCherche)}" oninput="fiCherche=this.value;dessinerFiches()">
+      ${peutContenu()?`<button class="btn" style="margin-top:10px" onclick="editerFiche()">➕ Ajouter</button>`:''}</div><div id="fiListe"></div>`;
+  }
+  $('fiQ').classList.toggle('cache', !toutes.length);
   let h='';
-  if(peutContenu()) h+=`<div style="padding:16px 16px 0"><button class="btn" onclick="editerFiche()">➕ Ajouter</button></div>`;
-  if(toutes.length>5 || q) h+=`<div style="padding:12px 16px 0"><input type="search" id="fiQ" placeholder="🔎 Rechercher" value="${esc(fiCherche)}" oninput="fiCherche=this.value;dessinerFiches();const e=$('fiQ');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>`;
+  const plat = rubCourante==='annuaire';
   if(!toutes.length){
     h+=`<div class="vide-joli"><div class="e">${R.ico}</div><b>Rien pour le moment</b><p class="sous">${R.vide}</p></div>`;
   } else if(!liste.length){
     h+=`<p class="sous" style="padding:20px 16px">Aucun résultat.</p>`;
   } else {
     let dossier=null;
-    liste.forEach(f=>{
+    if(plat){ liste.sort((a,b)=>triTexte(a.titre,b.titre)); h+='<div class="fi-groupe" style="margin-top:16px">'+liste.map(ficheHTML).join('')+'</div>'; }
+    else liste.forEach(f=>{
       if(f.dossier!==dossier){ if(dossier!==null) h+='</div>'; dossier=f.dossier; h+=`<h3 class="fi-dossier">${esc(dossier||'Divers')}</h3><div class="fi-groupe">`; }
       h+=ficheHTML(f);
     });
-    h+='</div>';
+    if(!plat) h+='</div>';
   }
-  $('fiCorps').innerHTML=h;
+  $('fiListe').innerHTML=h;
 }
 function ficheHTML(f){
   const ed=peutContenu()?`<button class="fi-ed" onclick="event.stopPropagation();editerFiche('${f.id}')" aria-label="Modifier">✏️</button>`:'';
@@ -3814,8 +3821,8 @@ async function ouvrirFichierFiche(id){
 function editerFiche(id){
   const R=RUBRIQUES[rubCourante], f=id?(fichesCache[rubCourante]||[]).find(x=>x.id===id):{dossier:'',titre:'',texte:'',tel:'',lien:'',fichier:'',nom_fichier:''};
   const dossiers=[...new Set((fichesCache[rubCourante]||[]).map(x=>x.dossier).filter(Boolean))].sort(triTexte);
-  let html=`<label>${R.dossier}</label><input id="fiD" list="fiDL" value="${esc(f.dossier)}" placeholder="ex. ${rubCourante==='annuaire'?'Maintenance':rubCourante==='securite'?'Incendie':'Procédures'}">
-    <datalist id="fiDL">${dossiers.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
+  let html=(rubCourante==='annuaire' ? '' : `<label>${R.dossier}</label><input id="fiD" list="fiDL" value="${esc(f.dossier)}" placeholder="ex. ${rubCourante==='securite'?'Incendie':'Procédures'}">
+    <datalist id="fiDL">${dossiers.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>`)+`
     <label>${R.titre}</label><input id="fiT" value="${esc(f.titre)}">`;
   if(rubCourante==='annuaire') html+=`<label>${R.texte}</label><input id="fiX" value="${esc(f.texte)}"><label>Téléphone</label><input id="fiTel" type="tel" value="${esc(f.tel)}" placeholder="02 97 …">`;
   else html+=`<label>${R.texte}</label><textarea id="fiX" rows="${rubCourante==='securite'?7:3}">${esc(f.texte)}</textarea>`;
@@ -3829,7 +3836,7 @@ function editerFiche(id){
 }
 async function sauverFiche(id){
   const ancien=id?(fichesCache[rubCourante]||[]).find(x=>x.id===id):null;
-  const v={rubrique:rubCourante, dossier:$('fiD').value.trim(), titre:$('fiT').value.trim(), texte:$('fiX').value.trim(),
+  const v={rubrique:rubCourante, dossier:$('fiD')?.value.trim()||'', titre:$('fiT').value.trim(), texte:$('fiX').value.trim(),
     modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
   if(!v.titre){ toast('Il faut un '+RUBRIQUES[rubCourante].titre.toLowerCase()); return false; }
   if($('fiTel')) v.tel=$('fiTel').value.trim();
