@@ -899,6 +899,17 @@
   #accueil header.compact::after{display:none}
   #accueil header.compact .salut h1,#accueil header.compact .salut p{text-shadow:0 1px 6px rgba(0,0,0,.45)}
   #accueil .meteo{margin-top:-58px}
+
+  /* Formules v2 : libellé, couleur, réglages par % de Proteilic */
+  .fo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+  .fo-chips span{font-size:12.5px;font-weight:700;background:#eef1ef;color:var(--texte);border-radius:8px;padding:4px 9px}
+  .fo-chips span.fam{background:#fff4dc;color:#9a6a00}
+  .fo-titre b{font-size:24px!important;letter-spacing:0!important}
+  .fo-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .fo-var-haut{display:flex;align-items:center;justify-content:space-between}.fo-var-haut h3{margin:0}
+  .fo-var-haut button{width:36px;height:36px;border-radius:10px;border:1px solid var(--bord);background:#fff}
+  #foCherche{letter-spacing:0!important;font-size:17px!important}
+  .fo-item .fo-n span{font-size:16px!important}
 </style>
 </head>
 <body>
@@ -982,7 +993,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 9.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 9.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1186,6 +1197,11 @@
       <p class="sous">Elles apparaissent dans le menu déroulant « Famille » des formules des presses.</p>
       <div id="listeFamilles"></div>
       <div class="fam-ajout"><input id="famNouvelle" placeholder="Nouvelle famille (ex. Volaille)" maxlength="40"><button class="btn or" onclick="ajouterFamille()">➕</button></div>
+    </div>
+    <div class="bloc">
+      <h3>⚙️ Noms des presses</h3>
+      <p class="sous">Utilisés dans les fiches des formules (ex. « Ligne 6 – Presse 6/2 »).</p>
+      <div id="listePressesAdmin"></div>
     </div>
   </div>
   <div id="adm_postes" class="cache">
@@ -2132,7 +2148,7 @@ function choixCouleurs(actuelle){
 function ongletAdmin(t){
   ['comptes','horaires','postes','familles','accueil','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else if(t==='familles') afficherFamillesAdmin(); else if(t==='accueil') afficherTuilesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='familles'){ afficherFamillesAdmin(); afficherPressesAdmin(); } else if(t==='accueil') afficherTuilesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
 }
 // ---------------------------------------------------------------- Admin : contrôle de l'appli
 async function controleApp(){
@@ -3246,50 +3262,67 @@ async function supprimerMessagePoste(id, poste){
   toast('Message supprimé'); chargerMessagesPoste(poste);
 }
 
-// --- Formules : liste + recherche par numéro
+// --- Formules : liste + recherche par libellé ou par code
+const sansAccent = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let PRESSES_NOMS=['Ligne 1','Ligne 2','Ligne 3','Ligne 4','Ligne 5','Ligne 6'];
+const nomPresse = n => PRESSES_NOMS[n-1] || ('Ligne '+n);
+async function chargerNomsPresses(){
+  const {data}=await sb.from('app_config').select('valeur').eq('cle','presses_noms').maybeSingle();
+  if(Array.isArray(data?.valeur)) PRESSES_NOMS=Array.from({length:NB_PRESSES},(_,i)=>data.valeur[i]||('Ligne '+(i+1)));
+}
+// Chaque formule a une ou plusieurs « variantes » (une par % de Proteilic), chacune avec ses réglages par presse
+function variantesDe(f){
+  if(Array.isArray(f.variantes) && f.variantes.length) return f.variantes;
+  const p=f.presses||{}; const ks=Object.keys(p).filter(k=>{ const x=p[k]; return x&&(x.t||x.v||x.r||x.on); });
+  if(!ks.length) return [];
+  const pr={}; ks.forEach(k=>{ const x=p[k]; pr[k]={v:x.v||'',t:x.t||'',d:x.d||'',r:x.r||''}; });
+  return [{prot:'', presses:pr}];
+}
+const pressesDe = f => [...new Set(variantesDe(f).flatMap(v=>Object.keys(v.presses||{}).map(Number)))].sort((a,b)=>a-b);
 async function chargerFormules(forcer){
   if(foListe && !forcer) return true;
-  const {data,error}=await sb.from('app_formules').select('*').order('numero');
+  const {data,error}=await sb.from('app_formules').select('*');
   if(error){ toast('Erreur : '+error.message); return false; }
-  foListe=data; return true;
+  foListe=data.sort((a,b)=>(a.nom||'').localeCompare(b.nom||'','fr',{sensitivity:'base'})); return true;
 }
 async function dessinerFormules(){
   $('csChemin').textContent = cheminCs();
   const dejaLa=!!foListe;
   $('csCorps').innerHTML = barreCs('Formules (paramètres)') + `<div class="fo-haut">
-      <input id="foCherche" type="search" inputmode="numeric" maxlength="6" placeholder="🔍 Numéro de formule" value="${esc(foRecherche)}" oninput="foRecherche=this.value.replace(/\\D/g,'');this.value=foRecherche;listerFormules()" autocomplete="off">
+      <input id="foCherche" type="search" placeholder="🔍 Nom ou code de la formule" value="${esc(foRecherche)}" oninput="foRecherche=this.value;listerFormules()" autocomplete="off">
       ${peutFormules()?`<div class="fo-actions"><button class="btn or" onclick="nouvelleFormule()">➕ Nouvelle formule</button>${moi.est_admin?`<button class="btn clair" onclick="ouvrirImportFormules()">📥 Coller</button>`:''}</div>`:''}
     </div><div id="foResultats"><p class="sous" style="padding:16px">Chargement…</p></div>`;
   if(dejaLa) listerFormules();
-  await chargerFamilles(true);
+  await Promise.all([chargerFamilles(true), chargerNomsPresses()]);
   if(await chargerFormules(true)) listerFormules();
 }
 function listerFormules(){
   const z=$('foResultats'); if(!z || !foListe) return;
-  const q=foRecherche, res=q ? foListe.filter(f=>f.numero.startsWith(q)) : foListe, MAX=60;
-  let h=`<p class="fo-compte">${q ? `${res.length} formule${res.length>1?'s':''} commençant par ${esc(q)}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
-  h+=res.slice(0,MAX).map(f=>{ return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><b>${f.numero}</b><div class="fo-n"><span>${esc(f.nom||'')}</span>${nomFamille(f.famille_id)?`<i>${esc(nomFamille(f.famille_id))}</i>`:''}</div><em>›</em></button>`; }).join('');
-  if(res.length>MAX) h+=`<p class="fo-compte">… et ${res.length-MAX} autres : tape plus de chiffres.</p>`;
-  if(!res.length) h+= q.length===6
-    ? `<div class="info-vide">La formule <b>${q}</b> n'est pas encore enregistrée.${peutFormules()?`<br><button class="btn or" style="margin-top:12px" onclick="nouvelleFormule('${q}')">➕ Créer la formule ${q}</button>`:''}</div>`
-    : `<div class="info-vide">${foListe.length?'Aucune formule ne commence par ces chiffres.':'Aucune formule pour l\'instant.'}</div>`;
+  const mots=sansAccent(foRecherche).split(/\s+/).filter(Boolean), MAX=60;
+  const res = mots.length ? foListe.filter(f=>{ const t=sansAccent(`${f.nom} ${f.numero||''} ${nomFamille(f.famille_id)} ${f.couleur||''}`); return mots.every(m=>t.includes(m)); }) : foListe;
+  let h=`<p class="fo-compte">${mots.length ? `${res.length} résultat${res.length>1?'s':''}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
+  h+=res.slice(0,MAX).map(f=>`<button class="fo-item" onclick="csAller('fiche:${f.id}')"><div class="fo-n"><span>${esc(f.nom||'(sans nom)')}</span><i>${[f.numero?'n° '+f.numero:'', nomFamille(f.famille_id)].filter(Boolean).map(esc).join(' · ')}</i></div><em>›</em></button>`).join('');
+  if(res.length>MAX) h+=`<p class="fo-compte">… et ${res.length-MAX} autres : précise ta recherche.</p>`;
+  if(!res.length) h+=`<div class="info-vide">${foListe.length?'Aucune formule ne correspond.':'Aucune formule pour l\'instant.'}${peutFormules()&&mots.length?`<br><button class="btn or" style="margin-top:12px" onclick="nouvelleFormule()">➕ Créer une formule</button>`:''}</div>`;
   z.innerHTML=h;
 }
-const pressesDe = f => Array.from({length:NB_PRESSES},(_,i)=>i+1).filter(n=>{ const p=(f.presses||{})[n]; return p && (p.t||p.v||p.r||p.on); });
-const avecUnite = (v,u) => v && /^[\d.,\s]+$/.test(v) ? `${v} ${u}` : (v||'—');
 
 // --- Fiche d'une formule
 async function dessinerFiche(id){
   if(!await chargerFormules()) return;
-  await chargerFamilles();
+  await Promise.all([chargerFamilles(), chargerNomsPresses()]);
   const f=foListe.find(x=>x.id===id); if(!f){ toast('Formule introuvable'); return csRetour(); }
   foCourante=f;
-  const pr=pressesDe(f);
-  let h=barreCs('Formule '+f.numero)+`<div class="rl-section"><div class="fo-titre"><b>${f.numero}</b>${f.nom?`<span>${esc(f.nom)}</span>`:''}</div>${nomFamille(f.famille_id)?`<div class="fo-fam" style="margin:-4px 0 12px">🧾 ${esc(nomFamille(f.famille_id))}</div>`:''}`;
-  h+= pr.length ? `<table class="fo-table"><thead><tr><th>Presse</th><th>Température</th><th>Vitesse</th></tr></thead><tbody>`+
-      pr.map(n=>{ const p=f.presses[n]; return `<tr><td><b>Presse ${n}</b></td><td>${esc(avecUnite(p.t,'°C'))}</td><td>${esc(p.v||'—')}</td></tr>${p.r?`<tr class="fo-rem"><td colspan="3">💬 ${esc(p.r)}</td></tr>`:''}`; }).join('')+`</tbody></table>`
-    : '<p class="sous">Aucune presse renseignée.</p>';
-  h+='</div>';
+  const vars=variantesDe(f);
+  let h=barreCs(f.nom||'Formule')+`<div class="rl-section"><div class="fo-titre"><b>${esc(f.nom||'(sans nom)')}</b></div>
+    <div class="fo-chips">${f.numero?`<span>n° ${esc(f.numero)}</span>`:''}${nomFamille(f.famille_id)?`<span class="fam">🧾 ${esc(nomFamille(f.famille_id))}</span>`:''}${f.couleur?`<span>🎨 ${esc(f.couleur)}</span>`:''}</div></div>`;
+  if(!vars.length) h+='<div class="rl-section"><p class="sous">Aucun réglage renseigné.</p></div>';
+  vars.forEach(v=>{
+    const ps=Object.keys(v.presses||{}).map(Number).sort((a,b)=>a-b);
+    h+=`<div class="rl-section">${v.prot?`<h3>Proteilic ${esc(v.prot)}</h3>`:(vars.length>1?'<h3>Réglages</h3>':'')}
+      <table class="fo-table"><thead><tr><th>Presse</th><th>Vit.</th><th>T°</th><th>Dura</th></tr></thead><tbody>`+
+      ps.map(n=>{ const p=v.presses[n]; return `<tr><td><b>${esc(nomPresse(n))}</b></td><td>${esc(p.v||'—')}</td><td>${esc(p.t||'—')}</td><td>${esc(p.d||'—')}</td></tr>${p.r?`<tr class="fo-rem"><td colspan="4">💬 ${esc(p.r)}</td></tr>`:''}`; }).join('')+`</tbody></table></div>`;
+  });
   if(f.remarques) h+=`<div class="rl-section"><h3>📝 Remarques</h3><div class="fo-texte">${esc(f.remarques)}</div></div>`;
   if(f.photos?.length){
     await chargerUrlsPhotos(f.photos);
@@ -3302,27 +3335,34 @@ async function dessinerFiche(id){
 }
 
 // --- Création / modification (réservé aux personnes autorisées)
-function nouvelleFormule(num=''){ if(!peutFormules()) return; foEdit={id:null, numero:num, nom:'', famille_id:null, presses:{}, remarques:'', photos:[]}; csAller('edition'); }
-function modifierFormule(){ if(!peutFormules()||!foCourante) return; foEdit=JSON.parse(JSON.stringify(foCourante)); foEdit.presses=foEdit.presses||{}; foEdit.photos=foEdit.photos||[]; csAller('edition'); }
+function nouvelleFormule(){ if(!peutFormules()) return; foEdit={id:null, numero:'', nom:foRecherche&&!/^\d+$/.test(foRecherche.trim())?foRecherche.trim():'', famille_id:null, couleur:'', variantes:[{prot:'',presses:{}}], remarques:'', photos:[]}; csAller('edition'); }
+function modifierFormule(){ if(!peutFormules()||!foCourante) return; foEdit=JSON.parse(JSON.stringify(foCourante)); foEdit.variantes=JSON.parse(JSON.stringify(variantesDe(foCourante))); if(!foEdit.variantes.length) foEdit.variantes=[{prot:'',presses:{}}]; foEdit.photos=foEdit.photos||[]; csAller('edition'); }
+function blocVariante(v,i){
+  let h=`<div class="rl-section fo-var" data-i="${i}"><div class="fo-var-haut"><h3>Réglages ${foEdit.variantes.length>1?i+1:''}</h3>${foEdit.variantes.length>1?`<button onclick="retirerVariante(${i})" aria-label="Retirer">🗑</button>`:''}</div>
+    <label>Proteilic (facultatif)</label><input data-prot value="${esc(v.prot||'')}" placeholder="ex. 2 %" inputmode="decimal">
+    <p class="sous" style="margin:8px 0 4px">Coche les presses où passe cette formule.</p>`;
+  for(let n=1;n<=NB_PRESSES;n++){
+    const p=(v.presses||{})[n]||{}, on=!!(v.presses||{})[n];
+    h+=`<div class="fo-presse ${on?'on':''}" data-n="${n}">
+      <label class="coche"><input type="checkbox" ${on?'checked':''} onchange="this.closest('.fo-presse').classList.toggle('on',this.checked)"> <b>${esc(nomPresse(n))}</b></label>
+      <div class="fo-champs"><div class="fo-3"><div><label>Vit.</label><input data-c="v" value="${esc(p.v||'')}" inputmode="decimal"></div>
+        <div><label>T°</label><input data-c="t" value="${esc(p.t||'')}"></div><div><label>Dura</label><input data-c="d" value="${esc(p.d||'')}" inputmode="decimal"></div></div>
+        <label>Remarque</label><input data-c="r" value="${esc(p.r||'')}" placeholder="facultatif"></div></div>`;
+  }
+  return h+'</div>';
+}
 async function dessinerEditionFormule(){
   if(!foEdit) return csRetour();
-  await chargerFamilles(true);
+  await Promise.all([chargerFamilles(true), chargerNomsPresses()]);
   const f=foEdit;
-  let h=barreCs(f.id?'Modifier '+f.numero:'Nouvelle formule')+`<div class="rl-section">
-    <label>Numéro de formule (6 chiffres)</label><input id="foNum" inputmode="numeric" maxlength="6" value="${esc(f.numero)}" placeholder="123456" style="font-size:20px;letter-spacing:3px;font-weight:800">
-    <label>Nom (facultatif)</label><input id="foNom" value="${esc(f.nom||'')}" placeholder="ex. Porc croissance">
+  let h=barreCs(f.id?'Modifier la formule':'Nouvelle formule')+`<div class="rl-section">
+    <label>Libellé de la formule</label><input id="foNom" value="${esc(f.nom||'')}" placeholder="ex. Axo boost GV" style="font-size:18px;font-weight:700">
+    <label>Code (6 chiffres, facultatif)</label><input id="foNum" inputmode="numeric" maxlength="6" value="${esc(f.numero||'')}" placeholder="123456">
     <label>Famille</label><select id="foFam"><option value="">— Aucune —</option>${(familles||[]).map(x=>`<option value="${x.id}" ${x.id===f.famille_id?'selected':''}>${esc(x.nom)}</option>`).join('')}</select>
-    ${!(familles||[]).length && moi.est_admin?'<p class="sous" style="margin:4px 0 0">Les familles se créent dans Administration › 🧾 Familles.</p>':''}</div>
-    <div class="rl-section"><h3>⚙️ Presses</h3><p class="sous" style="margin:0 0 6px">Coche seulement les presses où passe cette formule.</p>`;
-  for(let n=1;n<=NB_PRESSES;n++){
-    const p=f.presses[n]||{}, on=!!(p.t||p.v||p.r||p.on);
-    h+=`<div class="fo-presse ${on?'on':''}" data-n="${n}">
-      <label class="coche"><input type="checkbox" ${on?'checked':''} onchange="this.closest('.fo-presse').classList.toggle('on',this.checked)"> <b>Presse ${n}</b></label>
-      <div class="fo-champs"><div class="fo-2"><div><label>Température (°C)</label><input data-c="t" inputmode="decimal" value="${esc(p.t||'')}"></div>
-        <div><label>Vitesse</label><input data-c="v" inputmode="decimal" value="${esc(p.v||'')}"></div></div>
-        <label>Remarque presse ${n}</label><input data-c="r" value="${esc(p.r||'')}" placeholder="facultatif"></div></div>`;
-  }
-  h+=`</div><div class="rl-section"><h3>📝 Remarques particulières</h3><textarea id="foRem" rows="3" placeholder="facultatif">${esc(f.remarques||'')}</textarea></div>
+    <label>Couleur du granulé</label><input id="foCoul" value="${esc(f.couleur||'')}" placeholder="ex. Foncé"></div>
+    <div id="foVars">${f.variantes.map(blocVariante).join('')}</div>
+    <div style="padding:0 16px"><button class="btn clair" onclick="ajouterVariante()">➕ Ajouter des réglages pour un autre % de Proteilic</button></div>
+    <div class="rl-section"><h3>📝 Remarques particulières</h3><textarea id="foRem" rows="3" placeholder="facultatif">${esc(f.remarques||'')}</textarea></div>
     <div class="rl-section"><h3>📷 Photo de la fiche papier <span class="sous" style="font-weight:500">(facultatif)</span></h3><div class="fo-photos" id="foPhotos"></div>
       <button class="btn clair" onclick="ajouterPhotoFormule()">📷 Ajouter une photo</button></div>
     <div style="padding:6px 16px 24px"><button class="btn or" id="btnFoSauver" onclick="sauverFormule()">✅ Enregistrer</button>
@@ -3330,15 +3370,15 @@ async function dessinerEditionFormule(){
   $('csCorps').innerHTML=h; dessinerPhotosEdition();
 }
 function lireEditionFormule(){
-  foEdit.numero=$('foNum').value.replace(/\D/g,''); foEdit.nom=$('foNom').value.trim(); foEdit.famille_id=$('foFam').value||null; foEdit.remarques=$('foRem').value.trim();
-  const pr={};
-  document.querySelectorAll('.fo-presse').forEach(b=>{
-    if(!b.querySelector('input[type=checkbox]').checked) return;
-    const x={on:true}; b.querySelectorAll('input[data-c]').forEach(i=>{ const v=i.value.trim(); if(v) x[i.dataset.c]=v; });
-    pr[b.dataset.n]=x;
+  foEdit.nom=$('foNom').value.trim(); foEdit.numero=$('foNum').value.replace(/\D/g,''); foEdit.famille_id=$('foFam').value||null; foEdit.couleur=$('foCoul').value.trim(); foEdit.remarques=$('foRem').value.trim();
+  foEdit.variantes=[...document.querySelectorAll('.fo-var')].map(b=>{
+    const pr={};
+    b.querySelectorAll('.fo-presse').forEach(x=>{ if(!x.querySelector('input[type=checkbox]').checked) return; const o={}; x.querySelectorAll('input[data-c]').forEach(i=>{ o[i.dataset.c]=i.value.trim(); }); pr[x.dataset.n]=o; });
+    return {prot:b.querySelector('[data-prot]').value.trim(), presses:pr};
   });
-  foEdit.presses=pr;
 }
+function ajouterVariante(){ lireEditionFormule(); foEdit.variantes.push({prot:'',presses:{}}); $('foVars').innerHTML=foEdit.variantes.map(blocVariante).join(''); $('foVars').lastElementChild.scrollIntoView({behavior:'smooth'}); }
+async function retirerVariante(i){ if(!await demander('Retirer ces réglages ?','Retirer')) return; lireEditionFormule(); foEdit.variantes.splice(i,1); $('foVars').innerHTML=foEdit.variantes.map(blocVariante).join(''); }
 async function dessinerPhotosEdition(){
   const z=$('foPhotos'); if(!z) return;
   await chargerUrlsPhotos(foEdit.photos);
@@ -3353,30 +3393,44 @@ async function ajouterPhotoFormule(){
 async function sauverFormule(){
   lireEditionFormule();
   const f=foEdit;
-  if(!/^\d{6}$/.test(f.numero)) return toast('Le numéro doit faire 6 chiffres');
-  if(!Object.keys(f.presses).length && !await demander('Aucune presse cochée. Enregistrer quand même ?','Enregistrer')) return;
-  await chargerFormules();
-  const doublon=foListe.find(x=>x.numero===f.numero && x.id!==f.id);
-  if(doublon) return toast(`La formule ${f.numero} existe déjà`);
-  const ligne={numero:f.numero, nom:f.nom, famille_id:f.famille_id||null, presses:f.presses, remarques:f.remarques, photos:f.photos, modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
+  if(!f.nom) return toast('Le libellé est obligatoire');
+  if(f.numero && !/^\d{6}$/.test(f.numero)) return toast('Le code doit faire 6 chiffres (ou rester vide)');
+  const vars=f.variantes.filter(v=>v.prot||Object.keys(v.presses).length);
+  if(!vars.some(v=>Object.keys(v.presses).length) && !await demander('Aucune presse cochée. Enregistrer quand même ?','Enregistrer')) return;
+  await chargerFormules(true);
+  if(f.numero && foListe.find(x=>x.numero===f.numero && x.id!==f.id)) return toast(`Le code ${f.numero} existe déjà`);
+  if(foListe.find(x=>sansAccent(x.nom)===sansAccent(f.nom) && x.id!==f.id) && !await demander(`Une formule « ${f.nom} » existe déjà. Enregistrer quand même ?`,'Enregistrer')) return;
+  const ligne={numero:f.numero||null, nom:f.nom, famille_id:f.famille_id||null, couleur:f.couleur, variantes:vars, presses:{}, remarques:f.remarques, photos:f.photos, modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
   const b=$('btnFoSauver'); occupe(b,true);
   const r = f.id ? await sb.from('app_formules').update(ligne).eq('id',f.id).select().single()
                  : await sb.from('app_formules').insert(ligne).select().single();
   occupe(b,false);
   if(r.error) return toast('Pas enregistré : '+r.error.message);
   await chargerFormules(true);
-  const id=r.data?.id || foListe.find(x=>x.numero===f.numero)?.id;
-  foEdit=null; toast(`Formule ${f.numero} enregistrée ✅`);
+  const id=r.data?.id || foListe.find(x=>x.nom===f.nom)?.id;
+  foEdit=null; toast(`« ${f.nom} » enregistrée ✅`);
   csPile.pop(); if(csPile[csPile.length-1]?.startsWith('fiche:')) csPile.pop();
   csAller('fiche:'+id);
 }
 async function supprimerFormule(){
-  if(!foEdit?.id || !await demander(`Supprimer définitivement la formule ${foEdit.numero} ?`,'Supprimer')) return;
+  if(!foEdit?.id || !await demander(`Supprimer définitivement « ${foEdit.nom} » ?`,'Supprimer')) return;
   const {error}=await sb.from('app_formules').delete().eq('id',foEdit.id);
   if(error) return toast('Erreur : '+error.message);
   if(foEdit.photos?.length) sb.storage.from('alertes').remove(foEdit.photos).then(()=>{});
   toast('Formule supprimée'); foEdit=null; await chargerFormules(true);
   csPile=csPile.filter(x=>!x.startsWith('fiche:') && x!=='edition'); afficherConsignes();
+}
+// --- Administration : noms des 6 lignes / presses
+async function afficherPressesAdmin(){
+  await chargerNomsPresses();
+  $('listePressesAdmin').innerHTML=PRESSES_NOMS.map((n,i)=>`<label>Presse ${i+1}</label><input data-presse="${i}" value="${esc(n)}" maxlength="40">`).join('')+
+    `<button class="btn" style="margin-top:12px" onclick="sauverNomsPresses()">Enregistrer les noms</button>`;
+}
+async function sauverNomsPresses(){
+  const l=[...document.querySelectorAll('[data-presse]')].map((i,k)=>i.value.trim()||('Ligne '+(k+1)));
+  const {error}=await sb.from('app_config').upsert({cle:'presses_noms', valeur:l});
+  if(error) return toast('Erreur : '+error.message);
+  PRESSES_NOMS=l; toast('Noms des presses enregistrés ✅');
 }
 
 // --- Familles de formules (gérées dans Administration)
@@ -3417,25 +3471,29 @@ async function supprimerFamille(id){
 }
 
 // --- Import en masse (admin) : une ligne par formule
-// 123456 | Nom | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: remarques générales
+// Axo boost GV | code: 123456 | fam: Bovin | coul: Foncé | prot: 2 % | 6: 32 / 64 / 96,000 | 3: 10 / 63 / 97,500 | prot: 5 % | 6: 30 / 50 / 96,500 | rem: texte
 let foImport=[];
 function lireLigneFormule(l){
   const t=l.split('|').map(x=>x.trim()).filter(Boolean); if(!t.length) return null;
-  const num=t.shift().replace(/\s/g,'');
-  if(!/^\d{6}$/.test(num)) return {erreur:`« ${l.slice(0,30)} » : numéro invalide`};
-  const f={numero:num, nom:'', presses:{}, remarques:''};
+  const f={nom:t.shift(), numero:null, couleur:'', variantes:[], presses:{}, remarques:''};
+  if(!f.nom) return {erreur:`« ${l.slice(0,30)} » : libellé manquant`};
+  let cur=null; const variante=()=>{ if(!cur){ cur={prot:'',presses:{}}; f.variantes.push(cur); } return cur; };
   for(const x of t){
-    let m=x.match(/^(?:p|presse)?\s*([1-9])\s*:\s*(.*)$/i);
-    if(m){ const n=+m[1]; if(n>NB_PRESSES) return {erreur:`${num} : presse ${n} inconnue`};
-      const [tp='',vi='',...re]=m[2].split('/').map(s=>s.trim()); const p={on:true}; if(tp&&tp!=='-') p.t=tp; if(vi&&vi!=='-') p.v=vi; if(re.join('/').trim()) p.r=re.join('/').trim(); f.presses[n]=p; continue; }
+    let m=x.match(/^(?:p|presse|ligne)?\s*([1-9])\s*:\s*(.*)$/i);
+    if(m){ const n=+m[1]; if(n>NB_PRESSES) return {erreur:`${f.nom} : presse ${n} inconnue`};
+      const [v='',tp='',d='',...re]=m[2].split('/').map(s=>s.trim()); const o={}; if(v&&v!=='-') o.v=v; if(tp&&tp!=='-') o.t=tp; if(d&&d!=='-') o.d=d; if(re.join('/').trim()) o.r=re.join('/').trim(); variante().presses[n]=o; continue; }
+    m=x.match(/^prot\w*\s*:\s*(.*)$/i); if(m){ cur={prot:m[1].trim(),presses:{}}; f.variantes.push(cur); continue; }
+    m=x.match(/^code\s*:\s*(\d{6})$/i); if(m){ f.numero=m[1]; continue; }
+    m=x.match(/^coul\w*\s*:\s*(.*)$/i); if(m){ f.couleur=m[1].trim(); continue; }
     m=x.match(/^rem\s*:\s*(.*)$/i); if(m){ f.remarques=m[1]; continue; }
-    m=x.match(/^fam\s*:\s*(.*)$/i); if(m){ const fa=(familles||[]).find(y=>y.nom.toLowerCase()===m[1].trim().toLowerCase()); if(!fa) return {erreur:`${num} : famille « ${m[1].trim()} » inconnue`}; f.famille_id=fa.id; continue; }
-    f.nom=f.nom?f.nom+' '+x:x;
+    m=x.match(/^fam\s*:\s*(.*)$/i); if(m){ const fa=(familles||[]).find(y=>sansAccent(y.nom)===sansAccent(m[1].trim())); if(!fa) return {erreur:`${f.nom} : famille « ${m[1].trim()} » inconnue`}; f.famille_id=fa.id; continue; }
+    return {erreur:`${f.nom} : « ${x} » non compris`};
   }
   return f;
 }
+const memeFormule = (a,b) => (a.numero&&b.numero) ? a.numero===b.numero : sansAccent(a.nom)===sansAccent(b.nom);
 function ouvrirImportFormules(){
-  ouvrirFeuille('📥 Coller des formules', `<p class="fo-imp-aide">Une formule par ligne :<code>123456 | Nom | fam: Porc | 1: 78 / 85 / remarque | 3: 80 / 82 | rem: texte</code></p>
+  ouvrirFeuille('📥 Coller des formules', `<p class="fo-imp-aide">Une formule par ligne :<code>Axo boost GV | code: 123456 | coul: Foncé | prot: 2 % | 6: 32 / 64 / 96,000 | 3: 10 / 63 / 97,500 | prot: 5 % | 6: 30 / 50 / 96,500</code></p>
     <textarea id="foImpTxt" rows="8" oninput="apercuImportFormules()"></textarea><div id="foImpApercu" class="sous" style="margin-top:8px"></div>
     <div id="foImpAide" class="imp-aide cache"><b>❓ Comment ça marche</b><ol>
       <li>Prends en photo tes fiches papier de formules, bien à plat et lisibles.</li>
@@ -3444,8 +3502,8 @@ function ouvrirImportFormules(){
       <li>Reviens ici : appui long dans la case, puis <b>Coller</b>.</li>
       <li>Regarde l'aperçu sous la case : ✅ formules lues, ⚠️ déjà existantes (elles seront remplacées), ❌ lignes refusées avec la raison.</li>
       <li>Si tout est bon, touche <b>Enregistrer</b>.</li></ol>
-      <p>💡 Une formule déjà enregistrée est remplacée en entier par la nouvelle ligne (ses photos sont gardées).</p>
-      <p>💡 Les familles doivent d'abord exister dans Administration › 🧾 Familles.</p></div>`,
+      <p>💡 Une formule déjà enregistrée (même code, ou même libellé) est remplacée en entier par la nouvelle ligne (ses photos sont gardées).</p>
+      <p>💡 Les chiffres « 6: » « 3: »… sont les numéros des presses (Administration › 🧾 Familles › Noms des presses).</p></div>`,
     validerImportFormules, null, 'Enregistrer');
   avecAide(()=>{ const a=$('foImpAide'); a.classList.toggle('cache'); if(!a.classList.contains('cache')) a.scrollIntoView({behavior:'smooth',block:'start'}); });
 }
@@ -3454,7 +3512,7 @@ async function apercuImportFormules(){
   const lignes=$('foImpTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);
   const res=lignes.map(lireLigneFormule).filter(Boolean), err=res.filter(r=>r.erreur);
   foImport=res.filter(r=>!r.erreur);
-  const rempl=foImport.filter(f=>foListe.some(x=>x.numero===f.numero)).length;
+  const rempl=foImport.filter(f=>foListe.some(x=>memeFormule(x,f))).length;
   $('foImpApercu').innerHTML=`✅ ${foImport.length} formule${foImport.length>1?'s':''} lue${foImport.length>1?'s':''}`+(rempl?` · ⚠️ ${rempl} existe${rempl>1?'nt':''} déjà et ser${rempl>1?'ont':'a'} remplacée${rempl>1?'s':''}`:'')+
     (err.length?`<br>❌ ${err.length} ligne${err.length>1?'s':''} ignorée${err.length>1?'s':''} :<br>`+err.map(e=>esc(e.erreur)).join('<br>'):'');
 }
@@ -3463,7 +3521,7 @@ async function validerImportFormules(){
   if(!foImport.length){ toast('Rien à enregistrer'); return false; }
   const qui=moi.libelle||moi.login, maint=new Date().toISOString();
   const nouv=[], maj=[];
-  foImport.forEach(f=>{ const e=foListe.find(x=>x.numero===f.numero); const l={...f, modifie_le:maint, modifie_par:qui}; if(e) maj.push([e.id,l]); else nouv.push({...l, photos:[]}); });
+  foImport.forEach(f=>{ const e=foListe.find(x=>memeFormule(x,f)); const l={...f, modifie_le:maint, modifie_par:qui}; if(e){ if(!l.numero) delete l.numero; maj.push([e.id,l]); } else nouv.push({...l, photos:[]}); });
   if(nouv.length){ const {error}=await sb.from('app_formules').insert(nouv); if(error){ toast('Erreur : '+error.message); return false; } }
   for(const [id,l] of maj){ const {error}=await sb.from('app_formules').update(l).eq('id',id); if(error){ toast('Erreur : '+error.message); return false; } }
   toast(`${foImport.length} formule${foImport.length>1?'s':''} enregistrée${foImport.length>1?'s':''} ✅`);
