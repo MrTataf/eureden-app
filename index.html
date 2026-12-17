@@ -877,6 +877,19 @@
   .lv-suiv span{width:46px;height:70px;border-radius:9px;overflow:hidden;background:#1f5a3a;display:grid;place-items:center;flex:none}.lv-suiv span img{width:100%;height:100%;object-fit:cover}
   .lv-suiv b{flex:1;font-size:14px}.lv-suiv em{font-style:normal;color:#9fb5a8;font-size:12px}
   .vi-ta{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa}
+
+  /* Statistiques vidéos (admin) */
+  .vs-bloc{margin:14px 16px 0;background:#fff;border:1px solid var(--bord);border-radius:18px;padding:12px 14px}
+  .vs-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.vs-l b{font-size:15px}.vs-l span{color:var(--gris);font-size:12.5px;font-weight:600}
+  .vs-go{display:flex;align-items:baseline;gap:8px;margin-top:6px}.vs-go span{font-size:20px;font-weight:800;color:var(--vert)}.vs-go small{color:var(--gris);font-size:12px}
+  .barre-go{height:8px;border-radius:4px;background:#e7ece9;margin-top:6px;overflow:hidden}.barre-go i{display:block;height:100%;border-radius:4px}
+  .vs-alerte{margin-top:10px;background:#fdecea;color:#9b2c1f;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.5}
+  .vid-stat{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11.5px;font-weight:800;padding:3px 7px;border-radius:8px}
+  .vs-chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+  .vs-chiffres div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 4px;text-align:center}.vs-chiffres b{display:block;font-size:16px}.vs-chiffres small{color:#9fb5a8;font-size:10.5px}
+  .vs-pers{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);margin-top:6px}
+  .vs-pers b{font-size:14px}.vs-pers span{color:#9fb5a8;font-size:12px}
+  .vs-pers.trop{background:rgba(224,75,58,.18)}.vs-pers.trop span{color:#ffb4a8}
 </style>
 </head>
 <body>
@@ -960,7 +973,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 9.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 9.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2132,6 +2145,9 @@ async function controleApp(){
   if(nonActives.length) P.push(['ℹ️','Comptes pas encore activés', nonActives.map(c=>nomC(c)+` · code ${esc(c.code||'')}`), 'Le collègue n\'a pas encore choisi son mot de passe.']);
   const absents=actifs.filter(c=>c.user_id && c.vu_le && (auj-new Date(c.vu_le))>30*864e5);
   if(absents.length) P.push(['ℹ️','Pas venus depuis plus de 30 jours', absents.map(c=>nomC(c)+' · '+new Date(c.vu_le).toLocaleDateString('fr-FR')), '']);
+  // Vidéos regardées trop souvent
+  try{ await chargerStatsVideos(); if(!videos.length){ const r=await sb.from('app_videos').select('id,titre'); videos=r.data||[]; }
+    const al=alertesVues(); if(al.length) P.push(['⚠️',`Vidéos vues plus de ${VUES_ALERTE} fois en 30 jours`, al.map(a=>`${esc(a.nom)} · ${a.c} fois « ${esc(videos.find(v=>v.id===a.v)?.titre||'?')} »`), 'Chaque lecture consomme de la bande passante (100 Go par mois). Un petit rappel peut suffire.']); }catch(e){}
   // Planning
   const lignesLibres=salaries.filter(s=>!s.compte_id);
   if(lignesLibres.length) P.push(['ℹ️','Lignes du planning sans compte', lignesLibres.map(s=>esc(s.nom)), 'Normal si ces collègues n\'ont pas encore de compte.']);
@@ -3459,21 +3475,23 @@ async function afficherVideos(){
   if(!moi?.est_admin) q=q.eq('publie',true);
   const {data,error}=await q;
   if(error){ z.innerHTML='<div class="info-vide">Impossible de charger les vidéos.</div>'; return; }
-  videos=data; dessinerVideos();
+  videos=data;
+  if(moi?.est_admin){ await chargerStatsVideos(); videos.forEach(v=>tailleFichier(v)); }
+  dessinerVideos();
 }
 function dessinerVideos(){
   const cats=[...new Set(videos.map(v=>v.categorie).filter(Boolean))];
   if(vidCat!=='tout' && !cats.includes(vidCat)) vidCat='tout';
   const vues=vuesVideos(), liste=videos.filter(v=>vidCat==='tout'||v.categorie===vidCat);
   let h='';
-  if(moi?.est_admin) h+=`<div style="padding:14px 16px 0"><button class="btn or" style="margin-top:0" onclick="editerVideo()">➕ Ajouter une vidéo</button></div>`;
+  if(moi?.est_admin) h+=blocStatsAdmin()+`<div style="padding:14px 16px 0"><button class="btn or" style="margin-top:0" onclick="editerVideo()">➕ Ajouter une vidéo</button></div>`;
   if(cats.length>1) h+=`<div class="vid-cats">${['tout',...cats].map(c=>`<button class="${c===vidCat?'on':''}" onclick="vidCat='${esc(c)}';dessinerVideos()">${c==='tout'?'Toutes':esc(c)}</button>`).join('')}</div>`;
   if(!liste.length) h+=`<div class="info-vide">Aucune vidéo pour l'instant.${moi?.est_admin?'<br>Touche « Ajouter une vidéo » pour commencer.':''}</div>`;
   h+=`<div class="vid-grille">`+liste.map(v=>{
     const nouveau=(Date.now()-new Date(v.cree_le))<14*864e5 && !vues.includes(v.id);
     return `<button class="vid-carte ${v.publie?'':'brouillon'}" onclick="lireVideo('${v.id}')">
       <div class="vid-mini">${v.miniature?`<img src="${esc(urlVideo(v.miniature))}" alt="" loading="lazy">`:'<span>🎬</span>'}
-        <i class="vid-play">▶</i>${v.duree_s?`<em>${dureeVid(v.duree_s)}</em>`:''}${nouveau?'<b class="vid-new">Nouveau</b>':''}${vues.includes(v.id)?'<b class="vid-vue">✓ Vue</b>':''}${!v.publie?'<b class="vid-new" style="background:#6b756f">Brouillon</b>':''}</div>
+        <i class="vid-play">▶</i>${v.duree_s?`<em>${dureeVid(v.duree_s)}</em>`:''}${nouveau?'<b class="vid-new">Nouveau</b>':''}${vues.includes(v.id)?'<b class="vid-vue">✓ Vue</b>':''}${!v.publie?'<b class="vid-new" style="background:#6b756f">Brouillon</b>':''}${moi?.est_admin?`<b class="vid-stat">👁 ${vuesStats.filter(x=>x.video_id===v.id).length}</b>`:''}</div>
       <div class="vid-txt"><b>${esc(v.titre)}</b>${v.categorie?`<small>${esc(v.categorie)}</small>`:''}</div></button>`;
   }).join('')+`</div>`;
   $('listeVideos').innerHTML=h;
@@ -3484,15 +3502,15 @@ function lireVideo(id){
   $('lecteurVideo').innerHTML=`<div class="lv-haut"><button onclick="fermerVideo()" aria-label="Fermer">✕</button><b>${esc(v.titre)}</b></div>
     <video id="lvVideo" src="${esc(urlVideo(v.fichier))}" ${v.miniature?`poster="${esc(urlVideo(v.miniature))}"`:''} controls playsinline autoplay preload="metadata"></video>
     <div class="lv-infos">${v.categorie?`<span class="lv-cat">${esc(v.categorie)}</span>`:''}<h2>${esc(v.titre)}</h2>${v.description?`<p>${esc(v.description)}</p>`:''}
-      ${moi?.est_admin?`<button class="btn clair" style="margin-top:12px" onclick="fermerVideo();editerVideo('${v.id}')">✏️ Modifier cette vidéo</button>`:''}
+      ${moi?.est_admin?`<button class="btn clair" style="margin-top:12px" onclick="fermerVideo();editerVideo('${v.id}')">✏️ Modifier cette vidéo</button>`+statsVideoHTML(v):''}
       ${suivantes.length?`<h3>À voir aussi</h3>`+suivantes.map(s=>`<button class="lv-suiv" onclick="lireVideo('${s.id}')"><span>${s.miniature?`<img src="${esc(urlVideo(s.miniature))}" alt="">`:'🎬'}</span><b>${esc(s.titre)}</b><em>${dureeVid(s.duree_s)}</em></button>`).join(''):''}</div>`;
   $('lecteurVideo').classList.add('vu'); document.body.style.overflow='hidden';
-  const el=$('lvVideo');
+  const el=$('lvVideo'); suivreVue(v, el); if(moi?.est_admin) tailleFichier(v);
   el.addEventListener('timeupdate',()=>{ if(el.duration && el.currentTime/el.duration>0.8){ const l=vuesVideos(); if(!l.includes(v.id)){ l.push(v.id); try{ localStorage.setItem('videosVues',JSON.stringify(l)); }catch(e){} } } });
   el.addEventListener('loadedmetadata',async()=>{ if(moi?.est_admin && !v.duree_s && el.duration){ v.duree_s=Math.round(el.duration); await sb.from('app_videos').update({duree_s:v.duree_s}).eq('id',v.id); } });
   el.addEventListener('error',()=>{ toast('Vidéo introuvable : vérifie le fichier dans le dossier videos/'); });
 }
-function fermerVideo(){ const el=$('lvVideo'); if(el) el.pause(); $('lecteurVideo').classList.remove('vu'); $('lecteurVideo').innerHTML=''; document.body.style.overflow=''; dessinerVideos(); }
+function fermerVideo(){ const el=$('lvVideo'); if(el) el.pause(); if(suiviVue){ suiviVue.envoyer(); suiviVue=null; } if(moi?.est_admin) chargerStatsVideos().then(dessinerVideos); $('lecteurVideo').classList.remove('vu'); $('lecteurVideo').innerHTML=''; document.body.style.overflow=''; dessinerVideos(); }
 function editerVideo(id){
   if(!moi?.est_admin) return;
   const v = id ? videos.find(x=>x.id===id) : {titre:'',description:'',categorie:'Presses',fichier:'',miniature:'',publie:true,ordre:0};
@@ -3515,6 +3533,57 @@ function editerVideo(id){
       toast('Vidéo enregistrée ✅'); afficherVideos();
     }, id ? async()=>{ if(!await demander('Retirer cette vidéo de la liste ?','Retirer')) return false; const {error}=await sb.from('app_videos').delete().eq('id',id); if(error){ toast('Erreur : '+error.message); return false; } toast('Vidéo retirée'); afficherVideos(); } : null, 'Enregistrer');
 }
+
+// --- Suivi des vues (visible seulement par l'admin)
+const VUES_ALERTE=10, QUOTA_GO=100;
+let vuesStats=[];
+const go = o => (o/1e9);
+const fmtGo = o => o>=1e9 ? (o/1e9).toFixed(2).replace('.',',')+' Go' : Math.round(o/1e6)+' Mo';
+async function chargerStatsVideos(){
+  const depuis=new Date(Date.now()-365*864e5).toISOString();
+  const {data}=await sb.from('app_videos_vues').select('video_id,compte_id,compte_nom,secondes,pourcent,octets,cree_le').gte('cree_le',depuis);
+  vuesStats=data||[];
+}
+function alertesVues(jours=30){
+  const lim=Date.now()-jours*864e5, n={};
+  vuesStats.filter(x=>new Date(x.cree_le)>lim).forEach(x=>{ const k=x.video_id+'|'+x.compte_id; (n[k]=n[k]||{v:x.video_id,nom:x.compte_nom,c:0}).c++; });
+  return Object.values(n).filter(x=>x.c>VUES_ALERTE).sort((a,b)=>b.c-a.c);
+}
+function blocStatsAdmin(){
+  const m0=new Date(); m0.setDate(1); m0.setHours(0,0,0,0);
+  const mois=vuesStats.filter(x=>new Date(x.cree_le)>=m0), oct=mois.reduce((s,x)=>s+(+x.octets||0),0), pct=Math.min(100,go(oct)/QUOTA_GO*100);
+  const al=alertesVues();
+  return `<div class="vs-bloc"><div class="vs-l"><b>📊 Ce mois-ci</b><span>${mois.length} vue${mois.length>1?'s':''} · ${new Set(mois.map(x=>x.compte_id)).size} personne${new Set(mois.map(x=>x.compte_id)).size>1?'s':''}</span></div>
+    <div class="vs-go"><span>${fmtGo(oct)} estimés</span><small>sur ${QUOTA_GO} Go par mois</small></div>
+    <div class="barre-go"><i style="width:${Math.max(pct,oct?1:0)}%;background:${pct>80?'#e04b3a':pct>50?'#f2a516':'#2e7d4f'}"></i></div>
+    ${al.length?`<div class="vs-alerte">⚠️ Vu plus de ${VUES_ALERTE} fois en 30 jours :<br>`+al.map(a=>`<b>${esc(a.nom)}</b> · ${a.c} fois « ${esc(videos.find(v=>v.id===a.v)?.titre||'?')} »`).join('<br>')+`</div>`:''}</div>`;
+}
+function statsVideoHTML(v){
+  const L=vuesStats.filter(x=>x.video_id===v.id); if(!L.length) return `<h3>📊 Statistiques (admin)</h3><p>Pas encore de vue.</p>`;
+  const par={}; L.forEach(x=>{ const p=(par[x.compte_id]=par[x.compte_id]||{nom:x.compte_nom,c:0,max:0,der:x.cree_le,c30:0}); p.c++; p.max=Math.max(p.max,+x.pourcent||0); if(x.cree_le>p.der) p.der=x.cree_le; if(Date.now()-new Date(x.cree_le)<30*864e5) p.c30++; });
+  const oct=L.reduce((s,x)=>s+(+x.octets||0),0), moy=Math.round(L.reduce((s,x)=>s+(+x.pourcent||0),0)/L.length);
+  return `<h3>📊 Statistiques (admin)</h3><div class="vs-chiffres"><div><b>${L.length}</b><small>vues</small></div><div><b>${Object.keys(par).length}</b><small>personnes</small></div><div><b>${moy} %</b><small>regardé en moyenne</small></div><div><b>${fmtGo(oct)}</b><small>estimés</small></div></div>`+
+    Object.values(par).sort((a,b)=>b.c-a.c).map(p=>`<div class="vs-pers ${p.c30>VUES_ALERTE?'trop':''}"><b>${esc(p.nom)}</b><span>${p.c} vue${p.c>1?'s':''} · jusqu'à ${p.max} % · ${ilYa(p.der)}</span></div>`).join('');
+}
+async function tailleFichier(v){
+  if(v.taille_octets) return;
+  try{ const r=await fetch(urlVideo(v.fichier),{method:'HEAD'}); const n=+r.headers.get('content-length'); if(n>0){ v.taille_octets=n; await sb.from('app_videos').update({taille_octets:n}).eq('id',v.id); } }catch(e){}
+}
+// Enregistre la vue de l'utilisateur pendant la lecture
+let suiviVue=null;
+function suivreVue(v, el){
+  suiviVue={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()), v, el, cree:false, sec:0, last:0, max:0, envoye:0};
+  const s=suiviVue;
+  const octets=()=>{ let fin=0; try{ for(let i=0;i<el.buffered.length;i++) fin=Math.max(fin,el.buffered.end(i)); }catch(e){} return el.duration&&v.taille_octets ? Math.round(v.taille_octets*Math.min(1,fin/el.duration)) : 0; };
+  const envoyer=async()=>{ if(!s.cree) return; const pct=el.duration?Math.round(s.max/el.duration*100):0;
+    await sb.from('app_videos_vues').update({secondes:Math.round(s.sec), pourcent:Math.min(100,pct), octets:octets()}).eq('id',s.id); s.envoye=Date.now(); };
+  s.envoyer=envoyer;
+  el.addEventListener('playing',async()=>{ if(s.cree) return; s.cree=true;
+    await sb.from('app_videos_vues').insert({id:s.id, video_id:v.id, compte_id:moi.id, compte_nom:moi.libelle||moi.login, secondes:0, pourcent:0, octets:octets()}); });
+  el.addEventListener('timeupdate',()=>{ const t=el.currentTime, d=t-s.last; if(d>0&&d<2) s.sec+=d; s.last=t; s.max=Math.max(s.max,t); if(Date.now()-s.envoye>15000) envoyer(); });
+  el.addEventListener('pause',envoyer); el.addEventListener('ended',envoyer);
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVue) suiviVue.envoyer(); });
 
 // ---------------------------------------------------------------- Actu agricole
 async function afficherActus(forcer){
