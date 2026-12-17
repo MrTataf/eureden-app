@@ -847,6 +847,36 @@
   /* Mode utilisateur classique */
   .btn-classique{width:calc(100% - 32px);margin:14px 16px 0}
   #bandeauClassique{display:block;width:100%;padding:8px 12px;background:#fff4dc;color:#7a5200;font-size:12.5px;font-weight:700;text-align:center;border-bottom:1px solid #f2d27a}
+
+  /* Vidéos */
+  .vid-cats{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 2px;scrollbar-width:none}.vid-cats::-webkit-scrollbar{display:none}
+  .vid-cats button{flex:none;padding:8px 14px;border-radius:20px;border:1px solid var(--bord);background:#fff;font-weight:700;font-size:13.5px;color:var(--gris)}
+  .vid-cats button.on{background:var(--vert);border-color:var(--vert);color:#fff}
+  .vid-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 16px 24px}
+  .vid-carte{display:block;text-align:left;background:none;border:none;padding:0}
+  .vid-carte.brouillon{opacity:.6}
+  .vid-mini{position:relative;aspect-ratio:9/14;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#1f5a3a,#14251c);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .vid-mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .vid-mini span{font-size:40px}
+  .vid-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.9);color:#1f5a3a;font-style:normal;font-size:20px;display:grid;place-items:center;padding-left:4px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .vid-mini em{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-style:normal;font-size:12px;font-weight:700;padding:3px 7px;border-radius:8px}
+  .vid-new,.vid-vue{position:absolute;left:8px;top:8px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;background:#e04b3a;color:#fff}
+  .vid-vue{background:rgba(255,255,255,.92);color:#1f5a3a}
+  .vid-txt{padding:8px 2px 0}.vid-txt b{display:block;font-size:14.5px;line-height:1.3;color:var(--texte)}.vid-txt small{color:var(--gris);font-size:12px;font-weight:600}
+  #lecteurVideo{position:fixed;inset:0;z-index:300;background:#0d1612;color:#fff;overflow-y:auto;display:none}
+  #lecteurVideo.vu{display:block}
+  .lv-haut{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(13,22,18,.92)}
+  .lv-haut button{width:40px;height:40px;border-radius:12px;border:none;background:rgba(255,255,255,.12);color:#fff;font-size:18px;flex:none}
+  .lv-haut b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #lvVideo{display:block;width:100%;max-height:72vh;background:#000}
+  .lv-infos{padding:16px 16px calc(30px + env(safe-area-inset-bottom))}
+  .lv-cat{display:inline-block;font-size:12px;font-weight:800;color:#1c2420;background:#f2a516;border-radius:8px;padding:3px 9px}
+  .lv-infos h2{margin:10px 0 6px;font-size:21px}.lv-infos p{margin:0;color:#b9c9bf;font-size:14.5px;line-height:1.5;white-space:pre-wrap}
+  .lv-infos h3{margin:22px 0 8px;font-size:15px;color:#b9c9bf}
+  .lv-suiv{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:14px;border:none;background:rgba(255,255,255,.06);color:#fff;text-align:left;margin-top:8px}
+  .lv-suiv span{width:46px;height:70px;border-radius:9px;overflow:hidden;background:#1f5a3a;display:grid;place-items:center;flex:none}.lv-suiv span img{width:100%;height:100%;object-fit:cover}
+  .lv-suiv b{flex:1;font-size:14px}.lv-suiv em{font-style:normal;color:#9fb5a8;font-size:12px}
+  .vi-ta{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa}
 </style>
 </head>
 <body>
@@ -920,6 +950,7 @@
     <li><button onclick="bientot('Sécurité')"><span class="e">🦺</span>Sécurité</button></li>
     <li><button onclick="bientot('Documents')"><span class="e">📁</span>Documents</button></li>
     <li><button onclick="bientot('Annuaire')"><span class="e">📞</span>Annuaire</button></li>
+    <li><button onclick="aller('videos')"><span class="e">🎬</span>Vidéos</button></li>
     <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
     <li class="seulAdmin cache"><button onclick="location.href='jeu.html'"><span class="e">🎮</span>Jeu : Granulés Express</button></li>
@@ -929,7 +960,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 9.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 9.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1020,6 +1051,10 @@
 <main id="consignes" class="vue">
   <div class="entete-vue" style="background:#b7791f"><h1>📋 Consignes</h1><p class="sous-entete" id="csChemin">Consignes</p></div>
   <div id="csCorps"></div>
+</main>
+<main id="videos" class="vue">
+  <div class="entete-vue" style="background:#1f3d5a"><h1>🎬 Vidéos</h1><p class="sous-entete">Comprendre l'usine en quelques minutes</p></div>
+  <div id="listeVideos"></div>
 </main>
 <main id="annonces" class="vue">
   <div class="entete-vue" style="background:#c77d0a"><h1>📢 Annonces</h1><p class="sous-entete">Les infos du site</p></div>
@@ -1300,6 +1335,7 @@
 </div>
 
 <!-- FEUILLE GÉNÉRIQUE -->
+<div id="lecteurVideo"></div>
 <div class="modale feuille" id="feuilleGen"><div class="boite">
   <h3 id="fgTitre"></h3>
   <div id="fgCorps"></div>
@@ -3038,6 +3074,7 @@ function aller(v, parRetour){
   if(v==='annonces') afficherAnnonces();
   if(v==='heures') afficherHeures();
   if(v==='actus') afficherActus();
+  if(v==='videos') afficherVideos();
   if(v==='consignes') afficherConsignes();
   if(v==='admin') ongletAdmin('comptes');
 }
@@ -3055,7 +3092,8 @@ const TUILES={
   planning:['📅','Planning',"aller('planning')",'#e3f6f7'],
   annonces:['📢','Annonces',"aller('annonces')",'#fff1dc'],
   expeditions:['🚚','Expéditions aliment',"bientot('Expéditions')",'#eef0f6'],
-  actus:['🌾','Actu agricole',"aller('actus')",'#eaf4e2']};
+  actus:['🌾','Actu agricole',"aller('actus')",'#eaf4e2'],
+  videos:['🎬','Vidéos',"aller('videos')",'#e4ecf6']};
 const TUILES_DEFAUT=['signalements','heures','consignes','securite','annuaire','documents'];
 let tuilesAccueil=null;
 function lireTuilesLocales(){ try{ const t=JSON.parse(localStorage.getItem('tuilesAccueil')||'null'); return Array.isArray(t)?t:null; }catch(e){ return null; } }
@@ -3407,6 +3445,77 @@ async function validerImportFormules(){
   await chargerFormules(true); listerFormules();
 }
 
+// ---------------------------------------------------------------- Vidéos explicatives
+// Les fichiers vidéo sont dans le dossier « videos/ » du site (GitHub) ; la liste est dans Supabase.
+const VID_CATS=['Presses','Fabrication','Chargement','Réception','Sécurité','Qualité','Général'];
+let videos=[], vidCat='tout', vidEdit=null;
+const urlVideo = f => /^https?:\/\//.test(f||'') ? f : 'videos/'+encodeURIComponent(f||'');
+const vuesVideos = () => { try{ return JSON.parse(localStorage.getItem('videosVues')||'[]'); }catch(e){ return []; } };
+const dureeVid = s => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}` : '';
+async function afficherVideos(){
+  const z=$('listeVideos');
+  if(!videos.length) z.innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
+  let q=sb.from('app_videos').select('*').order('ordre').order('cree_le',{ascending:false});
+  if(!moi?.est_admin) q=q.eq('publie',true);
+  const {data,error}=await q;
+  if(error){ z.innerHTML='<div class="info-vide">Impossible de charger les vidéos.</div>'; return; }
+  videos=data; dessinerVideos();
+}
+function dessinerVideos(){
+  const cats=[...new Set(videos.map(v=>v.categorie).filter(Boolean))];
+  if(vidCat!=='tout' && !cats.includes(vidCat)) vidCat='tout';
+  const vues=vuesVideos(), liste=videos.filter(v=>vidCat==='tout'||v.categorie===vidCat);
+  let h='';
+  if(moi?.est_admin) h+=`<div style="padding:14px 16px 0"><button class="btn or" style="margin-top:0" onclick="editerVideo()">➕ Ajouter une vidéo</button></div>`;
+  if(cats.length>1) h+=`<div class="vid-cats">${['tout',...cats].map(c=>`<button class="${c===vidCat?'on':''}" onclick="vidCat='${esc(c)}';dessinerVideos()">${c==='tout'?'Toutes':esc(c)}</button>`).join('')}</div>`;
+  if(!liste.length) h+=`<div class="info-vide">Aucune vidéo pour l'instant.${moi?.est_admin?'<br>Touche « Ajouter une vidéo » pour commencer.':''}</div>`;
+  h+=`<div class="vid-grille">`+liste.map(v=>{
+    const nouveau=(Date.now()-new Date(v.cree_le))<14*864e5 && !vues.includes(v.id);
+    return `<button class="vid-carte ${v.publie?'':'brouillon'}" onclick="lireVideo('${v.id}')">
+      <div class="vid-mini">${v.miniature?`<img src="${esc(urlVideo(v.miniature))}" alt="" loading="lazy">`:'<span>🎬</span>'}
+        <i class="vid-play">▶</i>${v.duree_s?`<em>${dureeVid(v.duree_s)}</em>`:''}${nouveau?'<b class="vid-new">Nouveau</b>':''}${vues.includes(v.id)?'<b class="vid-vue">✓ Vue</b>':''}${!v.publie?'<b class="vid-new" style="background:#6b756f">Brouillon</b>':''}</div>
+      <div class="vid-txt"><b>${esc(v.titre)}</b>${v.categorie?`<small>${esc(v.categorie)}</small>`:''}</div></button>`;
+  }).join('')+`</div>`;
+  $('listeVideos').innerHTML=h;
+}
+function lireVideo(id){
+  const v=videos.find(x=>x.id===id); if(!v) return;
+  const suivantes=videos.filter(x=>x.id!==id && (x.publie||moi?.est_admin) && (!v.categorie||x.categorie===v.categorie)).slice(0,4);
+  $('lecteurVideo').innerHTML=`<div class="lv-haut"><button onclick="fermerVideo()" aria-label="Fermer">✕</button><b>${esc(v.titre)}</b></div>
+    <video id="lvVideo" src="${esc(urlVideo(v.fichier))}" ${v.miniature?`poster="${esc(urlVideo(v.miniature))}"`:''} controls playsinline autoplay preload="metadata"></video>
+    <div class="lv-infos">${v.categorie?`<span class="lv-cat">${esc(v.categorie)}</span>`:''}<h2>${esc(v.titre)}</h2>${v.description?`<p>${esc(v.description)}</p>`:''}
+      ${moi?.est_admin?`<button class="btn clair" style="margin-top:12px" onclick="fermerVideo();editerVideo('${v.id}')">✏️ Modifier cette vidéo</button>`:''}
+      ${suivantes.length?`<h3>À voir aussi</h3>`+suivantes.map(s=>`<button class="lv-suiv" onclick="lireVideo('${s.id}')"><span>${s.miniature?`<img src="${esc(urlVideo(s.miniature))}" alt="">`:'🎬'}</span><b>${esc(s.titre)}</b><em>${dureeVid(s.duree_s)}</em></button>`).join(''):''}</div>`;
+  $('lecteurVideo').classList.add('vu'); document.body.style.overflow='hidden';
+  const el=$('lvVideo');
+  el.addEventListener('timeupdate',()=>{ if(el.duration && el.currentTime/el.duration>0.8){ const l=vuesVideos(); if(!l.includes(v.id)){ l.push(v.id); try{ localStorage.setItem('videosVues',JSON.stringify(l)); }catch(e){} } } });
+  el.addEventListener('loadedmetadata',async()=>{ if(moi?.est_admin && !v.duree_s && el.duration){ v.duree_s=Math.round(el.duration); await sb.from('app_videos').update({duree_s:v.duree_s}).eq('id',v.id); } });
+  el.addEventListener('error',()=>{ toast('Vidéo introuvable : vérifie le fichier dans le dossier videos/'); });
+}
+function fermerVideo(){ const el=$('lvVideo'); if(el) el.pause(); $('lecteurVideo').classList.remove('vu'); $('lecteurVideo').innerHTML=''; document.body.style.overflow=''; dessinerVideos(); }
+function editerVideo(id){
+  if(!moi?.est_admin) return;
+  const v = id ? videos.find(x=>x.id===id) : {titre:'',description:'',categorie:'Presses',fichier:'',miniature:'',publie:true,ordre:0};
+  vidEdit=v;
+  ouvrirFeuille(id?'✏️ Modifier la vidéo':'➕ Ajouter une vidéo', `<div style="text-align:left">
+    <label>Titre</label><input id="viTitre" value="${esc(v.titre)}" maxlength="80" placeholder="ex. Comment se pilote une presse">
+    <label>Catégorie</label><select id="viCat">${VID_CATS.map(c=>`<option ${c===v.categorie?'selected':''}>${c}</option>`).join('')}</select>
+    <label>Description (facultatif)</label><textarea id="viDesc" rows="3" class="vi-ta" maxlength="400">${esc(v.description||'')}</textarea>
+    <label>Fichier vidéo</label><input id="viFichier" value="${esc(v.fichier)}" placeholder="presse-granules.mp4" autocapitalize="off">
+    <label>Image de couverture (facultatif)</label><input id="viMini" value="${esc(v.miniature||'')}" placeholder="presse-granules.jpg" autocapitalize="off">
+    <p class="sous" style="margin:6px 0 0">Les fichiers se mettent sur GitHub, dans le dossier <b>videos/</b>. Tape ici juste leur nom.</p>
+    <label>Ordre d'affichage</label><input id="viOrdre" type="number" inputmode="numeric" value="${v.ordre||0}">
+    <label class="coche"><input type="checkbox" id="viPublie" ${v.publie?'checked':''}> 👁️ Visible par tout le monde</label></div>`,
+    async()=>{
+      const l={titre:$('viTitre').value.trim(), categorie:$('viCat').value, description:$('viDesc').value.trim(), fichier:$('viFichier').value.trim(), miniature:$('viMini').value.trim(), ordre:+$('viOrdre').value||0, publie:$('viPublie').checked};
+      if(!l.titre||!l.fichier){ toast('Le titre et le fichier sont obligatoires'); return false; }
+      if(l.fichier!==vidEdit.fichier) l.duree_s=null;
+      const r = vidEdit.id ? await sb.from('app_videos').update(l).eq('id',vidEdit.id) : await sb.from('app_videos').insert(l);
+      if(r.error){ toast('Erreur : '+r.error.message); return false; }
+      toast('Vidéo enregistrée ✅'); afficherVideos();
+    }, id ? async()=>{ if(!await demander('Retirer cette vidéo de la liste ?','Retirer')) return false; const {error}=await sb.from('app_videos').delete().eq('id',id); if(error){ toast('Erreur : '+error.message); return false; } toast('Vidéo retirée'); afficherVideos(); } : null, 'Enregistrer');
+}
+
 // ---------------------------------------------------------------- Actu agricole
 async function afficherActus(forcer){
   const zone=$('listeActus');
@@ -3702,6 +3811,7 @@ function retourApp(){
   if(document.body.classList.contains('menu-ouvert')){ menu(false); return true; }
   if(peinture){ basculerPeinture(); return true; }
   if(vueCourante==='relais' && (ouvert('rlForm') || ouvert('rlDetail'))){ chargerRelais(); return true; }
+  if($('lecteurVideo')?.classList.contains('vu')){ fermerVideo(); return true; }
   if(vueCourante==='consignes' && csPile.length>1){ csRetour(); return true; }
   if(pileVues.length){ aller(pileVues.pop(), true); return true; }
   if(vueCourante!=='accueil'){ aller('accueil', true); return true; }
