@@ -1014,7 +1014,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3713,8 +3713,8 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVu
 
 // ---------------------------------------------------------------- Menu de la semaine (photo du menu du self)
 let repasCfg=null;
-function semaineAuto(){ // jeudi → dimanche : c'est le menu de la semaine suivante
-  const auj=new Date(), l=lundiDe(auj); l.setHours(12,0,0,0); if([0,4,5,6].includes(auj.getDay())) l.setDate(l.getDate()+7); return l.toISOString().slice(0,10);
+function semaineAuto(quand){ // jeudi → dimanche : c'est le menu de la semaine suivante
+  const auj=quand?new Date(quand):new Date(), l=lundiDe(auj); l.setHours(12,0,0,0); if([0,4,5,6].includes(auj.getDay())) l.setDate(l.getDate()+7); return l.toISOString().slice(0,10);
 }
 function texteSemaine(iso){
   const l=new Date(iso+'T12:00:00'), v=new Date(l); v.setDate(v.getDate()+4);
@@ -3730,7 +3730,7 @@ async function afficherRepas(){
   if(repasCfg?.chemin){
     await chargerUrlsPhotos([repasCfg.chemin]);
     const url=urlsPhotos[repasCfg.chemin], d=new Date(repasCfg.le);
-    const sem=repasCfg.semaine;
+    const sem=repasCfg.semaine || semaineAuto(repasCfg.le);
     const fini = sem ? Date.now()>new Date(sem+'T12:00:00').getTime()+5*864e5 : Date.now()-d>7*864e5;
     $('repasInfo').textContent='Mis en ligne le '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
     h+=`<div class="repas-chic">${fini?'<p class="repas-vieux">⏳ Cette semaine est passée, le menu n\'est peut-être plus à jour.</p>':''}
