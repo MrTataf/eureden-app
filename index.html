@@ -1069,7 +1069,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3343,7 +3343,7 @@ function basculerTuile(k){ let l=[...(tuilesAccueil||lireTuilesLocales()||TUILES
 let vraiAdmin=false;
 const vueClassique = () => { try{ return localStorage.getItem('vueClassique')==='1'; }catch(e){ return false; } };
 function majModeClassique(){
-  try{ const m=sessionStorage.getItem('modeChange'); if(m){ sessionStorage.removeItem('modeChange'); setTimeout(()=>toast(m==='admin'?'👍 Mode admin':'👋 Mode utilisateur'),400); } }catch(e){}
+  try{ const m=sessionStorage.getItem('modeChange'); if(m){ sessionStorage.removeItem('modeChange');  } }catch(e){}
 }
 function basculerModeAdmin(){
   if(!vraiAdmin) return;
