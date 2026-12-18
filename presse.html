@@ -21,8 +21,8 @@
   .lot{margin-top:6px;height:22px;background:var(--carte);border:1px solid var(--ligne);border-radius:11px;position:relative;overflow:hidden}
   .lot i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2e7d4f,#53b27a);width:0}
   .lot span{position:relative;display:block;text-align:center;font-size:12px;font-weight:700;line-height:20px}
-  #scene{flex:1 1 180px;min-height:140px;position:relative;margin-top:6px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#22402f,#132119)}
-  #scene canvas{width:100%;height:100%;display:block}
+  #scene{flex:1 1 0;min-height:140px;position:relative;margin-top:6px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#22402f,#132119)}
+  #scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #conseil{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;text-align:center;transition:opacity .3s}
   #evenement{position:absolute;left:8px;right:8px;top:8px;background:#f2a516;color:#1c2420;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;text-align:center;display:none}
   .jauges{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
@@ -65,7 +65,7 @@
 <body>
 <div id="jeu">
   <div class="haut">
-    <div class="prod"><b id="pNom">—</b><small>Fiche <span class="consigne" id="pConsigne">—</span> · ≥ <span id="pCible">—</span> %</small></div>
+    <div class="prod"><b id="pNom">—</b><small>Habituel <span class="consigne" id="pConsigne">—</span> · ≥ <span id="pCible">—</span> %</small></div>
     <div class="chrono"><b id="tChrono">4:00</b><small>fin de poste</small></div>
   </div>
   <div class="lot"><i id="lotBarre"></i><span id="lotTxt">Lot : 0 / 8 t conformes</span></div>
@@ -91,10 +91,10 @@
   <div class="regles">
     🎯 Produis les <b>tonnes conformes</b> de chaque lot avant la fin du poste.<br>
     🌀 <b>Ampérage trop haut</b> ? Baisse l'alimentation.<br>
-    💧 <b>Ça colle, ça bourre</b> ? Baisse la vapeur.<br>
-    ↔️ <b>Les galets patinent</b> ? Resserre-les.<br>
-    ❄️ <b>Granulé friable</b> ? Monte la vapeur, resserre un peu.<br>
-    📋 Pars de la <b>fiche de la formule</b>… mais surveille : la farine et la presse changent en cours de poste !
+    💧 <b>Trop de vapeur, ça bourre</b> ? Baisse la vapeur.<br>
+    ❄️ <b>Granulé friable</b> ? Monte la vapeur.<br>
+    ⚙️ <b>Les galets</b> : on y touche peu, seulement s'ils patinent.<br>
+    📋 Pars des <b>réglages habituels</b> de la formule… mais surveille : la farine et la presse changent en cours de poste !
   </div>
   <button class="btn" id="jouer">▶ Prendre le poste</button>
   <div style="margin-top:10px;font-size:13.5px;opacity:.9" id="recIntro"></div>
@@ -132,8 +132,8 @@ const PRODUITS=[
   {nom:'Dinde finition',           T:72, G:.30, k:1.05, cible:95, collant:1.0},
 ];
 const EVENEMENTS=[
-  {t:'🌧️ Farine plus humide : ça va coller plus vite', f:s=>{s.hum=6;}},
-  {t:'⚙️ Galets qui s\'usent : l\'écartement s\'ouvre', f:s=>{s.usure+=.15;}},
+  {t:'🌧️ Farine plus humide : attention au bourrage', f:s=>{s.hum=6;}},
+  
   {t:'🧈 Plus de matière grasse : la presse force moins, qualité en baisse', f:s=>{s.gras=1;}},
   {t:'♨️ Vapeur instable : la température fait le yoyo', f:s=>{s.yoyo=1;}},
 ];
@@ -197,28 +197,28 @@ function pas(dt){
   S.L = Math.max(0, S.L + (Math.random()-.5)*2.2);
   // risque de bourrage
   const mouille=Math.max(0, S.T-(p.T+9-S.hum)) * p.collant;
-  const patine=Math.max(0, G-(p.G+.18));
+  const patine=Math.max(0, G-(p.G+.30));
   const surcharge=Math.max(0, S.L-100);
   const gain = mouille*5.5 + patine*95*(S.F/60) + surcharge*3.2;
   S.risque = Math.max(0, Math.min(100, S.risque + (gain>0? gain : -14)*dt));
   // qualité du granulé (durabilité)
-  S.Q = 99 - .55*Math.abs(S.T-p.T) - 35*Math.abs(G-p.G) - .3*Math.max(0,S.F-90) - S.hum*.25 - (S.gras?3:0) - (S.L<20&&S.F>0?2:0);
+  S.Q = 99 - .55*Math.abs(S.T-p.T) - 12*Math.abs(G-p.G) - .3*Math.max(0,S.F-90) - S.hum*.25 - (S.gras?3:0) - (S.L<20&&S.F>0?2:0);
   S.Q = Math.max(60, Math.min(99.5, S.Q));
   // production
   const t = S.F/100*.13*dt;
   if(S.Q>=p.cible){ S.conformes+=t; S.lotFait+=t; } else S.rebut+=t;
   if(S.lotFait>=S.lotBesoin){ S.lots++; bip(523,.1); setTimeout(()=>bip(659,.1),110); setTimeout(()=>bip(784,.2),220); vib(40); afficherEvt('✅ Lot terminé ! Changement de formule'); nouveauProduit(); }
   // conseils du chef d'équipe
-  if(mouille>0 && S.risque>15) conseil('💧 Ça colle… baisse la vapeur !');
+  if(mouille>0 && S.risque>15) conseil('💧 Trop de vapeur… baisse la température !');
   else if(patine>0 && S.risque>15) conseil('↔️ Les galets patinent : resserre-les !');
   else if(S.L>97) conseil('⚡ Ampérage trop haut : baisse l\'alimentation !');
   else if(S.Q<p.cible && S.T<p.T-4) conseil('❄️ Granulé friable : monte la vapeur.');
-  else if(S.Q<p.cible && Math.abs(G-p.G)>.08) conseil('⚙️ Qualité moyenne : regarde l\'écartement des galets.');
-  else if(S.Q<p.cible) conseil('🔎 Hors qualité : rapproche-toi de la fiche.');
+  else if(S.Q<p.cible && Math.abs(G-p.G)>.2) conseil('⚙️ Qualité moyenne : jette un œil à l\'écartement des galets.');
+  else if(S.Q<p.cible) conseil('🔎 Hors qualité : rapproche-toi des réglages habituels.');
   else if(S.L<55 && S.F<100) conseil('🐢 La presse se tourne les pouces : monte l\'alimentation.');
   else if(S.conseilT<=0) conseil('👍 Ça tourne bien. Production conforme.');
   S.conseilT-=dt;
-  if(S.risque>=100) bourrage(mouille>0?'Farine trop humide : ça a collé dans la filière.':patine>0?'Les galets ont patiné : la filière s\'est remplie.':'Surcharge : la presse a calé.');
+  if(S.risque>=100) bourrage(mouille>0?'Trop de vapeur : la filière s\'est bouchée.':patine>0?'Les galets ont patiné : la filière s\'est remplie.':'Surcharge : la presse a calé.');
   // événements
   S.prochainEvt-=dt; if(S.prochainEvt<=0){ const e=EVENEMENTS[Math.floor(Math.random()*EVENEMENTS.length)]; e.f(S); afficherEvt(e.t); bip(330,.12,'triangle'); S.prochainEvt=26+Math.random()*14; }
 }
@@ -264,16 +264,40 @@ function majJauges(){
 }
 function dessiner(dt){
   ctx.clearRect(0,0,W,H);
-  const cx=W/2, cy=H*.46, R=Math.min(W*.24,H*.32);
+  const R=Math.min(W*.2,H*.16), cx=W/2, cy=Math.max(R*2.4,H*.41), RC=R*1.32;
   const marche=S && S.stop<=0 && etat==='jeu' && S.F>0;
   const sx = S && S.risque>55 && etat==='jeu' ? (Math.random()-.5)*S.risque/14 : 0;
   ctx.save(); ctx.translate(sx,0);
-  // conditionneur (tube) + vapeur
-  ctx.fillStyle='#3b5c4a'; ctx.fillRect(cx-R*1.9,cy-R*1.55,R*1.6,R*.42); ctx.fillStyle='#4e7560'; ctx.fillRect(cx-R*1.9,cy-R*1.55,R*1.6,R*.1);
-  ctx.fillStyle='#f2a516'; ctx.font=`800 ${Math.max(9,R*.16)}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('CONDITIONNEUR',cx-R*1.1,cy-R*1.29);
-  ctx.fillStyle='#3b5c4a'; ctx.fillRect(cx-R*.34,cy-R*1.4,R*.3,R*.5);
-  if(S && etat==='jeu' && Math.random()<(S.T-30)/65*1.2) S.vapeur.push({x:cx-R*1.9+Math.random()*R*1.6,y:cy-R*1.55,v:12+Math.random()*16,a:.5});
-  if(S) for(let i=S.vapeur.length-1;i>=0;i--){ const v=S.vapeur[i]; v.y-=v.v*dt; v.a-=dt*.45; if(v.a<=0){S.vapeur.splice(i,1);continue;} ctx.fillStyle=`rgba(230,240,235,${v.a})`; ctx.beginPath(); ctx.arc(v.x,v.y,4+ (0.5-v.a)*12,0,7); ctx.fill(); }
+  // refroidisseur (le haut seulement)
+  const yRef=cy+RC*1.75, hW=RC*1.35;
+  ctx.fillStyle='#2f4d3d'; ctx.fillRect(cx-R*2.6,yRef,R*5.2,H-yRef+4);
+  ctx.fillStyle='#3e6250'; ctx.fillRect(cx-R*2.6,yRef,R*5.2,R*.14);
+  ctx.fillStyle='#24392d'; for(let x=cx-R*2.3;x<cx+R*2.3;x+=R*.5) ctx.fillRect(x,yRef+R*.45,R*.08,H);
+  ctx.fillStyle='#5aa9e6'; ctx.font=`800 ${Math.max(10,R*.2)}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('REFROIDISSEUR',cx+R*1.35,yRef+R*.42);
+  // trémie sous la presse
+  const yT1=cy+RC*.78, yT2=yRef+2, bas=R*.28;
+  ctx.fillStyle='#355645'; ctx.beginPath(); ctx.moveTo(cx-hW,yT1); ctx.lineTo(cx+hW,yT1); ctx.lineTo(cx+bas,yT2-R*.25); ctx.lineTo(cx+bas,yT2); ctx.lineTo(cx-bas,yT2); ctx.lineTo(cx-bas,yT2-R*.25); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#4e7560'; ctx.lineWidth=3; ctx.stroke();
+  // conditionneur + vapeur
+  const yC=cy-RC-R*.75;
+  ctx.fillStyle='#3b5c4a'; ctx.fillRect(cx-R*2.4,yC,R*1.9,R*.42); ctx.fillStyle='#4e7560'; ctx.fillRect(cx-R*2.4,yC,R*1.9,R*.1);
+  ctx.fillStyle='#f2a516'; ctx.font=`800 ${Math.max(9,R*.17)}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('CONDITIONNEUR',cx-R*1.45,yC+R*.26);
+  ctx.fillStyle='#3b5c4a'; ctx.fillRect(cx-R*.62,yC+R*.3,R*.34,cy-RC-yC+R*.1); ctx.fillRect(cx-R*.62,cy-RC-R*.06,R*.62,R*.3);
+  if(S && etat==='jeu' && Math.random()<(S.T-30)/65*1.2) S.vapeur.push({x:cx-R*2.4+Math.random()*R*1.9,y:yC,v:12+Math.random()*16,a:.5});
+  if(S) for(let i=S.vapeur.length-1;i>=0;i--){ const v=S.vapeur[i]; v.y-=v.v*dt; v.a-=dt*.45; if(v.a<=0){S.vapeur.splice(i,1);continue;} ctx.fillStyle=`rgba(230,240,235,${v.a})`; ctx.beginPath(); ctx.arc(v.x,v.y,4+(0.5-v.a)*12,0,7); ctx.fill(); }
+  // carter de la presse (le rond autour)
+  ctx.fillStyle='#1a2e23'; ctx.beginPath(); ctx.arc(cx,cy,RC,0,7); ctx.fill();
+  // granulés qui tombent dans la trémie (dessinés à l'intérieur du carter et de la trémie)
+  if(S && marche && Math.random()<S.F/45){ const an=Math.random()*Math.PI*2; S.granules.push({x:cx+Math.cos(an)*R*1.12,y:cy+Math.sin(an)*R*1.12,vx:Math.cos(an)*14,vy:Math.sin(an)*10,bon:S.Q>=S.p.cible}); }
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,RC-3,0,7); ctx.moveTo(cx-hW+4,yT1); ctx.lineTo(cx+hW-4,yT1); ctx.lineTo(cx+bas-3,yT2-R*.25); ctx.lineTo(cx+bas-3,yT2+R*.6); ctx.lineTo(cx-bas+3,yT2+R*.6); ctx.lineTo(cx-bas+3,yT2-R*.25); ctx.closePath(); ctx.clip();
+  if(S) for(let i=S.granules.length-1;i>=0;i--){ const g=S.granules[i]; g.vy+=240*dt;
+    if(g.y>yT1-R*.2){ g.vx+=(cx-g.x)*7*dt; g.vx*=.96; }
+    g.x+=g.vx*dt; g.y+=g.vy*dt;
+    if(g.y>yT2+R*.5){ S.granules.splice(i,1); continue; }
+    ctx.fillStyle=g.bon?'#c9a36a':'#8a7a6a'; ctx.fillRect(g.x-2,g.y-3,4,7); }
+  ctx.restore();
+  ctx.strokeStyle='#4e7560'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,RC,Math.PI*.5+.72,Math.PI*2.5-.72); ctx.stroke();
   // filière (anneau) + galets
   const L=S?S.L:0, chaud=S?Math.max(0,Math.min(1,(S.T-55)/35)):0;
   ctx.lineWidth=R*.2; ctx.strokeStyle= L>97? '#b8432f' : `rgb(${120+chaud*60},${135-chaud*20},${128-chaud*40})`;
@@ -283,15 +307,10 @@ function dessiner(dt){
   const a=S?S.angle:0;
   for(let i=0;i<24;i++){ const an=a+i*Math.PI/12; ctx.beginPath(); ctx.moveTo(cx+Math.cos(an)*(R-R*.09),cy+Math.sin(an)*(R-R*.09)); ctx.lineTo(cx+Math.cos(an)*(R+R*.09),cy+Math.sin(an)*(R+R*.09)); ctx.stroke(); }
   const ecart=S? Math.min(.25,(S.G+S.usure)*.18):.08;
-  for(const k of [0,Math.PI]){ const gr=R*.42, d=R-gr-R*.1-R*ecart; const gx=cx+Math.cos(k+.6)*d, gy=cy+Math.sin(k+.6)*d;
+  for(const k of [0,Math.PI]){ const gr=R*.42, d=R-gr-R*.1-R*ecart; const gx=cx+Math.cos(k)*d, gy=cy;
     ctx.fillStyle='#8aa597'; ctx.beginPath(); ctx.arc(gx,gy,gr,0,7); ctx.fill(); ctx.strokeStyle='#5d776a'; ctx.lineWidth=3; ctx.stroke();
     ctx.save(); ctx.translate(gx,gy); ctx.rotate(-a*2.2); ctx.strokeStyle='#5d776a'; ctx.lineWidth=2; for(let j=0;j<6;j++){ ctx.rotate(Math.PI/3); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(gr*.8,0); ctx.stroke(); } ctx.restore(); }
   ctx.fillStyle='#2c4a3a'; ctx.beginPath(); ctx.arc(cx,cy,R*.12,0,7); ctx.fill();
-  // granulés qui sortent
-  if(S && marche && Math.random()<S.F/55){ const an=Math.random()*Math.PI*2; S.granules.push({x:cx+Math.cos(an)*R*1.1,y:cy+Math.sin(an)*R*1.1,vx:Math.cos(an)*30,vy:Math.sin(an)*20,bon:S.Q>=S.p.cible}); }
-  if(S) for(let i=S.granules.length-1;i>=0;i--){ const g=S.granules[i]; g.vy+=260*dt; g.x+=g.vx*dt; g.y+=g.vy*dt; if(g.y>H-14){ S.granules.splice(i,1); continue; } ctx.fillStyle=g.bon?'#c9a36a':'#8a7a6a'; ctx.fillRect(g.x-2,g.y-3,4,7); }
-  // tapis
-  ctx.fillStyle='#2c4a3a'; ctx.fillRect(0,H-14,W,14); ctx.fillStyle='#3b5c4a'; const off=(S?S.angle*20:0)%24; for(let x=-off;x<W;x+=24) ctx.fillRect(x,H-14,12,3);
   // voyant
   ctx.restore();
   ctx.font='800 12px system-ui'; ctx.textAlign='right'; ctx.textBaseline='top';
