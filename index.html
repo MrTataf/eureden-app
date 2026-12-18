@@ -758,12 +758,14 @@
   .menu li:has(.plus-racc) > button:first-child{padding-right:48px}
   .menu .plus-racc{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0!important;border-radius:50%;border:1.5px solid var(--bord);background:#fff;color:var(--gris);font-size:16px;font-weight:700;display:grid!important;place-items:center;line-height:1}
   .menu .plus-racc.on{background:var(--vert);border-color:var(--vert);color:#fff;font-size:13px}
-  .menu .ordre-menu-btn{font-size:13px!important;color:var(--gris);padding:8px 12px!important}
+  .menu .ordre-menu-btn{font-size:11.5px!important;color:#9aa39d;padding:6px 12px!important;gap:6px!important}
+  .menu .ordre-menu-btn .e{font-size:12px!important;width:auto!important}
+  #liOrdreMenu{margin-top:6px}
   .menu.ordre-on .ordre-menu-btn{color:var(--vert);font-weight:700}
   .menu .mo-fl{display:none}
   #liOrdreMenu{display:flex;align-items:center}
   #liOrdreMenu .ordre-menu-btn{flex:1}
-  .menu .mo-raz{width:auto!important;flex:none;font-size:12.5px!important;padding:7px 10px!important;border-radius:10px;background:#f4f6f3;color:var(--gris);font-weight:600}
+  .menu .mo-raz{width:auto!important;flex:none;font-size:11px!important;padding:5px 8px!important;border-radius:10px;background:#f4f6f3;color:var(--gris);font-weight:600}
   .menu.ordre-on li[data-m]{display:flex;align-items:center;gap:4px}
   .menu.ordre-on li[data-m] > button:first-child{flex:1;pointer-events:none}
   .menu.ordre-on .mo-fl{display:flex;width:38px;height:38px;flex:none;padding:0!important;border-radius:10px;background:var(--vert-clair);color:var(--vert);font-size:15px;font-weight:800;align-items:center;justify-content:center}
@@ -1057,7 +1059,6 @@
     </div>
   </div>
   <ul id="menuListe">
-    <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
     <li data-m="accueil"><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
     <li data-m="signalements"><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
     <li data-m="heures"><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
@@ -1079,8 +1080,9 @@
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
+    <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.8</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
