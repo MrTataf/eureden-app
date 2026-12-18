@@ -1051,7 +1051,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3172,6 +3172,17 @@ async function abonnementAppareil(){
   if(!swReg) swReg=await navigator.serviceWorker.getRegistration();
   return swReg ? await swReg.pushManager.getSubscription() : null;
 }
+let reabonnementTente=false;
+async function reabonner(){
+  try{
+    if(!swReg) swReg=await Promise.race([navigator.serviceWorker.ready, new Promise((_,ko)=>setTimeout(()=>ko(new Error('sw')),6000))]);
+    let sub=await swReg.pushManager.getSubscription();
+    if(!sub) sub=await swReg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64VersOctets(VAPID_PUBLIC)});
+    const k=sub.toJSON().keys;
+    const r=await sb.from('app_push').upsert({endpoint:sub.endpoint, compte_id:moi.id, p256dh:k.p256dh, auth:k.auth});
+    return !r.error;
+  }catch(e){ return false; }
+}
 async function activerNotifs(){
   if(!notifPossible()) return toast('Notifications impossibles ici : ajoute l\'appli à l\'écran d\'accueil');
   const perm=await Notification.requestPermission();
@@ -3219,6 +3230,11 @@ async function majEtatNotif(){
   if(!bt.querySelector('.coche-mini')) cochesTypes(bt,'pNt_',typesDe(moi),sauverMesTypes);
   else TYPES_NOTIF.forEach(([k])=>$('pNt_'+k).checked=typesDe(moi).includes(k));
   bt.classList.toggle('cache',!moi.notif);
+  // déjà autorisé mais abonnement perdu par le téléphone : on se réabonne tout seul, sans rien demander
+  if(notifPossible() && moi.notif && !sub && Notification.permission==='granted' && !reabonnementTente){
+    reabonnementTente=true;
+    if(await reabonner()) return majEtatNotif();
+  }
   const besoin = notifPossible() && moi.notif && !sub && Notification.permission!=='denied';
   $('bandeauNotif').classList.toggle('cache', !besoin);
 }
