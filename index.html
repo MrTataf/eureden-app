@@ -946,6 +946,13 @@
   .fi-det summary::after{content:'›';font-size:22px;color:var(--gris);transition:transform .2s}.fi-det[open] summary::after{transform:rotate(90deg)}
   .fi-contenu{white-space:pre-wrap;margin-top:10px;line-height:1.5;font-size:15px}
   .fi-pj{display:inline-block;margin-top:10px;background:var(--vert-clair);color:var(--vert);border:0;border-radius:12px;padding:9px 12px;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
+  /* Simulateurs */
+  .si-grille{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+  .si-cat{position:relative;border:0;border-radius:22px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:22px 10px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;font:inherit;color:var(--texte)}
+  .si-cat .e{width:68px;height:68px;border-radius:20px;background:color-mix(in srgb,var(--c) 14%,#fff);display:flex;align-items:center;justify-content:center;font-size:34px}
+  .si-cat b{font-size:16.5px}
+  .si-nb{position:absolute;top:10px;right:10px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--c);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .si-nb.zero{background:#d9dfdc;color:#6b7772}
 </style>
 </head>
 <body>
@@ -1015,6 +1022,7 @@
     <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
     <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
     <li><button onclick="aller('repas')"><span class="e">🍽️</span>Menu de la semaine</button></li>
+    <li><button onclick="aller('simus');menu(false)"><span class="e">🎛️</span>Simulateurs</button></li>
     <li><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
     <li class="cache" id="mnExpeditions"><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
     <li class="cache" data-rub="securite"><button onclick="ouvrirFiches('securite')"><span class="e">🦺</span>Sécurité</button></li>
@@ -1024,13 +1032,13 @@
     <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
     <li class="seulAdmin cache"><button onclick="location.href='jeu.html'"><span class="e">🎮</span>Jeu : Granulés Express</button></li>
-    <li class="seulAdmin cache"><button onclick="location.href='presse.html'"><span class="e">🎛️</span>Jeu : Pilote ta presse</button></li>
+
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
     <li id="menuRetourAdmin" class="cache"><button onclick="quitterModeClassique()"><span class="e">⚙️</span>Administration</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1113,6 +1121,10 @@
   <div class="entete-vue" id="alEntete" style="background:#c0392b"></div>
   <div style="padding:16px 16px 0"><button class="btn" id="btnLancerAlerte" style="margin-top:0;background:#e53935" onclick="nouvelleAlerte()">➕ Signaler</button></div>
   <div id="listeAlertes"></div>
+</main>
+<main id="simus" class="vue">
+  <div class="entete-vue" style="background:linear-gradient(135deg,#1d3a2c,#2f5b45)"><h1>🎛️ Simulateurs</h1><p class="sous-entete" id="siSous">Entraîne-toi sur les postes de l'usine</p></div>
+  <div id="siCorps"></div>
 </main>
 <main id="fiches" class="vue">
   <div class="entete-vue" id="fiEntete"><h1 id="fiTitre"></h1><p class="sous-entete" id="fiSous"></p></div>
@@ -3209,6 +3221,7 @@ function aller(v, parRetour){
   if(v==='actus') afficherActus();
   if(v==='repas') afficherRepas();
   if(v==='fiches') afficherFiches();
+  if(v==='simus'){ siCat=null; afficherSimus(); }
   if(v==='videos') afficherVideos();
   if(v==='consignes') afficherConsignes();
   if(v==='admin') ongletAdmin('comptes');
@@ -3736,6 +3749,30 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVu
 
 
 
+
+// ---------------------------------------------------------------- Simulateurs
+const SIMUS={
+  reception:{ico:'🚛',nom:'Réception',coul:'#3f7cc4',liste:[]},
+  dosage:{ico:'⚖️',nom:'Dosage',coul:'#8a5cc2',liste:[]},
+  presses:{ico:'⚙️',nom:'Presses',coul:'#14804f',liste:[
+    {ico:'🎛️',nom:'Régulation des presses',desc:"Alimentation, vapeur, galets : garde la presse en production sans bourrer.",url:'presse.html'}]},
+  chargement:{ico:'🚚',nom:'Chargement',coul:'#d08a12',liste:[]}};
+let siCat=null;
+function afficherSimus(){
+  const c=$('siCorps');
+  if(!siCat){
+    $('siSous').textContent="Entraîne-toi sur les postes de l'usine";
+    c.innerHTML='<div class="si-grille">'+Object.entries(SIMUS).map(([k,v])=>`<button class="si-cat" onclick="siCat='${k}';afficherSimus()" style="--c:${v.coul}">
+      <span class="si-nb ${v.liste.length?'':'zero'}">${v.liste.length}</span><span class="e">${v.ico}</span><b>${v.nom}</b></button>`).join('')+'</div>';
+    return;
+  }
+  const v=SIMUS[siCat];
+  $('siSous').textContent=v.ico+' '+v.nom;
+  c.innerHTML=`<div style="padding:16px 16px 0"><button class="btn clair" onclick="siCat=null;afficherSimus()">‹ Tous les simulateurs</button></div>`+
+    (v.liste.length ? '<div class="fi-groupe" style="margin-top:14px">'+v.liste.map(x=>`<div class="fi-item" style="cursor:pointer" onclick="location.href='${x.url}'">
+      <div class="fi-ico">${x.ico}</div><div class="fi-txt"><b>${esc(x.nom)}</b><span>${esc(x.desc)}</span></div><span style="font-size:22px;color:var(--gris)">›</span></div>`).join('')+'</div>'
+     : `<div class="vide-joli"><div class="e">${v.ico}</div><b>Bientôt</b><p class="sous">Les simulateurs « ${v.nom} » sont en préparation.</p></div>`);
+}
 // ---------------------------------------------------------------- Annuaire / Sécurité / Documents
 const RUBRIQUES={
   annuaire:{ico:'📞',nom:'Annuaire',sous:'Les numéros utiles',coul:'#1f8a8a',dossier:'',titre:'Nom',texte:'Fonction (facultatif)',vide:"Les numéros utiles de l'usine arrivent bientôt."},
