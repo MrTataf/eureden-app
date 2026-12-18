@@ -215,6 +215,7 @@ function silo(s){
   if(fini && f.charges>Math.ceil(f.t/CMAX)) J.remarques.push(`${f.nom} a été coupée en ${f.charges} charges alors que ${Math.ceil(f.t/CMAX)} suffisaient.`);
   if(fini) deselect(); else { const ok=tonnages(f); ton=ok.includes(Math.min(CMAX,f.reste))?Math.min(CMAX,f.reste):ok[ok.length-1]; majTons(); dessiner(); }
   if(J.ofs.every(o=>!o.reste)) setTimeout(terminer,700);
+  else setTimeout(()=>{ const r=$('melang').getBoundingClientRect(); $('jeu').scrollBy({top:r.top-60,behavior:'smooth'}); },350);
 }
 function terminer(){
   const e=J.erreurs.length, r=J.remarques.length, et= e===0&&r===0?3 : e===0?2 : e<=2?1:0;
