@@ -105,7 +105,7 @@
     🎯 Lance toutes les formules du jour vers les <b>silos presses</b>, charge par charge.<br>
     ⚖️ Une charge fait de <b>2 à 5 t</b>.<br>
     🟥 Après un <b>anticox</b>, la mélangeuse est contaminée.<br>
-    🚫 Une formule <b>« sans anticox »</b> ne passe jamais juste après.<br>
+    🚫 Une formule où l'<b>anticox est interdit</b> ne passe jamais juste après.<br>
     💧 Pour rincer, il faut <b>une charge de 5 t</b> d'une formule qui accepte l'anticox (toute la hauteur de la mélangeuse).<br>
     🏭 Chaque formule ne va que sur <b>certaines lignes</b>, et un silo ne reçoit qu'une seule formule.<br>
     🧠 Pas d'erreur, et un ordre logique : c'est 3 étoiles !
@@ -144,7 +144,7 @@ function demarrer(){
 }
 const ligneDe = s => LIGNES.find(([l,ss])=>ss.includes(s))[0];
 function badges(f){
-  return (f.type==='anticox'?'<span class="bd ac">🟥 Anticox</span>':f.type==='rince'?'<span class="bd rin">💧 Accepte anticox · rince</span>':'<span class="bd sens">🚫 Sans anticox</span>')
+  return (f.type==='anticox'?'<span class="bd ac">🟥 Anticox</span>':f.type==='rince'?'<span class="bd rin">💧 Accepte anticox · rince</span>':'<span class="bd sens">🚫 Anticox interdit</span>')
    + `<span class="bd lig">Ligne${f.lignes.length>1?'s':''} ${f.lignes.join(', ')}</span>`;
 }
 function dessiner(){
@@ -197,15 +197,13 @@ function silo(s){
   // 3) contamination anticox
   let rincage=false;
   if(J.etat==='anticox' && f.type!=='anticox'){
-    if(f.type==='sans') return erreur(`Interdit ! ${f.nom} n'accepte pas l'anticox : la mélangeuse doit d'abord être rincée avec ${RINCAGE} t d'une formule 💧.`);
+    if(f.type==='sans') return erreur(`Interdit ! ${f.nom} interdit l'anticox : la mélangeuse doit d'abord être rincée avec ${RINCAGE} t d'une formule 💧.`);
     if(ton<RINCAGE) return erreur(`Rinçage insuffisant : ${ton} t ne rincent que le bas de la mélangeuse. Il faut une charge de ${RINCAGE} t.`);
     rincage=true;
   }
   // 4) remarques de logique (autorisé, mais pas idéal)
-  if(f.type==='anticox' && J.ofs.some(o=>o.type==='sans'&&o.reste>0) && J.etat!=='anticox')
-    J.remarques.push(`Tu as lancé l'anticox alors qu'il restait des formules « sans anticox ». Mieux vaut les faire avant : elles ne risquent rien.`);
   if(f.type==='sans' && J.anticoxFait && J.ofs.some(o=>o.type==='rince'&&o.reste>0))
-    J.remarques.push(`${f.nom} (sans anticox) est passée alors qu'il restait des formules qui acceptent l'anticox. Mieux vaut les enchaîner d'abord : moins de risque de contamination.`);
+    J.remarques.push(`${f.nom} (anticox interdit) est passée alors qu'il restait des formules qui acceptent l'anticox. Mieux vaut les enchaîner d'abord : moins de risque de contamination.`);
   // lancement
   f.reste-=ton; f.charges++;
   J.silos[s]={code:f.code,nom:f.nom,type:f.type,t:(c?c.t:0)+ton};
