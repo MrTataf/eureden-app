@@ -758,6 +758,13 @@
   .menu li:has(.plus-racc) > button:first-child{padding-right:48px}
   .menu .plus-racc{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0!important;border-radius:50%;border:1.5px solid var(--bord);background:#fff;color:var(--gris);font-size:16px;font-weight:700;display:grid!important;place-items:center;line-height:1}
   .menu .plus-racc.on{background:var(--vert);border-color:var(--vert);color:#fff;font-size:13px}
+  .menu .ordre-menu-btn{font-size:13px!important;color:var(--gris);padding:8px 12px!important}
+  .menu.ordre-on .ordre-menu-btn{color:var(--vert);font-weight:700}
+  .menu .mo-fl{display:none}
+  .menu.ordre-on li[data-m]{display:flex;align-items:center;gap:4px}
+  .menu.ordre-on li[data-m] > button:first-child{flex:1;pointer-events:none}
+  .menu.ordre-on .mo-fl{display:flex;width:38px;height:38px;flex:none;padding:0!important;border-radius:10px;background:var(--vert-clair);color:var(--vert);font-size:15px;font-weight:800;align-items:center;justify-content:center}
+  .menu.ordre-on .mo-fl:disabled{opacity:.25}
   .menu-astuce{font-size:11.5px;color:var(--gris);padding:2px 12px 8px;line-height:1.4}
 
   .h-stats .h-adate{display:block;font-size:11px;font-weight:600;color:var(--gris);margin-top:2px}
@@ -1046,22 +1053,23 @@
       <div><b class="monNom">—</b><small class="monLogin"></small></div>
     </div>
   </div>
-  <ul>
-    <li><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
-    <li><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
-    <li><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
-    <li><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
-    <li><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
-    <li><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
-    <li><button onclick="aller('repas')"><span class="e">🍽️</span>Menu de la semaine</button></li>
-    <li><button onclick="aller('simus');menu(false)"><span class="e">🎛️</span>Simulateurs</button></li>
-    <li><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
-    <li class="cache" id="mnExpeditions"><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
-    <li class="cache" data-rub="securite"><button onclick="ouvrirFiches('securite')"><span class="e">🦺</span>Sécurité</button></li>
-    <li class="cache" data-rub="documents"><button onclick="ouvrirFiches('documents')"><span class="e">📁</span>Documents</button></li>
-    <li class="cache" data-rub="annuaire"><button onclick="ouvrirFiches('annuaire')"><span class="e">📞</span>Annuaire</button></li>
-    <li><button onclick="aller('videos')"><span class="e">🎬</span>Vidéos</button></li>
-    <li><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
+  <ul id="menuListe">
+    <li class="seulAdmin cache" id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button></li>
+    <li data-m="accueil"><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
+    <li data-m="signalements"><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
+    <li data-m="heures"><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
+    <li data-m="relais"><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
+    <li data-m="planning"><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
+    <li data-m="annonces"><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
+    <li data-m="repas"><button onclick="aller('repas')"><span class="e">🍽️</span>Menu de la semaine</button></li>
+    <li data-m="simus"><button onclick="aller('simus');menu(false)"><span class="e">🎛️</span>Simulateurs</button></li>
+    <li data-m="consignes"><button onclick="ouvrirConsignes()"><span class="e">📋</span>Consignes</button></li>
+    <li data-m="expeditions" class="cache" id="mnExpeditions"><button onclick="bientot('Expéditions')"><span class="e">🚚</span>Expéditions aliment</button></li>
+    <li data-m="securite" class="cache" data-rub="securite"><button onclick="ouvrirFiches('securite')"><span class="e">🦺</span>Sécurité</button></li>
+    <li data-m="documents" class="cache" data-rub="documents"><button onclick="ouvrirFiches('documents')"><span class="e">📁</span>Documents</button></li>
+    <li data-m="annuaire" class="cache" data-rub="annuaire"><button onclick="ouvrirFiches('annuaire')"><span class="e">📞</span>Annuaire</button></li>
+    <li data-m="videos"><button onclick="aller('videos')"><span class="e">🎬</span>Vidéos</button></li>
+    <li data-m="actus"><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
     <li class="seulAdmin cache"><button onclick="location.href='jeu.html'"><span class="e">🎮</span>Jeu : Granulés Express</button></li>
 
@@ -1069,7 +1077,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1600,7 +1608,7 @@ async function chargerMoi(){
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data; vraiAdmin=!!data.est_admin;
   if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; }
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerRubriques(); envoyerResultatsSimus(); noterAppareil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerOrdreMenu(); chargerRubriques(); envoyerResultatsSimus(); noterAppareil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
   try{ if(sessionStorage.getItem('ouvrirAdmin')){ sessionStorage.removeItem('ouvrirAdmin'); aller('admin'); } }catch(e){}
@@ -3338,6 +3346,49 @@ async function enregistrerTuiles(liste){
 }
 function bougerTuile(k,d){ const l=[...(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT)].filter(x=>TUILES[x]); const i=l.indexOf(k), j=i+d; if(j<0||j>=l.length) return; [l[i],l[j]]=[l[j],l[i]]; enregistrerTuiles(l); }
 function basculerTuile(k){ let l=[...(tuilesAccueil||lireTuilesLocales()||TUILES_DEFAUT)].filter(x=>TUILES[x]); l = l.includes(k) ? l.filter(x=>x!==k) : [...l,k]; enregistrerTuiles(l); }
+
+// ---------------------------------------------------------------- Ordre du menu de gauche (choisi par l'admin)
+let ordreMenuOn=false;
+function lireOrdreMenuLocal(){ try{ const t=JSON.parse(localStorage.getItem('ordreMenu')||'null'); return Array.isArray(t)?t:null; }catch(e){ return null; } }
+function appliquerOrdreMenu(ordre){
+  const ul=$('menuListe'); if(!ul||!Array.isArray(ordre)) return;
+  const items=[...ul.querySelectorAll(':scope > li[data-m]')]; if(!items.length) return;
+  const ancre=items[items.length-1].nextSibling;
+  const rang=k=>{ const i=ordre.indexOf(k); return i<0?999:i; };
+  const tries=items.map((e,i)=>({e,i})).sort((a,b)=>(rang(a.e.dataset.m)-rang(b.e.dataset.m))||(a.i-b.i)).map(x=>x.e);
+  tries.forEach(e=>ul.insertBefore(e,ancre));
+  if(ordreMenuOn) majFlechesMenu();
+}
+async function chargerOrdreMenu(){
+  appliquerOrdreMenu(lireOrdreMenuLocal());
+  const {data,error}=await sb.from('app_config').select('valeur').eq('cle','ordre_menu').maybeSingle();
+  if(!error && Array.isArray(data?.valeur)){ try{ localStorage.setItem('ordreMenu', JSON.stringify(data.valeur)); }catch(e){} appliquerOrdreMenu(data.valeur); }
+}
+function majFlechesMenu(){
+  const vis=[...$('menuListe').querySelectorAll(':scope > li[data-m]')].filter(e=>!e.classList.contains('cache'));
+  vis.forEach((li,i)=>{
+    if(!li.querySelector('.mo-fl')) li.insertAdjacentHTML('beforeend',`<button class="mo-fl" onclick="event.stopPropagation();bougerMenu('${li.dataset.m}',-1)" aria-label="Monter">▲</button><button class="mo-fl" onclick="event.stopPropagation();bougerMenu('${li.dataset.m}',1)" aria-label="Descendre">▼</button>`);
+    const [h,b]=li.querySelectorAll('.mo-fl'); h.disabled=i===0; b.disabled=i===vis.length-1;
+  });
+}
+function basculerOrdreMenu(){
+  ordreMenuOn=!ordreMenuOn;
+  document.querySelector('.menu').classList.toggle('ordre-on',ordreMenuOn);
+  $('txtOrdreMenu').textContent=ordreMenuOn?'✅ Terminé':"Changer l'ordre du menu";
+  if(ordreMenuOn) majFlechesMenu();
+}
+async function bougerMenu(k,d){
+  const ul=$('menuListe'), li=ul.querySelector(`li[data-m="${k}"]`); if(!li) return;
+  let voisin=d<0?li.previousElementSibling:li.nextElementSibling;
+  while(voisin && voisin.dataset.m && voisin.classList.contains('cache')) voisin=d<0?voisin.previousElementSibling:voisin.nextElementSibling;
+  if(!voisin || !voisin.dataset.m) return;
+  d<0 ? ul.insertBefore(li,voisin) : ul.insertBefore(li,voisin.nextSibling);
+  majFlechesMenu();
+  const ordre=[...ul.querySelectorAll(':scope > li[data-m]')].map(e=>e.dataset.m);
+  try{ localStorage.setItem('ordreMenu', JSON.stringify(ordre)); }catch(e){}
+  const {error}=await sb.from('app_config').upsert({cle:'ordre_menu', valeur:ordre});
+  if(error) toast('Pas enregistré : '+error.message);
+}
 
 // ---------------------------------------------------------------- Mode « utilisateur classique » (admin qui voit l'appli comme tout le monde)
 let vraiAdmin=false;
