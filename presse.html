@@ -238,6 +238,7 @@ $('tape').addEventListener('pointerdown',e=>{ e.preventDefault(); if(etat!=='bou
 function finPoste(){
   etat='fin'; bruitStop(); document.body.classList.remove('enjeu');
   const score=Math.round(S.conformes*10 + S.lots*100 - S.bourrages*50);
+  try{ const l=JSON.parse(localStorage.getItem('eu_simu_res')||'[]'); l.push({sim:'presse',quand:new Date().toISOString(),score:Math.max(0,score),conformes:Math.round(S.conformes*10)/10,lots:S.lots,bourrages:S.bourrages}); localStorage.setItem('eu_simu_res',JSON.stringify(l.slice(-50))); }catch(e){}
   const rec=+localStorage.getItem('presseRecord')||0, nouveau=score>rec; if(nouveau) localStorage.setItem('presseRecord',score);
   $('finScore').textContent=Math.max(0,score);
   $('finTitre').textContent=nouveau?'🏆 Record battu !':'Fin de poste';

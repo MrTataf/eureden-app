@@ -953,6 +953,19 @@
   .si-cat b{font-size:16.5px}
   .si-nb{position:absolute;top:10px;right:10px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--c);color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
   .si-nb.zero{background:#d9dfdc;color:#6b7772}
+  /* Admin : stats */
+  .st-h{margin:20px 0 8px;font-size:14.5px}.st-h small{font-weight:400;color:var(--gris);font-size:12px}
+  .st-l{margin:8px 0}.st-t{display:flex;justify-content:space-between;font-size:14px}.st-b{height:7px;background:#e6ebe8;border-radius:4px;margin-top:4px;overflow:hidden}.st-b i{display:block;height:100%;background:var(--vert);border-radius:4px}
+  .st-l small{color:var(--gris);font-size:12px}
+  .st-cols{display:flex;align-items:flex-end;gap:2px;height:90px;padding-bottom:16px;position:relative}
+  .st-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+  .st-col i{display:block;width:100%;background:var(--vert);border-radius:3px 3px 0 0;min-height:0}
+  .st-col small{position:absolute;bottom:-16px;font-size:10px;color:var(--gris)}
+  .st-det{background:#f4f7f5;border-radius:14px;padding:10px 12px;margin:8px 0}
+  .st-det summary{cursor:pointer;list-style:none}.st-det summary::-webkit-details-marker{display:none}
+  .st-det summary b{display:block;font-size:14.5px}.st-det summary span{font-size:12.5px;color:var(--gris)}
+  .st-p{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--bord);cursor:pointer;font-size:14px}
+  .st-p small{color:var(--gris);font-size:12px;text-align:right}
 </style>
 </head>
 <body>
@@ -1038,7 +1051,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1213,6 +1226,15 @@
     <button data-t="accueil" onclick="ongletAdmin('accueil')"><i>🏠</i>Accueil</button>
     <button data-t="familles" onclick="ongletAdmin('familles')"><i>🧾</i>Familles</button>
     <button data-t="bugs" onclick="ongletAdmin('bugs')"><i>🐞</i>Contrôle</button>
+    <button data-t="stats" onclick="ongletAdmin('stats')"><i>📊</i>Stats</button>
+  </div>
+  <div id="adm_stats" class="cache">
+    <div class="bloc">
+      <h3>📊 Utilisation de l'appli</h3>
+      <div class="vid-cats" id="stPeriode" style="padding:8px 0 4px"></div>
+      <label class="coche"><input type="checkbox" id="stSansMoi" checked onchange="dessinerStats()"> Ne pas compter mes propres visites</label>
+      <div id="stCorps"><p class="sous">Chargement…</p></div>
+    </div>
   </div>
   <div id="adm_bugs" class="cache">
     <div class="bloc">
@@ -1561,7 +1583,7 @@ async function chargerMoi(){
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data; vraiAdmin=!!data.est_admin;
   if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; }
-  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerRubriques(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
+  remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerRubriques(); envoyerResultatsSimus(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
   try{ if(sessionStorage.getItem('ouvrirAdmin')){ sessionStorage.removeItem('ouvrirAdmin'); aller('admin'); } }catch(e){}
@@ -2250,9 +2272,9 @@ function choixCouleurs(actuelle){
 
 // ---------------------------------------------------------------- Admin : onglets
 function ongletAdmin(t){
-  ['comptes','horaires','postes','familles','accueil','import','bugs'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  ['comptes','horaires','postes','familles','accueil','import','bugs','stats'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else if(t==='familles'){ afficherFamillesAdmin(); afficherPressesAdmin(); } else if(t==='accueil') afficherTuilesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='familles'){ afficherFamillesAdmin(); afficherPressesAdmin(); } else if(t==='accueil') afficherTuilesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='stats') chargerStats(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
 }
 // ---------------------------------------------------------------- Admin : contrôle de l'appli
 async function controleApp(){
@@ -3207,7 +3229,7 @@ function aller(v, parRetour){
   if(v==='admin' && !moi?.est_admin) v='accueil';
   if(!parRetour && v!==vueCourante){ pileVues.push(vueCourante); if(pileVues.length>30) pileVues.shift(); }
   if(v==='accueil' && !parRetour) pileVues=[];
-  vueCourante=v;
+  vueCourante=v; noter('vue', v==='fiches'?'fiches:'+rubCourante:v);
   document.querySelectorAll('.vue').forEach(e=>e.classList.toggle('active',e.id===v));
   document.querySelectorAll('nav.onglets button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   menu(false); window.scrollTo(0,0);
@@ -3312,6 +3334,7 @@ function noeudCs(id, n=CONSIGNES){ if(n.id===id) return n; for(const e of n.enfa
 function ouvrirConsignes(){ csPile=[]; aller('consignes'); }
 function afficherConsignes(){ csAller(csPile.length ? csPile[csPile.length-1] : 'racine', true); }
 function csAller(id, sansEmpiler){
+  if(String(id).startsWith('fiche:')) noter('formule', String(id).slice(6));
   if(!sansEmpiler && csPile[csPile.length-1]!==id) csPile.push(id);
   if(!csPile.length) csPile=['racine'];
   window.scrollTo(0,0);
@@ -3750,6 +3773,99 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVu
 
 
 
+
+// ---------------------------------------------------------------- Statistiques d'utilisation
+const dernierLog={};
+function noter(type, cle, info){
+  if(!moi?.id || typeof sb==='undefined') return Promise.resolve();
+  const k=type+'|'+cle, now=Date.now();
+  if(type!=='simu' && dernierLog[k] && now-dernierLog[k]<60000) return Promise.resolve();
+  dernierLog[k]=now;
+  return Promise.resolve(sb.from('app_evenements').insert({compte_id:moi.id, type, cle:String(cle||''), info:info||null})).catch(()=>{});
+}
+async function lancerSimu(url){
+  await Promise.race([noter('simu', url.replace(/\.html.*$/,'')), new Promise(r=>setTimeout(r,800))]);
+  location.href=url+'?v='+Date.now().toString(36);
+}
+function envoyerResultatsSimus(){
+  let l=[]; try{ l=JSON.parse(localStorage.getItem('eu_simu_res')||'[]'); }catch(e){}
+  if(!l.length || !moi?.id) return;
+  localStorage.removeItem('eu_simu_res');
+  Promise.resolve(sb.from('app_evenements').insert(l.map(r=>({compte_id:moi.id, type:'simu_fin', cle:r.sim, quand:r.quand, info:r}))))
+    .then(r=>{ if(r?.error) localStorage.setItem('eu_simu_res', JSON.stringify(l)); });
+}
+const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
+  consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
+  admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
+const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules'};
+let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null;
+async function chargerStats(){
+  $('stPeriode').innerHTML=[[7,'7 jours'],[30,'30 jours'],[365,'1 an']].map(([n,l])=>`<button class="${n===stPer?'on':''}" onclick="stPer=${n};chargerStats()">${l}</button>`).join('');
+  $('stCorps').innerHTML='<p class="sous">Chargement…</p>';
+  const depuis=new Date(Date.now()-stPer*864e5).toISOString();
+  const [r, rc, rf]=await Promise.all([sb.rpc('app_stats_usage',{depuis}), sb.from('app_comptes').select('id,libelle,login,est_admin'), sb.from('app_formules').select('id,nom')]);
+  if(r.error){ $('stCorps').innerHTML='<p class="sous">⚠️ Lance le SQL « stats » dans Supabase pour activer les statistiques.</p>'; return; }
+  stats=r.data||{detail:[],jours:[],heures:[],fins:[]}; stComptes=rc.data||[]; stFormules=Object.fromEntries((rf.data||[]).map(f=>[f.id,f.nom]));
+  stPersonne=null; dessinerStats();
+}
+const nomStat = id => { const c=stComptes.find(x=>x.id===id); return c ? (c.libelle||c.login) : 'Compte supprimé'; };
+function barres(lignes, max){ return lignes.map(([lib,n,sous])=>`<div class="st-l"><div class="st-t"><span>${lib}</span><b>${n}</b></div><div class="st-b"><i style="width:${max?Math.max(3,n/max*100):0}%"></i></div>${sous?`<small>${sous}</small>`:''}</div>`).join(''); }
+function dessinerStats(){
+  if(!stats) return;
+  const sansMoi=$('stSansMoi').checked, garde=x=>!(sansMoi && x.compte_id===moi.id);
+  const D=stats.detail.filter(garde), F=stats.fins.filter(garde);
+  const personnes=new Set(D.map(x=>x.compte_id));
+  const vues=D.filter(x=>x.type==='vue'), simus=D.filter(x=>x.type==='simu'), forms=D.filter(x=>x.type==='formule');
+  const somme=l=>l.reduce((a,x)=>a+x.n,0);
+  const grouper=(l,f)=>{ const m={}; l.forEach(x=>{ const k=f(x); (m[k]=m[k]||{n:0,p:new Set()}).n+=x.n; m[k].p.add(x.compte_id); }); return Object.entries(m).sort((a,b)=>b[1].n-a[1].n); };
+  if(stPersonne) return dessinerStatsPersonne(D,F);
+  let h=`<div class="us-stats"><div><b>${personnes.size}</b><span>personnes actives</span></div><div><b>${somme(vues)}</b><span>pages ouvertes</span></div>
+    <div><b>${somme(simus)}</b><span>simulateurs lancés</span></div><div><b>${F.length}</b><span>parties finies</span></div></div>`;
+  // jours
+  const J=stats.jours; const mj=Math.max(1,...J.map(j=>j.p));
+  if(stPer<=30 && J.length){
+    const parJour={}; J.forEach(j=>parJour[j.jour]=j);
+    let cols=''; for(let i=stPer-1;i>=0;i--){ const d=new Date(Date.now()-i*864e5), k=d.toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'}), j=parJour[k];
+      cols+=`<div class="st-col" title="${d.toLocaleDateString('fr-FR')} : ${j?j.p:0} pers."><i style="height:${j?Math.max(4,j.p/mj*100):0}%"></i><small>${stPer<=7||d.getDay()===1?d.getDate():''}</small></div>`; }
+    h+=`<h4 class="st-h">👥 Personnes par jour</h4><div class="st-cols">${cols}</div>`;
+  }
+  // heures
+  const H=Array(24).fill(0); stats.heures.forEach(x=>H[x.h]=x.n); const mh=Math.max(1,...H);
+  h+=`<h4 class="st-h">🕒 À quelle heure on utilise l'appli</h4><div class="st-cols">${H.map((n,i)=>`<div class="st-col"><i style="height:${n?Math.max(4,n/mh*100):0}%"></i><small>${i%3===0?i+'h':''}</small></div>`).join('')}</div>`;
+  // rubriques
+  const gv=grouper(vues,x=>x.cle), mv=gv.length?gv[0][1].n:1;
+  h+=`<h4 class="st-h">📱 Rubriques les plus ouvertes</h4>`+(gv.length?barres(gv.map(([k,v])=>[NOMS_VUES[k]||k, v.n, v.p.size+' personne'+(v.p.size>1?'s':'')]),mv):'<p class="sous">Rien pour cette période.</p>');
+  // simulateurs
+  h+=`<h4 class="st-h">🎛️ Simulateurs</h4>`;
+  const cles=[...new Set([...simus.map(x=>x.cle),...F.map(x=>x.cle),...Object.keys(NOMS_SIMUS)])];
+  h+=cles.map(k=>{
+    const lances=simus.filter(x=>x.cle===k), fins=F.filter(x=>x.cle===k);
+    const qui={}; lances.forEach(x=>(qui[x.compte_id]=qui[x.compte_id]||{l:0,f:0}).l+=x.n); fins.forEach(x=>(qui[x.compte_id]=qui[x.compte_id]||{l:0,f:0}).f++);
+    const ids=Object.keys(qui).sort((a,b)=>nomStat(a).localeCompare(nomStat(b),'fr'));
+    return `<details class="st-det"><summary><b>${NOMS_SIMUS[k]||k}</b><span>${somme(lances)} lancement${somme(lances)>1?'s':''} · ${fins.length} finie${fins.length>1?'s':''} · ${ids.length} pers.</span></summary>
+      ${ids.length?ids.map(id=>`<div class="st-p" onclick="stPersonne='${id}';dessinerStats()"><span>${esc(nomStat(id))}</span><small>${qui[id].l} lancé${qui[id].l>1?'s':''} · ${qui[id].f} fini${qui[id].f>1?'s':''}</small></div>`).join(''):'<p class="sous">Personne pour l\'instant.</p>'}</details>`;
+  }).join('');
+  // formules
+  const gf=grouper(forms,x=>x.cle).slice(0,15);
+  if(gf.length) h+=`<h4 class="st-h">🧾 Formules les plus consultées</h4>`+barres(gf.map(([k,v])=>[esc(stFormules[k]||'Formule supprimée'), v.n, v.p.size+' personne'+(v.p.size>1?'s':'')]),gf[0][1].n);
+  // personnes
+  const pp={}; D.forEach(x=>{ const o=(pp[x.compte_id]=pp[x.compte_id]||{n:0,d:''}); o.n+=x.n; if(x.dernier>o.d) o.d=x.dernier; });
+  const ids=Object.keys(pp).sort((a,b)=>nomStat(a).localeCompare(nomStat(b),'fr'));
+  h+=`<h4 class="st-h">👤 Par personne <small>(touche un nom pour le détail)</small></h4>`+(ids.map(id=>`<div class="st-p" onclick="stPersonne='${id}';dessinerStats()"><span>${esc(nomStat(id))}</span><small>${pp[id].n} action${pp[id].n>1?'s':''} · vu ${new Date(pp[id].d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</small></div>`).join('')||'<p class="sous">Personne pour cette période.</p>');
+  $('stCorps').innerHTML=h;
+}
+function resultatTxt(f){ const i=f.info||{}; return f.cle==='lancement' ? '★'.repeat(i.etoiles||0)+'☆'.repeat(3-(i.etoiles||0))+` · ${i.erreurs||0} erreur${(i.erreurs||0)>1?'s':''}` : f.cle==='presse' ? `${i.conformes!=null?String(i.conformes).replace('.',',')+' t conformes · ':''}${i.bourrages||0} bourrage${(i.bourrages||0)>1?'s':''}` : ''; }
+function dessinerStatsPersonne(D,F){
+  const id=stPersonne, mes=D.filter(x=>x.compte_id===id), fins=F.filter(x=>x.compte_id===id);
+  const vues=mes.filter(x=>x.type==='vue').sort((a,b)=>b.n-a.n), simus=mes.filter(x=>x.type==='simu'), forms=mes.filter(x=>x.type==='formule').sort((a,b)=>b.n-a.n);
+  let h=`<button class="btn clair" onclick="stPersonne=null;dessinerStats()">‹ Retour aux statistiques</button><h3 style="margin:14px 0 4px">${esc(nomStat(id))}</h3>`;
+  h+=`<h4 class="st-h">📱 Rubriques ouvertes</h4>`+(vues.length?barres(vues.map(x=>[NOMS_VUES[x.cle]||x.cle,x.n]),vues[0].n):'<p class="sous">Aucune.</p>');
+  h+=`<h4 class="st-h">🎛️ Simulateurs</h4>`+(simus.length||fins.length? Object.keys(NOMS_SIMUS).map(k=>{ const l=simus.filter(x=>x.cle===k).reduce((a,x)=>a+x.n,0), f=fins.filter(x=>x.cle===k);
+      return l||f.length?`<div class="st-p"><span>${NOMS_SIMUS[k]}</span><small>${l} lancé${l>1?'s':''} · ${f.length} fini${f.length>1?'s':''}</small></div>`:''; }).join('') : '<p class="sous">Aucun.</p>');
+  if(fins.length) h+=`<h4 class="st-h">🏁 Dernières parties</h4>`+fins.slice(0,10).map(f=>`<div class="st-p"><span>${NOMS_SIMUS[f.cle]||f.cle}</span><small>${new Date(f.quand).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${resultatTxt(f)}</small></div>`).join('');
+  if(forms.length) h+=`<h4 class="st-h">🧾 Formules consultées</h4>`+forms.slice(0,15).map(x=>`<div class="st-p"><span>${esc(stFormules[x.cle]||'Formule supprimée')}</span><small>${x.n} fois</small></div>`).join('');
+  $('stCorps').innerHTML=h;
+}
 // ---------------------------------------------------------------- Simulateurs
 const SIMUS={
   reception:{ico:'🚛',nom:'Réception',coul:'#3f7cc4',liste:[]},
@@ -3770,7 +3886,7 @@ function afficherSimus(){
   const v=SIMUS[siCat];
   $('siSous').textContent=v.ico+' '+v.nom;
   c.innerHTML=`<div style="padding:16px 16px 0"><button class="btn clair" onclick="siCat=null;afficherSimus()">‹ Tous les simulateurs</button></div>`+
-    (v.liste.length ? '<div class="fi-groupe" style="margin-top:14px">'+v.liste.map(x=>`<div class="fi-item" style="cursor:pointer" onclick="location.href='${x.url}'">
+    (v.liste.length ? '<div class="fi-groupe" style="margin-top:14px">'+v.liste.map(x=>`<div class="fi-item" style="cursor:pointer" onclick="lancerSimu('${x.url}')">
       <div class="fi-ico">${x.ico}</div><div class="fi-txt"><b>${esc(x.nom)}</b><span>${esc(x.desc)}</span></div><span style="font-size:22px;color:var(--gris)">›</span></div>`).join('')+'</div>'
      : `<div class="vide-joli"><div class="e">${v.ico}</div><b>Bientôt</b><p class="sous">Les simulateurs « ${v.nom} » sont en préparation.</p></div>`);
 }
