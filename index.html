@@ -982,6 +982,9 @@
   .cs-ligne::before{content:'';position:absolute;left:-16px;top:50%;width:14px;height:2px;background:var(--bord)}
   .cs-ligne i{font-style:normal;font-size:19px}.cs-ligne span{flex:1;min-width:0}.cs-ligne b{display:block;font-size:14.5px}.cs-ligne small{color:var(--gris);font-size:12px}
   .cs-bientot{font-size:13px;color:var(--gris);font-style:italic;padding:4px 2px}
+  .fo-titre{display:flex;align-items:flex-start;gap:10px}.fo-titre b{flex:1}
+  .fo-etoile{background:none;border:0;font-size:30px;line-height:1;color:#c9b27a;cursor:pointer;padding:0 4px}.fo-etoile.on{color:#f2a516}
+  .fo-st{color:#f2a516;font-weight:400}
 </style>
 </head>
 <body>
@@ -1066,7 +1069,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3469,20 +3472,43 @@ async function dessinerFormules(){
       ${peutFormules()?`<div class="fo-actions"><button class="btn or" onclick="nouvelleFormule()">➕ Nouvelle formule</button>${moi.est_admin?`<button class="btn clair" onclick="ouvrirImportFormules()">📥 Coller</button>`:''}</div>`:''}
     </div><div id="foResultats"><p class="sous" style="padding:16px">Chargement…</p></div>`;
   if(dejaLa) listerFormules();
-  await Promise.all([chargerFamilles(true), chargerNomsPresses()]);
+  await Promise.all([chargerFamilles(true), chargerNomsPresses(), chargerFavoris()]);
   if(await chargerFormules(true)) listerFormules();
 }
 function listerFormules(){
   const z=$('foResultats'); if(!z || !foListe) return;
   const mots=sansAccent(foRecherche).split(/\s+/).filter(Boolean), MAX=60;
   const res = mots.length ? foListe.filter(f=>{ const t=sansAccent(`${f.nom} ${f.numero||''} ${nomFamille(f.famille_id)} ${f.couleur||''}`); return mots.every(m=>t.includes(m)); }) : foListe;
-  let h=`<p class="fo-compte">${mots.length ? `${res.length} résultat${res.length>1?'s':''}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
-  h+=res.slice(0,MAX).map(f=>`<button class="fo-item" onclick="csAller('fiche:${f.id}')"><div class="fo-n"><span>${esc(f.nom||'(sans nom)')}</span><i>${[f.numero?'n° '+f.numero:'', nomFamille(f.famille_id)].filter(Boolean).map(esc).join(' · ')}</i></div><em>›</em></button>`).join('');
+  const favs=mots.length?[]:foListe.filter(f=>mesFavoris.has(f.id));
+  let h='';
+  if(favs.length) h+=`<p class="fo-compte">⭐ Mes favorites</p>`+favs.map(f=>itemFormule(f)).join('');
+  h+=`<p class="fo-compte">${mots.length ? `${res.length} résultat${res.length>1?'s':''}` : `${foListe.length} formule${foListe.length>1?'s':''} enregistrée${foListe.length>1?'s':''}`}</p>`;
+  h+=res.slice(0,MAX).map(f=>itemFormule(f)).join('');
   if(res.length>MAX) h+=`<p class="fo-compte">… et ${res.length-MAX} autres : précise ta recherche.</p>`;
   if(!res.length) h+=`<div class="info-vide">${foListe.length?'Aucune formule ne correspond.':'Aucune formule pour l\'instant.'}${peutFormules()&&mots.length?`<br><button class="btn or" style="margin-top:12px" onclick="nouvelleFormule()">➕ Créer une formule</button>`:''}</div>`;
   z.innerHTML=h;
 }
 
+
+// --- Formules favorites (propres à chaque personne)
+let mesFavoris=new Set(), favorisCharges=false;
+async function chargerFavoris(){
+  if(favorisCharges) return;
+  const {data,error}=await sb.from('app_favoris').select('formule_id');
+  if(!error){ mesFavoris=new Set(data.map(x=>x.formule_id)); favorisCharges=true; }
+}
+function itemFormule(f){
+  return `<button class="fo-item" onclick="csAller('fiche:${f.id}')"><div class="fo-n"><span>${mesFavoris.has(f.id)?'<b class="fo-st">★</b> ':''}${esc(f.nom||'(sans nom)')}</span><i>${[f.numero?'n° '+f.numero:'', nomFamille(f.famille_id)].filter(Boolean).map(esc).join(' · ')}</i></div><em>›</em></button>`;
+}
+async function basculerFavori(id){
+  const on=!mesFavoris.has(id), b=$('foEtoile');
+  on ? mesFavoris.add(id) : mesFavoris.delete(id);
+  if(b){ b.classList.toggle('on',on); b.textContent=on?'★':'☆'; }
+  const {error}= on ? await sb.from('app_favoris').insert({compte_id:moi.id, formule_id:id})
+                    : await sb.from('app_favoris').delete().eq('formule_id',id).eq('compte_id',moi.id);
+  if(error){ on ? mesFavoris.delete(id) : mesFavoris.add(id); if(b){ b.classList.toggle('on',!on); b.textContent=!on?'★':'☆'; } return toast('Erreur : '+error.message); }
+  toast(on?'⭐ Ajoutée à tes favorites':'Retirée de tes favorites');
+}
 // --- Fiche d'une formule
 async function dessinerFiche(id){
   if(!await chargerFormules()) return;
@@ -3490,7 +3516,8 @@ async function dessinerFiche(id){
   const f=foListe.find(x=>x.id===id); if(!f){ toast('Formule introuvable'); return csRetour(); }
   foCourante=f;
   const vars=variantesDe(f);
-  let h=barreCs(f.nom||'Formule')+`<div class="rl-section"><div class="fo-titre"><b>${esc(f.nom||'(sans nom)')}</b></div>
+  await chargerFavoris();
+  let h=barreCs(f.nom||'Formule')+`<div class="rl-section"><div class="fo-titre"><b>${esc(f.nom||'(sans nom)')}</b><button class="fo-etoile ${mesFavoris.has(f.id)?'on':''}" id="foEtoile" onclick="basculerFavori('${f.id}')" aria-label="Favorite">${mesFavoris.has(f.id)?'★':'☆'}</button></div>
     <div class="fo-chips">${f.numero?`<span>n° ${esc(f.numero)}</span>`:''}${nomFamille(f.famille_id)?`<span class="fam">🧾 ${esc(nomFamille(f.famille_id))}</span>`:''}${f.couleur?`<span>🎨 ${esc(f.couleur)}</span>`:''}</div></div>`;
   if(!vars.length) h+='<div class="rl-section"><p class="sous">Aucun réglage renseigné.</p></div>';
   vars.forEach(v=>{
