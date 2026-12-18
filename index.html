@@ -969,6 +969,19 @@
   .st-col em{font-style:normal;font-size:10px;color:var(--vert);font-weight:800;line-height:1;margin-bottom:2px}
   .st-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .st-grille div{background:#f4f7f5;border-radius:12px;padding:10px 4px;text-align:center}.st-grille b{display:block;font-size:20px;color:var(--vert)}.st-grille span{font-size:11.5px;color:var(--gris)}
+  /* Consignes : étages */
+  .cs-etages{display:flex;flex-direction:column;gap:12px;padding:16px}
+  .cs-bloc{background:#fff;border:1px solid var(--bord);border-radius:20px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+  .cs-tete{display:flex;align-items:center;gap:14px;width:100%;padding:14px;background:none;border:0;text-align:left;font:inherit;color:var(--texte);cursor:pointer}
+  .cs-tete i{font-style:normal;font-size:24px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none}
+  .cs-tete span{flex:1;min-width:0}.cs-tete b{display:block;font-size:17px}.cs-tete small{color:var(--gris);font-size:12.5px}
+  .cs-tete em,.cs-ligne em{font-style:normal;color:var(--gris);font-size:22px}
+  .cs-msgnb{background:var(--vert-clair);color:var(--vert);font-size:12px;font-weight:800;border-radius:10px;padding:3px 8px}
+  .cs-sous{margin:0 14px 12px 37px;border-left:2px solid var(--bord);padding-left:14px;display:flex;flex-direction:column;gap:2px}
+  .cs-ligne{display:flex;align-items:center;gap:10px;width:100%;padding:10px 10px;background:#f6f8f7;border:0;border-radius:12px;text-align:left;font:inherit;color:var(--texte);cursor:pointer;position:relative}
+  .cs-ligne::before{content:'';position:absolute;left:-16px;top:50%;width:14px;height:2px;background:var(--bord)}
+  .cs-ligne i{font-style:normal;font-size:19px}.cs-ligne span{flex:1;min-width:0}.cs-ligne b{display:block;font-size:14.5px}.cs-ligne small{color:var(--gris);font-size:12px}
+  .cs-bientot{font-size:13px;color:var(--gris);font-style:italic;padding:4px 2px}
 </style>
 </head>
 <body>
@@ -1053,7 +1066,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 11.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3338,8 +3351,11 @@ function basculerModeAdmin(){
 
 // ---------------------------------------------------------------- Consignes (classeur à plusieurs niveaux)
 const CONSIGNES = {id:'racine', titre:'Consignes', enfants:[
-  {id:'presses', ico:'⚙️', titre:'Presses', sous:'Granulation', messages:true, libMsg:'presseurs', enfants:[
-    {id:'formules', ico:'🧾', titre:'Formules (paramètres)', sous:'Températures et vitesses par presse', vue:'formules'}]}]};
+  {id:'reception', ico:'🚛', coul:'#e3eefb', titre:'Réception', sous:'Matières premières', messages:true, libMsg:'réceptionnaires', enfants:[]},
+  {id:'pupitre', ico:'🖥️', coul:'#efe7fa', titre:'Pupitre', sous:'Dosage · Mélange · Broyage', messages:true, libMsg:'pupitreurs', enfants:[]},
+  {id:'presses', ico:'⚙️', coul:'#fff4dc', titre:'Presses', sous:'Granulation', messages:true, libMsg:'presseurs', enfants:[
+    {id:'formules', ico:'🧾', titre:'Formules (paramètres)', sous:'Températures et vitesses par presse', vue:'formules'}]},
+  {id:'chargement', ico:'🚚', coul:'#fde6f1', titre:'Chargement', sous:'Expéditions · Chargement camions', messages:true, libMsg:'chargeurs', enfants:[]}]};
 const NB_PRESSES = 6;
 let csPile=[], foListe=null, foCourante=null, foEdit=null, foRecherche='';
 const peutFormules = () => !!(moi && (moi.est_admin || moi.droit_formules));
@@ -3357,8 +3373,26 @@ function csAller(id, sansEmpiler){
   const n=noeudCs(id); if(!n) return csRetour();
   if(n.vue==='formules') return dessinerFormules();
   $('csChemin').textContent = cheminCs();
-  $('csCorps').innerHTML = barreCs() + (n.messages?'<div id="csMsgs"></div>':'') + `<div class="cs-liste">`+n.enfants.map(e=>`<button class="cs-item" onclick="csAller('${e.id}')"><i>${e.ico}</i><span><b>${esc(e.titre)}</b>${e.sous?`<small>${esc(e.sous)}</small>`:''}</span><em>›</em></button>`).join('')+`</div>`;
+  if(n.id==='racine'){ $('csCorps').innerHTML=racineCs(); compterMessagesPostes(); return; }
+  $('csCorps').innerHTML = barreCs() + (n.messages?'<div id="csMsgs"></div>':'') + (n.enfants.length?'':`<div class="vide-joli"><div class="e">${n.ico}</div><b>Bientôt</b><p class="sous">Les consignes « ${esc(n.titre)} » arrivent bientôt.</p></div>`) + `<div class="cs-liste">`+n.enfants.map(e=>`<button class="cs-item" onclick="csAller('${e.id}')"><i>${e.ico}</i><span><b>${esc(e.titre)}</b>${e.sous?`<small>${esc(e.sous)}</small>`:''}</span><em>›</em></button>`).join('')+`</div>`;
   if(n.messages) chargerMessagesPoste(n.id);
+}
+
+// Accueil des consignes : chaque poste et ses rubriques visibles d'un coup (étages)
+function racineCs(){
+  return '<div class="cs-etages">'+CONSIGNES.enfants.map(c=>`<div class="cs-bloc">
+    <button class="cs-tete" onclick="csAller('${c.id}')"><i style="background:${c.coul||'#fff4dc'}">${c.ico}</i>
+      <span><b>${esc(c.titre)}</b><small>${esc(c.sous||'')}</small></span><mark class="cs-msgnb cache" data-poste="${c.id}"></mark><em>›</em></button>
+    ${c.enfants.length ? '<div class="cs-sous">'+c.enfants.map(e=>`<button class="cs-ligne" onclick="csAller('${c.id}');csAller('${e.id}')"><i>${e.ico}</i><span><b>${esc(e.titre)}</b>${e.sous?`<small>${esc(e.sous)}</small>`:''}</span><em>›</em></button>`).join('')+'</div>'
+      : '<div class="cs-sous"><div class="cs-bientot">Bientôt</div></div>'}
+  </div>`).join('')+'</div>';
+}
+async function compterMessagesPostes(){
+  const limite=new Date(Date.now()-MSG_JOURS*864e5).toISOString();
+  const {data,error}=await sb.from('app_messages_postes').select('poste').gte('cree_le',limite);
+  if(error) return;
+  const nb={}; (data||[]).forEach(m=>nb[m.poste]=(nb[m.poste]||0)+1);
+  document.querySelectorAll('.cs-msgnb').forEach(e=>{ const n=nb[e.dataset.poste]||0; e.textContent='💬 '+n; e.classList.toggle('cache',!n); });
 }
 function csRetour(){
   csPile.pop();
