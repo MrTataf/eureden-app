@@ -1038,7 +1038,7 @@
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 10.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 10.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -3753,17 +3753,18 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden && suiviVu
 // ---------------------------------------------------------------- Simulateurs
 const SIMUS={
   reception:{ico:'🚛',nom:'Réception',coul:'#3f7cc4',liste:[]},
-  dosage:{ico:'⚖️',nom:'Dosage',coul:'#8a5cc2',liste:[]},
+  dosage:{ico:'⚖️',nom:'Dosage',coul:'#8a5cc2',liste:[
+    {ico:'🧪',nom:'Lancement des formules',desc:"Envoie les formules vers les silos presses sans contaminer d'anticox.",url:'lancement.html'}]},
   presses:{ico:'⚙️',nom:'Presses',coul:'#14804f',liste:[
     {ico:'🎛️',nom:'Régulation des presses',desc:"Alimentation, vapeur, galets : garde la presse en production sans bourrer.",url:'presse.html'}]},
-  chargement:{ico:'🚚',nom:'Chargement',coul:'#d08a12',liste:[]}};
+  chargement:{ico:'🚚',img:`<svg viewBox="0 0 120 64" width="62" height="34" xmlns="http://www.w3.org/2000/svg"><rect x="34" y="12" width="82" height="34" rx="12" fill="#fff" stroke="#c9d2ce" stroke-width="1.5"/><rect x="38" y="22" width="74" height="13" fill="#c2187a"/><text x="75" y="31.6" font-family="system-ui,sans-serif" font-size="9" font-weight="900" fill="#fff" text-anchor="middle" letter-spacing=".5">ALIMENT</text><rect x="30" y="6" width="88" height="4.5" rx="2.2" fill="#aab5b0"/><g stroke="#7f8b86" stroke-width="1"><line x1="40" y1="6" x2="38" y2="10.5"/><line x1="52" y1="6" x2="50" y2="10.5"/><line x1="64" y1="6" x2="62" y2="10.5"/><line x1="76" y1="6" x2="74" y2="10.5"/><line x1="88" y1="6" x2="86" y2="10.5"/><line x1="100" y1="6" x2="98" y2="10.5"/><line x1="112" y1="6" x2="110" y2="10.5"/></g><rect x="27" y="4" width="5" height="44" rx="2" fill="#aab5b0"/><path d="M4 48V24q0-8 8-10h12q4 0 4 4v30z" fill="#fff" stroke="#c9d2ce" stroke-width="1.5"/><path d="M7 26q1-7 7-8h8v10H7z" fill="#2c3e50"/><rect x="2" y="46" width="116" height="5" rx="2" fill="#3a4a44"/><g fill="#1f2a26"><circle cx="14" cy="53" r="6.5"/><circle cx="72" cy="53" r="6.5"/><circle cx="88" cy="53" r="6.5"/><circle cx="104" cy="53" r="6.5"/></g><g fill="#c9d2ce"><circle cx="14" cy="53" r="2.5"/><circle cx="72" cy="53" r="2.5"/><circle cx="88" cy="53" r="2.5"/><circle cx="104" cy="53" r="2.5"/></g></svg>`,nom:'Chargement',coul:'#c2187a',liste:[]}};
 let siCat=null;
 function afficherSimus(){
   const c=$('siCorps');
   if(!siCat){
     $('siSous').textContent="Entraîne-toi sur les postes de l'usine";
     c.innerHTML='<div class="si-grille">'+Object.entries(SIMUS).map(([k,v])=>`<button class="si-cat" onclick="siCat='${k}';afficherSimus()" style="--c:${v.coul}">
-      <span class="si-nb ${v.liste.length?'':'zero'}">${v.liste.length}</span><span class="e">${v.ico}</span><b>${v.nom}</b></button>`).join('')+'</div>';
+      <span class="si-nb ${v.liste.length?'':'zero'}">${v.liste.length}</span><span class="e">${v.img||v.ico}</span><b>${v.nom}</b></button>`).join('')+'</div>';
     return;
   }
   const v=SIMUS[siCat];
