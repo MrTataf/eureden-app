@@ -201,8 +201,11 @@ function silo(s){
     if(ton<RINCAGE) return erreur(`Rinçage insuffisant : ${ton} t ne rincent que le bas de la mélangeuse. Il faut une charge de ${RINCAGE} t.`);
     rincage=true;
   }
+  // 3 bis) il faut garder de quoi rincer après l'anticox, sinon la mélangeuse resterait contaminée jusqu'au bout
+  if(f.type==='rince' && J.ofs.some(o=>o.type==='anticox'&&o.reste>0) && !J.ofs.some(o=>o.type==='rince' && (o===f?o.reste-ton:o.reste)>=RINCAGE))
+    return erreur(`Garde ${f.nom} pour plus tard : il reste de l'anticox à passer, et il faudra ${RINCAGE} t d'une formule 💧 pour rincer juste après.`);
   // 4) remarques de logique (autorisé, mais pas idéal)
-  if(f.type==='sans' && J.anticoxFait && J.ofs.some(o=>o.type==='rince'&&o.reste>0))
+  if(f.type==='sans' && f.charges===0 && J.anticoxFait && J.ofs.some(o=>o.type==='rince'&&o.reste>0))
     J.remarques.push(`${f.nom} (anticox interdit) est passée alors qu'il restait des formules qui acceptent l'anticox. Mieux vaut les enchaîner d'abord : moins de risque de contamination.`);
   // lancement
   f.reste-=ton; f.charges++;

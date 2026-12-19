@@ -520,7 +520,8 @@
   .mt-lieu{font-size:10.5px;gap:8px;align-items:center}
   .mt-lieu span{white-space:nowrap}
   .mt-lieu span:last-child{flex-shrink:0}
-  #mtDetails{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .mt-lieu{flex-wrap:wrap;row-gap:2px}
+  #mtDetails{white-space:nowrap}
   header.compact .salut p{white-space:nowrap;font-size:12px}
 
   /* ---------- Annonces ---------- */
@@ -1082,7 +1083,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 11.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1646,7 +1647,8 @@ function remplirProfil(){
 async function deconnexion(){
   menu(false);
   if(!await demander('Te déconnecter de l\'appli ?','Se déconnecter')) return;
-  await sb.auth.signOut(); moi=null; $('champLogin').value=''; afficherConnexion();
+  await sb.auth.signOut(); moi=null;
+  location.reload();   // on repart de zéro : rien du compte précédent ne reste en mémoire sur ce téléphone
 }
 
 async function changerMdp(){
@@ -1777,7 +1779,7 @@ function vuLe(c){
   if(!c.vu_le) return c.user_id ? 'Pas encore vu' : 'Jamais connecté';
   const d=new Date(c.vu_le), min=Math.floor((Date.now()-d)/60000);
   const h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  if(min<2) return 'En ligne';
+  if(min<6) return 'En ligne';   // la présence est signalée toutes les 5 minutes
   if(min<60) return `Vu il y a ${min} min`;
   const auj=new Date(); auj.setHours(0,0,0,0);
   const hier=new Date(auj); hier.setDate(hier.getDate()-1);
@@ -1974,22 +1976,25 @@ async function chargerRef(){
   codes=a.data; groupes=b.data; salaries=c.data;
   return true;
 }
+let planJeton=0;
 async function chargerPlanning(){
+  const jeton=++planJeton, perime=()=>jeton!==planJeton;   // si on change de mois entre-temps, on abandonne ce chargement
   $('moisTitre').textContent = moisAff.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
-  if(!await chargerRef()) return;
-  const j=joursDuMois(); plan={};
+  if(!await chargerRef() || perime()) return;
+  const j=joursDuMois(), plan2={};
   for(let p=0;;p+=1000){
     const {data,error} = await sb.from('app_planning').select('salarie_id,jour,code_id')
       .gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1])).range(p,p+999);
+    if(perime()) return;
     if(error) return toast('Erreur : '+error.message);
-    data.forEach(x=>plan[x.salarie_id+'|'+x.jour]=x.code_id);
+    data.forEach(x=>plan2[x.salarie_id+'|'+x.jour]=x.code_id);
     if(data.length<1000) break;
   }
-  feriesModif={};
   const rf = await sb.from('app_feries').select('jour,ferie').gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1]));
-  if(!rf.error) rf.data.forEach(x=>feriesModif[x.jour]=x.ferie);
-  perso={};
   const rp = await sb.from('app_perso').select('jour,code_id').eq('compte_id', moi.id).gte('jour',iso(j[0])).lte('jour',iso(j[j.length-1]));
+  if(perime()) return;
+  plan=plan2; feriesModif={}; perso={};
+  if(!rf.error) rf.data.forEach(x=>feriesModif[x.jour]=x.ferie);
   if(rp.error) toast('Erreur : '+rp.error.message); else rp.data.forEach(x=>perso[x.jour]=x.code_id);
   dessinerPlanning();
 }
@@ -2035,6 +2040,7 @@ function datesAPeindre(k, estRemplie){
   if(!$('optSemaine').checked) return [k];
   const x=new Date(k+'T12:00'); x.setDate(x.getDate()-((x.getDay()+6)%7));
   const semaine=[0,1,2,3,4].map(i=>{ const y=new Date(x); y.setDate(x.getDate()+i); return iso(y); });
+  if(!semaine.includes(k)) semaine.push(k);    // samedi / dimanche touché : il fait partie du lot
   if(!codeChoisi) return semaine;              // gomme : efface toute la semaine
   return semaine.filter(d=>d===k || (!estRemplie(d) && !estFerie(d)));  // sinon : cases vides, hors fériés (le jour touché est toujours rempli)
 }
@@ -2292,8 +2298,9 @@ function ouvrirFeuille(titre, html, ok, suppr, libOk){
 }
 let feuilleAide=null;
 function avecAide(fn){ feuilleAide=fn; $('fgAide').classList.remove('cache'); }
-async function feuilleValider(){ if(feuilleOk && await feuilleOk()!==false) fermer('feuilleGen'); }
-async function feuilleSupprimer(){ if(feuilleSuppr && await feuilleSuppr()!==false) fermer('feuilleGen'); }
+let feuilleOccupee=false;   // évite d'enregistrer deux fois en touchant deux fois le bouton
+async function feuilleValider(){ if(!feuilleOk || feuilleOccupee) return; feuilleOccupee=true; try{ if(await feuilleOk()!==false) fermer('feuilleGen'); } finally{ feuilleOccupee=false; } }
+async function feuilleSupprimer(){ if(!feuilleSuppr || feuilleOccupee) return; feuilleOccupee=true; try{ if(await feuilleSuppr()!==false) fermer('feuilleGen'); } finally{ feuilleOccupee=false; } }
 const COUL_CODES=['#5cb85c','#2e7d32','#e89ac0','#d81b60','#9a6324','#5d4037','#ffe14d','#f7a541','#f4a29a','#e53935','#4fc3f7','#1e88e5','#7e57c2','#00a3a3','#90a4ae','#bdbdbd','#212121','#ffffff'];
 function choixCouleurs(actuelle){
   return `<label>Couleur</label><div class="couleurs" id="fgCoul" data-v="${actuelle}" style="justify-content:flex-start">`+
@@ -2381,7 +2388,7 @@ async function apercuImport(){
       if(t==='-'||lundis[i]==null) return;
       for(let d=lundis[i]; d<lundis[i]+5 && d<=nbJ; d++) poser(s,d,t);
     });
-    iso1.split(/\s+/).filter(Boolean).forEach(t=>{ const [d,c]=t.split(':'); poser(s,+d,c); });
+    iso1.split(/\s+/).filter(Boolean).forEach(t=>{ const [d,c]=t.split(':'); if(!c||!+d) return pb.push(`« ${t} » non compris (${s.nom})`); poser(s,+d,c); });
   });
   impCases=Object.entries(res).map(([k,c])=>{ const [sid,d]=k.split('|'); return {salarie_id:sid, jour:`${a}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, code_id:c.id}; });
   const lignes=trier([...salaries]).filter(s=>Object.keys(res).some(k=>k.startsWith(s.id+'|')));
@@ -2413,7 +2420,7 @@ async function chargerAdminPlanning(){
   dessinerCodes(); dessinerPostes();
 }
 async function deplacer(table, id, sens){
-  let liste = table==='app_codes' ? codes : table==='app_groupes' ? groupes : null;
+  let liste = table==='app_codes' ? codesGeneraux() : table==='app_groupes' ? groupes : null;
   if(!liste){ const s=salaries.find(x=>x.id===id); liste=trier(salaries.filter(x=>x.groupe_id===s.groupe_id)); }
   liste=[...liste]; const i=liste.findIndex(x=>x.id===id), j=i+sens;
   if(j<0||j>=liste.length) return;
@@ -2873,7 +2880,7 @@ async function purgerPhotos(){
 // ---------------------------------------------------------------- Alertes
 const LIB_QUALITE={qualite_dinde:'Dinde', qualite_porc:'Porc', qualite_ruminant:'Ruminant', qualite_pondeuse:'Pondeuse'};
 function alertesDuRelais(d){
-  const a=[], rem=k=>d[k]?{titre:RELAIS.flatMap(s=>s.champs).find(c=>c.k===k)?.q||'', texte:d[k]}:null;
+  const a=[], rem=k=>d[k]?{titre:Object.values(RELAIS_PAR_TYPE).flat().flatMap(s=>s.champs).find(c=>c.k===k)?.q||'', texte:d[k]}:null;
   if(d.secu_situations==='oui') a.push({id:'secu_situations', cat:'alerte', n:'rouge', t:'Situation dangereuse relevée', r:rem('secu_rem')});
   if(d.secu_accidents==='oui') a.push({id:'secu_accidents', cat:'alerte', n:'rouge', t:'Événement / accident signalé', r:rem('secu_rem')});
   [1,2,3,4,5,6].forEach(n=>{
@@ -2894,7 +2901,7 @@ const CATS={
 let alCat='tout';
 const SIGNAL={nom:'Signalements', ico:'🚨', coul:'#b5372b', sous:'Alertes, maintenance et qualité'};
 const infoCat = c => CATS[c] || SIGNAL;
-const EXEMPLES={alerte:"Sol glissant devant la presse 2", maintenance:"Fuite d'huile au pied du BR3", qualite:"De la farine dans la dinde"};
+const EXEMPLES={alerte:"Sol glissant devant la Ligne 2", maintenance:"Fuite d'huile au pied du BR3", qualite:"De la farine dans la dinde"};
 let alRelais=[], alManuelles=[], alReponses={}, alListe=[];
 const vuesLe = (cat=alCat) => { try{ return localStorage.getItem('alertesVuesLe_'+cat)||''; }catch(e){ return ''; } };
 function ilYa(iso){
@@ -2906,7 +2913,7 @@ function ilYa(iso){
 }
 const JOURS_VISIBLES=15, JOURS_FRAIS=3;
 async function chargerAlertes(){
-  const depuis=new Date(Date.now()-JOURS_VISIBLES*864e5).toISOString();
+  const depuis=new Date(Date.now()-2*JOURS_VISIBLES*864e5).toISOString();   // 2 × 15 j : une alerte réglée tard reste visible 15 j après
   const [a,b,c]=await Promise.all([
     sb.from('app_relais').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
     sb.from('app_alertes').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
@@ -3423,7 +3430,7 @@ const CONSIGNES = {id:'racine', titre:'Consignes', enfants:[
   {id:'reception', ico:'🚛', coul:'#e3eefb', titre:'Réception', sous:'Matières premières', messages:true, libMsg:'réceptionnaires', enfants:[]},
   {id:'pupitre', ico:'🖥️', coul:'#efe7fa', titre:'Pupitre', sous:'Dosage · Mélange · Broyage', messages:true, libMsg:'pupitreurs', enfants:[]},
   {id:'presses', ico:'⚙️', coul:'#fff4dc', titre:'Presses', sous:'Granulation', messages:true, libMsg:'presseurs', enfants:[
-    {id:'formules', ico:'🧾', titre:'Formules (paramètres)', sous:'Températures et vitesses par presse', vue:'formules'}]},
+    {id:'formules', ico:'🧾', titre:'Formules (paramètres)', sous:'Températures et vitesses par ligne', vue:'formules'}]},
   {id:'chargement', ico:'🚚', svg:true, coul:'#fde6f1', titre:'Chargement', sous:'Expéditions · Chargement camions', messages:true, libMsg:'chargeurs', enfants:[]}]};
 const NB_PRESSES = 6;
 let csPile=[], foListe=null, foCourante=null, foEdit=null, foRecherche='';
@@ -3495,7 +3502,7 @@ async function chargerMessagesPoste(poste){
 function ecrireMessagePoste(poste){
   const n=noeudCs(poste);
   ouvrirFeuille(`✏️ Message aux ${n?.libMsg||'collègues'}`, `<p class="sous" style="margin:0 0 8px;text-align:left">Visible en haut de « ${esc(n?.titre||'')} ». Effacé automatiquement après ${MSG_JOURS} jours.</p>
-    <textarea id="msgTexte" rows="4" maxlength="1000" placeholder="ex. Presse 3 : filière changée cette nuit, surveiller la dureté." style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa"></textarea>`,
+    <textarea id="msgTexte" rows="4" maxlength="1000" placeholder="ex. Ligne 3 : filière changée cette nuit, surveiller la dureté." style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa"></textarea>`,
     async()=>{
       const texte=$('msgTexte').value.trim(); if(!texte){ toast('Le message est vide'); return false; }
       const {error}=await sb.from('app_messages_postes').insert({poste, texte, auteur_id:moi.id, auteur_nom:moi.libelle||moi.login});
@@ -3589,7 +3596,7 @@ async function dessinerFiche(id){
   vars.forEach(v=>{
     const ps=Object.keys(v.presses||{}).map(Number).sort((a,b)=>a-b);
     h+=`<div class="rl-section">${v.prot?`<h3>Proteilic ${esc(v.prot)}</h3>`:(vars.length>1?'<h3>Réglages</h3>':'')}
-      <table class="fo-table"><thead><tr><th>Presse</th><th>Vit.</th><th>T°</th><th>Dura</th></tr></thead><tbody>`+
+      <table class="fo-table"><thead><tr><th>Ligne</th><th>Vit.</th><th>T°</th><th>Dura</th></tr></thead><tbody>`+
       ps.map(n=>{ const p=v.presses[n]; return `<tr><td><b>${esc(nomPresse(n))}</b></td><td>${esc(p.v||'—')}</td><td>${esc(p.t||'—')}</td><td>${esc(p.d||'—')}</td></tr>${p.r?`<tr class="fo-rem"><td colspan="4">💬 ${esc(p.r)}</td></tr>`:''}`; }).join('')+`</tbody></table></div>`;
   });
   if(f.remarques) h+=`<div class="rl-section"><h3>📝 Remarques</h3><div class="fo-texte">${esc(f.remarques)}</div></div>`;
@@ -3609,7 +3616,7 @@ function modifierFormule(){ if(!peutFormules()||!foCourante) return; foEdit=JSON
 function blocVariante(v,i){
   let h=`<div class="rl-section fo-var" data-i="${i}"><div class="fo-var-haut"><h3>Réglages ${foEdit.variantes.length>1?i+1:''}</h3>${foEdit.variantes.length>1?`<button onclick="retirerVariante(${i})" aria-label="Retirer">🗑</button>`:''}</div>
     <label>Proteilic (facultatif)</label><input data-prot value="${esc(v.prot||'')}" placeholder="ex. 2 %" inputmode="decimal">
-    <p class="sous" style="margin:8px 0 4px">Coche les presses où passe cette formule.</p>`;
+    <p class="sous" style="margin:8px 0 4px">Coche les lignes où passe cette formule.</p>`;
   for(let n=1;n<=NB_PRESSES;n++){
     const p=(v.presses||{})[n]||{}, on=!!(v.presses||{})[n];
     h+=`<div class="fo-presse ${on?'on':''}" data-n="${n}">
@@ -3665,7 +3672,7 @@ async function sauverFormule(){
   if(!f.nom) return toast('Le libellé est obligatoire');
   if(f.numero && !/^\d{6}$/.test(f.numero)) return toast('Le code doit faire 6 chiffres (ou rester vide)');
   const vars=f.variantes.filter(v=>v.prot||Object.keys(v.presses).length);
-  if(!vars.some(v=>Object.keys(v.presses).length) && !await demander('Aucune presse cochée. Enregistrer quand même ?','Enregistrer')) return;
+  if(!vars.some(v=>Object.keys(v.presses).length) && !await demander('Aucune ligne cochée. Enregistrer quand même ?','Enregistrer')) return;
   await chargerFormules(true);
   if(f.numero && foListe.find(x=>x.numero===f.numero && x.id!==f.id)) return toast(`Le code ${f.numero} existe déjà`);
   if(foListe.find(x=>sansAccent(x.nom)===sansAccent(f.nom) && x.id!==f.id) && !await demander(`Une formule « ${f.nom} » existe déjà. Enregistrer quand même ?`,'Enregistrer')) return;
@@ -3739,7 +3746,7 @@ function lireLigneFormule(l){
   let cur=null; const variante=()=>{ if(!cur){ cur={prot:'',presses:{}}; f.variantes.push(cur); } return cur; };
   for(const x of t){
     let m=x.match(/^(?:p|presse|ligne)?\s*([1-9])\s*:\s*(.*)$/i);
-    if(m){ const n=+m[1]; if(n>NB_PRESSES) return {erreur:`${f.nom} : presse ${n} inconnue`};
+    if(m){ const n=+m[1]; if(n>NB_PRESSES) return {erreur:`${f.nom} : ligne ${n} inconnue`};
       const [v='',tp='',d='',...re]=m[2].split('/').map(s=>s.trim()); const o={}; if(v&&v!=='-') o.v=v; if(tp&&tp!=='-') o.t=tp; if(d&&d!=='-') o.d=d; if(re.join('/').trim()) o.r=re.join('/').trim(); variante().presses[n]=o; continue; }
     m=x.match(/^prot\w*\s*:\s*(.*)$/i); if(m){ cur={prot:m[1].trim(),presses:{}}; f.variantes.push(cur); continue; }
     m=x.match(/^code\s*:\s*(\d{6})$/i); if(m){ f.numero=m[1]; continue; }
@@ -3873,7 +3880,7 @@ async function chargerStatsVideos(){
 function alertesVues(jours=30){
   const lim=Date.now()-jours*864e5, n={};
   vuesStats.filter(x=>new Date(x.cree_le)>lim).forEach(x=>{ const k=x.video_id+'|'+x.compte_id; (n[k]=n[k]||{v:x.video_id,nom:x.compte_nom,c:0}).c++; });
-  return Object.values(n).filter(x=>x.c>VUES_ALERTE).sort((a,b)=>b.c-a.c);
+  return Object.values(n).filter(x=>x.c>VUES_ALERTE).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'','fr'));
 }
 function blocStatsAdmin(){
   const m0=new Date(); m0.setDate(1); m0.setHours(0,0,0,0);
@@ -3889,7 +3896,7 @@ function statsVideoHTML(v){
   const par={}; L.forEach(x=>{ const p=(par[x.compte_id]=par[x.compte_id]||{nom:x.compte_nom,c:0,max:0,der:x.cree_le,c30:0}); p.c++; p.max=Math.max(p.max,+x.pourcent||0); if(x.cree_le>p.der) p.der=x.cree_le; if(Date.now()-new Date(x.cree_le)<30*864e5) p.c30++; });
   const oct=L.reduce((s,x)=>s+(+x.octets||0),0), moy=Math.round(L.reduce((s,x)=>s+(+x.pourcent||0),0)/L.length);
   return `<h3>📊 Statistiques (admin)</h3><div class="vs-chiffres"><div><b>${L.length}</b><small>vues</small></div><div><b>${Object.keys(par).length}</b><small>personnes</small></div><div><b>${moy} %</b><small>regardé en moyenne</small></div><div><b>${fmtGo(oct)}</b><small>estimés</small></div></div>`+
-    Object.values(par).sort((a,b)=>b.c-a.c).map(p=>`<div class="vs-pers ${p.c30>VUES_ALERTE?'trop':''}"><b>${esc(p.nom)}</b><span>${p.c} vue${p.c>1?'s':''} · jusqu'à ${p.max} % · ${ilYa(p.der)}</span></div>`).join('');
+    Object.values(par).sort((a,b)=>(a.nom||'').localeCompare(b.nom||'','fr')).map(p=>`<div class="vs-pers ${p.c30>VUES_ALERTE?'trop':''}"><b>${esc(p.nom)}</b><span>${p.c} vue${p.c>1?'s':''} · jusqu'à ${p.max} % · ${ilYa(p.der)}</span></div>`).join('');
 }
 async function tailleFichier(v){
   if(v.taille_octets) return;
@@ -4322,6 +4329,7 @@ async function chargerHeures(du, au){
     sb.from('app_heures').select('*').eq('compte_id',moi.id).gte('jour',du).lte('jour',au),
     Promise.resolve({data:null})]);
   if(r.error){ toast('Erreur : '+r.error.message); return false; }
+  Object.keys(hData).forEach(k=>{ if(k>=du && k<=au) delete hData[k]; });
   r.data.forEach(e=>hData[e.jour]=e);
   hReg={objectif:35, pause:0};
   return true;
@@ -4623,7 +4631,8 @@ async function majMeteo(force){
   $('mtTemp').textContent=Math.round(c.temperature_2m)+'°';
   $('mtDesc').innerHTML=`<b>${desc}</b>ressenti ${Math.round(c.apparent_temperature)}°`;
   $('mtMinMax').innerHTML=`<span>↑ ${Math.round(j.temperature_2m_max[0])}°</span><span>↓ ${Math.round(j.temperature_2m_min[0])}°</span>`;
-  $('mtDetails').textContent=`🌧️ ${j.precipitation_sum[0]} mm · ${j.precipitation_probability_max[0]??0}%  💨 ${Math.round(c.wind_speed_10m)} km/h`;
+  const pluie=+j.precipitation_sum[0]||0;
+  $('mtDetails').textContent=`🌧️ ${String(Math.round(pluie*10)/10).replace('.',',')} mm · ${j.precipitation_probability_max[0]??0} %  💨 ${Math.round(c.wind_speed_10m)} km/h`;
   // les prochaines heures, toutes les 3 h
   const maintenant=new Date(), idx=d.hourly.time.findIndex(t=>new Date(t)>maintenant);
   let h='';
