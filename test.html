@@ -1077,6 +1077,50 @@
   .menu .haut{border-bottom:5px solid var(--ble)}
   .menu li button{border-radius:8px;font-size:16px}
   .menu li button:active{background:var(--vert-clair)}
+
+  /* ======= Passe 2 : accueil en « tableau d'usine » ======= */
+  /* Météo fondue dans l'en-tête vert */
+  #accueil header.compact{padding-bottom:12px;border-bottom:none}
+  #accueil header.compact .salut h1{font-size:26px}
+  #accueil .meteo{margin:0;border-radius:0;border:none;background:var(--vert);color:#fff;padding:2px 16px 14px;border-bottom:6px solid var(--ble)}
+  #accueil .meteo .mt-ico{filter:saturate(.9)}
+  #accueil .mt-info > b{color:#fff;font-size:56px!important;line-height:.9}
+  #accueil .mt-info span{color:rgba(255,255,255,.75)}
+  #accueil .mt-info span b{color:#fff;font-size:22px!important}
+  #accueil .mt-minmax span:first-child{color:#ffb38a}#accueil .mt-minmax span:last-child{color:#9fd0ff}
+  #accueil .mt-heures{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 2px;margin-top:12px}
+  #accueil .mt-h small{color:rgba(255,255,255,.7)}
+  #accueil .mt-h b{color:#fff}
+  #accueil .mt-h i{color:#9fd0ff}
+  #accueil .mt-lieu{border-top:none;color:rgba(255,255,255,.75);padding-top:2px}
+
+  /* Tuiles : plaques de couleur pleine, comme les panneaux des postes */
+  #accueil .grille .tuile{border:none;color:#fff;min-height:84px;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+  #accueil .grille .tuile .e{background:rgba(255,255,255,.18)!important;border-radius:10px}
+  #accueil .grille .tuile small{color:rgba(255,255,255,.8)!important}
+  #accueil .grille .tuile:active{transform:translateY(2px);box-shadow:none}
+  #accueil [data-tuile=signalements]{background:#c0392b}
+  #accueil [data-tuile=heures]{background:#1f6f8b}
+  #accueil [data-tuile=consignes]{background:#b7791f}
+  #accueil [data-tuile=securite]{background:#d4542b}
+  #accueil [data-tuile=annuaire]{background:#1f8a8a}
+  #accueil [data-tuile=documents]{background:#7a5a1e}
+  #accueil [data-tuile=relais]{background:#2f5f9e}
+  #accueil [data-tuile=planning]{background:#17694a}
+  #accueil [data-tuile=annonces]{background:#c77d0a}
+  #accueil [data-tuile=expeditions]{background:#55607a}
+  #accueil [data-tuile=actus]{background:#5b7f2a}
+  #accueil [data-tuile=repas]{background:#5a4433}
+  #accueil .tuile-signal .ts-txt small{color:rgba(255,255,255,.85)}
+  #accueil .ts-cats button{background:rgba(255,255,255,.18)!important;border:none!important}
+  #accueil .tuile-alerte.actif{box-shadow:inset 0 0 0 3px var(--ble),0 2px 0 rgba(0,0,0,.18)}
+
+  /* Barre du bas foncée */
+  nav.onglets{background:var(--vert);border-top:none}
+  nav.onglets button{color:rgba(255,255,255,.65)}
+  nav.onglets button.on{color:#fff}
+  nav.onglets .centre i{box-shadow:0 0 0 5px var(--vert);color:var(--vert)}
+  nav.onglets .pastille-nb{box-shadow:0 0 0 2px var(--vert)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
