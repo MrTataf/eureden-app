@@ -1083,7 +1083,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.0</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -2297,6 +2297,21 @@ function ouvrirFeuille(titre, html, ok, suppr, libOk){
   feuilleAide=null; $('fgAide').classList.add('cache');
 }
 let feuilleAide=null;
+// Correction discrète (admin) : on change juste le texte, rien n'indique que c'est modifié
+let corrValeurs={};
+function corrigerTextes(champs, enregistrer){
+  corrValeurs={};
+  ouvrirFeuille('✏️ Corriger', champs.map((c,i)=>`<label for="corr${i}">${esc(c.label)}</label>`+(c.long
+    ? `<textarea id="corr${i}" rows="${Math.min(10,Math.max(3,Math.ceil((c.val||'').length/40)))}" maxlength="${c.max||2000}" class="champ-texte" style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:15px;background:#fafbfa">${esc(c.val||'')}</textarea>`
+    : `<input id="corr${i}" maxlength="${c.max||80}" value="${esc(c.val||'')}">`)).join(''),
+    async()=>{
+      const v={}; champs.forEach((c,i)=>v[c.k]=$('corr'+i).value.trim());
+      if(champs.some(c=>c.requis && !v[c.k])){ toast('Ce champ ne peut pas être vide'); return false; }
+      const err=await enregistrer(v);
+      if(err){ toast('Erreur : '+err.message); return false; }
+      toast('Corrigé ✅');
+    }, null, 'Enregistrer');
+}
 function avecAide(fn){ feuilleAide=fn; $('fgAide').classList.remove('cache'); }
 let feuilleOccupee=false;   // évite d'enregistrer deux fois en touchant deux fois le bouton
 async function feuilleValider(){ if(!feuilleOk || feuilleOccupee) return; feuilleOccupee=true; try{ if(await feuilleOk()!==false) fermer('feuilleGen'); } finally{ feuilleOccupee=false; } }
@@ -2770,8 +2785,19 @@ function voirRelais(id){
   const peutSuppr = r.auteur_id===moi.id || moi.est_admin;
   $('rlDetail').innerHTML=`<div class="rl-barre"><button onclick="chargerRelais()">‹</button><b style="flex:1">Relais ${nomTypeRl(r.type)}</b><button onclick="pdfRelais()" aria-label="Enregistrer en PDF">📥</button><button onclick="imprimerRelais()" aria-label="Imprimer">🖨️</button></div>`
     +detailRelaisHTML(r)
+    +(moi.est_admin && champsTexteRelais(r).length?`<div style="padding:16px 16px 0"><button class="btn clair" onclick="corrigerRelais('${r.id}')">✏️ Corriger les textes</button></div>`:'')
     +(peutSuppr?`<div style="padding:16px 16px 24px"><button class="btn rouge" onclick="supprimerRelais('${r.id}')">🗑 Supprimer ce passage de relais</button></div>`:'<div style="height:24px"></div>');
   rlVue('rlDetail');
+}
+function champsTexteRelais(r){
+  const d=r.donnees||{};
+  return Object.values(RELAIS_PAR_TYPE).flat().flatMap(x=>x.champs).filter((c,i,t)=>c.t==='texte' && d[c.k] && t.findIndex(y=>y.k===c.k)===i);
+}
+function corrigerRelais(id){
+  const r=rlListe.find(x=>x.id===id); if(!r) return;
+  corrigerTextes(champsTexteRelais(r).map(c=>({k:c.k,label:c.q,val:r.donnees[c.k],max:2000,long:true})),
+    async v=>{ const donnees={...r.donnees,...v}; const {error}=await sb.from('app_relais').update({donnees}).eq('id',id);
+      if(!error){ r.donnees=donnees; voirRelais(id); } return error; });
 }
 async function supprimerRelais(id){
   if(!await demander('Supprimer définitivement ce passage de relais ?','Supprimer')) return;
@@ -2958,12 +2984,13 @@ function carteAlerte(x, v){
   if(x.reponses.length){
     h+='<div class="al-reponses">'+x.reponses.map(r=>`<div class="al-rep ${r.regle?'regle':''}">${mini(r)}<div><b>${esc(r.auteur_nom)}</b> <small>${ilYa(r.cree_le)}</small>
       ${r.regle?'<div class="al-regle-txt">✅ A indiqué que c\'est réglé</div>':''}${r.texte?`<div>${esc(r.texte)}</div>`:''}${r.photo&&urlsPhotos[r.photo]?`<img class="al-photo mini" src="${urlsPhotos[r.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`:''}</div>
-      ${(r.auteur_id===moi.id||moi.est_admin)?`<button class="al-suppr-rep" onclick="supprimerReponse('${r.id}')" aria-label="Supprimer">✕</button>`:''}</div>`).join('')+'</div>';
+      ${moi.est_admin&&r.texte?`<button class="al-suppr-rep" onclick="corrigerReponse('${r.id}')" aria-label="Corriger">✏️</button>`:''}${(r.auteur_id===moi.id||moi.est_admin)?`<button class="al-suppr-rep" onclick="supprimerReponse('${r.id}')" aria-label="Supprimer">✕</button>`:''}</div>`).join('')+'</div>';
   }
   h+=`<div class="al-actions">
       <button onclick="ouvrirReponse('${x.cible}')">💬 Répondre</button>
       ${x.reglee?'':`<button class="ok" onclick="marquerRegle('${x.cible}')">✅ C'est réglé</button>`}
       ${x.relais?`<button onclick="ouvrirRelaisDepuisAlerte('${x.relais.id}')">📋 Relais</button>`:''}
+      ${x.manuelle&&moi.est_admin?`<button onclick="corrigerAlerte('${x.manuelle.id}')" aria-label="Corriger">✏️</button>`:''}
       ${x.manuelle&&(x.manuelle.auteur_id===moi.id||moi.est_admin)?`<button class="danger" onclick="supprimerAlerte('${x.manuelle.id}')">🗑</button>`:''}
     </div>
     <div class="al-zone-rep cache"><textarea rows="2" placeholder="Ta réponse…"></textarea><div class="al-apercu"></div><div class="al-actions"><button class="ok" onclick="envoyerReponse('${x.cible}')">Envoyer</button><button onclick="photoReponse('${x.cible}')">📷 Photo</button><button onclick="ouvrirReponse('${x.cible}')">Annuler</button></div></div>
@@ -3062,6 +3089,16 @@ async function marquerRegle(cible){
   if(error) return toast('Erreur : '+error.message);
   toast('Merci ! Marquée comme réglée ✅'); afficherAlertes(true);
 }
+function corrigerAlerte(id){
+  const a=alManuelles.find(x=>x.id===id); if(!a) return;
+  corrigerTextes([{k:'titre',label:'En quelques mots',val:a.titre,max:60,requis:true},{k:'texte',label:'Détails',val:a.texte,max:600,long:true}],
+    async v=>{ const {error}=await sb.from('app_alertes').update(v).eq('id',id); if(!error) afficherAlertes(true); return error; });
+}
+function corrigerReponse(id){
+  const rep=Object.values(alReponses).flat().find(x=>x.id===id); if(!rep) return;
+  corrigerTextes([{k:'texte',label:'Réponse de '+rep.auteur_nom,val:rep.texte,max:1000,long:true}],
+    async v=>{ const {error}=await sb.from('app_alertes_reponses').update(v).eq('id',id); if(!error) afficherAlertes(true); return error; });
+}
 async function supprimerReponse(id){
   if(!await demander('Supprimer cette réponse ?','Supprimer')) return;
   const rep=Object.values(alReponses).flat().find(x=>x.id===id);
@@ -3124,6 +3161,7 @@ async function afficherAnnonces(){
       ${a.photo&&urlsPhotos[a.photo]?`<img class="al-photo" src="${urlsPhotos[a.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`:''}
       <div class="al-signature">${avatarHTML({avatar:a.auteur_avatar,couleur:a.auteur_couleur,libelle:a.auteur_nom},'mini')}<span>${esc(a.auteur_nom)} · ${ilYa(a.cree_le)}${a.expire_le?` · ${anVisible(a)?'jusqu\'au':'expirée le'} ${new Date(a.expire_le).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}`:''}</span></div>
       ${gere?`<div class="al-actions">
+        ${moi.est_admin?`<button onclick="corrigerAnnonce('${a.id}')">✏️ Corriger</button>`:''}
         ${moi.est_admin?`<button onclick="epinglerAnnonce('${a.id}',${!a.epinglee})">${a.epinglee?'📌 Désépingler':'📌 Épingler'}</button>`:''}
         <button class="danger" onclick="supprimerAnnonce('${a.id}')">🗑 Supprimer</button></div>`:''}
     </div>`;
@@ -3154,6 +3192,11 @@ function nouvelleAnnonce(){
       toast('Annonce publiée 📢'); afficherAnnonces();
     }, null, '📢 Publier');
   setTimeout(()=>$('fgAnTitre').focus(),200);
+}
+function corrigerAnnonce(id){
+  const a=anListe.find(x=>x.id===id); if(!a) return;
+  corrigerTextes([{k:'titre',label:'Titre',val:a.titre,max:80,requis:true},{k:'texte',label:'Message',val:a.texte,max:2000,long:true}],
+    async v=>{ const {error}=await sb.from('app_annonces').update(v).eq('id',id); if(!error) afficherAnnonces(); return error; });
 }
 async function epinglerAnnonce(id, v){
   const {error}=await sb.from('app_annonces').update({epinglee:v}).eq('id',id);
@@ -3495,7 +3538,7 @@ async function chargerMessagesPoste(poste){
     const dans = ms>=864e5 ? `${j} jour${j>1?'s':''}` : ms>=36e5 ? `${h} heure${h>1?'s':''}` : 'moins d\'une heure';
     const suppr = m.auteur_id===moi.id || moi.est_admin;
     return `<div class="msg-poste"><div class="msg-txt">${esc(m.texte)}</div>
-      <div class="msg-pied"><span>${esc(m.auteur_nom)} · ${ilYa(m.cree_le)}</span>${suppr?`<button onclick="supprimerMessagePoste('${m.id}','${poste}')" aria-label="Supprimer">🗑</button>`:''}</div>
+      <div class="msg-pied"><span>${esc(m.auteur_nom)} · ${ilYa(m.cree_le)}</span>${moi.est_admin?`<button onclick="corrigerMessagePoste('${m.id}','${poste}',this)" data-t="${esc(m.texte)}" aria-label="Corriger">✏️</button>`:''}${suppr?`<button onclick="supprimerMessagePoste('${m.id}','${poste}')" aria-label="Supprimer">🗑</button>`:''}</div>
       <div class="msg-reste">⏳ Effacé automatiquement dans ${dans}.</div></div>`;
   }).join('') + (peutEcrirePoste(poste) ? `<button class="msg-ecrire" onclick="ecrireMessagePoste('${poste}')">✏️ Écrire un message aux ${esc(n?.libMsg||'collègues')}</button>` : '');
 }
@@ -3509,6 +3552,10 @@ function ecrireMessagePoste(poste){
       if(error){ toast('Pas envoyé : '+error.message); return false; }
       toast('Message publié ✅'); chargerMessagesPoste(poste);
     }, null, 'Publier');
+}
+function corrigerMessagePoste(id, poste, b){
+  corrigerTextes([{k:'texte',label:'Message',val:b.dataset.t,max:1000,long:true,requis:true}],
+    async v=>{ const {error}=await sb.from('app_messages_postes').update(v).eq('id',id); if(!error) chargerMessagesPoste(poste); return error; });
 }
 async function supprimerMessagePoste(id, poste){
   if(!await demander('Supprimer ce message ?','Supprimer')) return;
