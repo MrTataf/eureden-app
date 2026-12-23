@@ -649,6 +649,11 @@
   .h-actions2 .btn{flex:1 1 0!important;margin-top:8px}
   .h-actions .btn.rc-lien{flex:1 1 auto!important;display:flex;justify-content:space-between;align-items:center;text-align:left}
   .rc-lien span{font-size:22px;line-height:1;opacity:.6}
+  .hs-choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 2px}
+  .hs-choix button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border:1.5px solid var(--bord);border-radius:16px;background:#fff;font:inherit;color:var(--texte);cursor:pointer}
+  .hs-choix button:active{background:#eaf2f5;border-color:#1f6f8b}
+  .hs-ico{font-size:34px;line-height:1.1;margin-bottom:4px}
+  .hs-choix b{font-size:16px}.hs-choix small{font-size:12.5px;color:var(--gris)}
   .rc-cherche{padding:14px 16px 6px;position:sticky;top:0;z-index:2;background:var(--fond)}
   .rc-cherche input{width:100%;padding:13px 14px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:16px;background:#fff}
   .rc-tableau{margin:6px 16px 0;background:#fff;border:1.5px solid var(--bord);border-radius:14px;overflow:hidden}
@@ -1079,7 +1084,7 @@
   <ul id="menuListe">
     <li data-m="accueil"><button onclick="aller('accueil')"><span class="e">🏠</span>Accueil</button></li>
     <li data-m="signalements"><button onclick="ouvrirAlertes('tout')"><span class="e">🚨</span>Signalements</button></li>
-    <li data-m="heures"><button onclick="aller('heures')"><span class="e">⏱️</span>Mes heures</button></li>
+    <li data-m="heures"><button onclick="choixHeures()"><span class="e">⏱️</span>Heures sup</button></li>
     <li data-m="relais"><button onclick="aller('relais')"><span class="e">🔄</span>Passage de relais</button></li>
     <li data-m="planning"><button onclick="aller('planning')"><span class="e">📅</span>Planning</button></li>
     <li data-m="annonces"><button onclick="aller('annonces')"><span class="e">📢</span>Annonces</button></li>
@@ -1100,7 +1105,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1137,7 +1142,7 @@
           <button onclick="event.stopPropagation();ouvrirAlertes('maintenance')">🔧<i id="nbMaint" class="cache"></i></button>
           <button onclick="event.stopPropagation();ouvrirAlertes('qualite')">🧪<i id="nbQual" class="cache"></i></button>
         </div></div>
-      <button class="tuile" data-tuile="heures" onclick="aller('heures')"><div class="e" style="background:#e1f1f6">⏱️</div><span>Mes heures</span></button>
+      <button class="tuile" data-tuile="heures" onclick="choixHeures()"><div class="e" style="background:#e1f1f6">⏱️</div><span>Heures sup</span></button>
       <button class="tuile" data-tuile="consignes" onclick="ouvrirConsignes()"><div class="e" style="background:#fff4dc">📋</div><span>Consignes</span></button>
       <button class="tuile" data-tuile="securite" onclick="ouvrirFiches('securite')"><div class="e" style="background:#ffe8e3">🦺</div><span>Sécurité</span></button>
       <button class="tuile" data-tuile="annuaire" onclick="ouvrirFiches('annuaire')"><div class="e" style="background:#e3f6f7">📞</div><span>Annuaire</span></button>
@@ -1222,13 +1227,12 @@
   <div class="bloc h-bilan" id="hBilan"></div>
   <div class="h-actions" id="hRemplir"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
   <div class="h-actions h-actions2"><button class="btn clair" onclick="pdfHeures()">📥 Enregistrer (PDF)</button><button class="btn clair" onclick="imprimerHeures()">🖨️ Imprimer</button></div>
-  <div class="h-actions"><button class="btn clair rc-lien" onclick="aller('recup')">👥 Compteurs de récup de l'équipe<span>›</span></button></div>
   <div id="hListe"></div>
 </main>
 
 <!-- COMPTEURS DE RÉCUP (copie du panneau affiché à l'usine) -->
 <main id="recup" class="vue">
-  <div class="entete-vue" style="background:#1f6f8b"><h1>👥 Compteurs de récup</h1><p class="sous-entete" id="rcDate"></p></div>
+  <div class="entete-vue" style="background:#1f6f8b"><h1>🏭 Heures de l'usine</h1><p class="sous-entete" id="rcDate"></p></div>
   <div class="rc-cherche"><input id="rcCherche" type="search" placeholder="🔍 Chercher un nom…" oninput="dessinerRecup()" autocomplete="off"></div>
   <div class="rc-tableau">
     <div class="rc-tete"><span>Nom</span><span>À récupérer</span><span>dont nuit</span></div>
@@ -1518,6 +1522,10 @@
 <div class="modale feuille" id="feuilleGen"><div class="boite">
   <h3 id="fgTitre"></h3>
   <div id="fgCorps"></div>
+  <div id="fgChoix" class="hs-choix cache">
+    <button onclick="fermer('feuilleGen');aller('heures')"><span class="hs-ico">⏱️</span><b>Mes heures</b><small>Mon compteur perso</small></button>
+    <button onclick="fermer('feuilleGen');aller('recup')"><span class="hs-ico">🏭</span><b>Heures de l'usine</b><small>Le panneau de l'équipe</small></button>
+  </div>
   <button class="btn" id="fgOk" onclick="feuilleValider()">Enregistrer</button>
   <button class="btn rouge cache" id="fgSuppr" style="margin-top:10px" onclick="feuilleSupprimer()">🗑 Supprimer</button>
   <button class="btn clair cache" id="fgAide" style="margin-top:10px" onclick="feuilleAide&&feuilleAide()">❓ Aide</button>
@@ -2344,11 +2352,17 @@ $('palCodes').addEventListener('click', e=>{ const b=e.target.closest('button');
 // ---------------------------------------------------------------- Admin : feuille générique
 let feuilleOk=null, feuilleSuppr=null;
 function ouvrirFeuille(titre, html, ok, suppr, libOk){
+  $('fgChoix').classList.add('cache'); $('fgOk').classList.remove('cache');
   $('fgTitre').textContent=titre; $('fgOk').textContent=libOk||'Enregistrer'; $('fgCorps').innerHTML=html; feuilleOk=ok; feuilleSuppr=suppr;
   $('fgSuppr').classList.toggle('cache', !suppr); $('feuilleGen').classList.add('vu');
   feuilleAide=null; $('fgAide').classList.add('cache');
 }
 let feuilleAide=null;
+function choixHeures(){
+  menu(false);
+  ouvrirFeuille('⏱️ Heures sup','',null,null);
+  $('fgOk').classList.add('cache'); $('fgChoix').classList.remove('cache');
+}
 // Correction discrète (admin) : on change juste le texte, rien n'indique que c'est modifié
 let corrValeurs={};
 function corrigerTextes(champs, enregistrer){
@@ -3402,7 +3416,7 @@ function aller(v, parRetour){
 // ---------------------------------------------------------------- Tuiles de l'accueil (choisies et ordonnées par l'admin)
 const TUILES={
   signalements:['🚨','Signalements',null,'#fde8e6'],
-  heures:['⏱️','Mes heures',"aller('heures')",'#e1f1f6'],
+  heures:['⏱️','Heures sup',"choixHeures()",'#e1f1f6'],
   consignes:['📋','Consignes',"ouvrirConsignes()",'#fff4dc'],
   securite:['🦺','Sécurité',"ouvrirFiches('securite')",'#ffe8e3'],
   annuaire:['📞','Annuaire',"ouvrirFiches('annuaire')",'#e3f6f7'],
@@ -4049,7 +4063,7 @@ function envoyerResultatsSimus(){
   Promise.resolve(sb.from('app_evenements').insert(l.map(r=>({compte_id:moi.id, type:'simu_fin', cle:r.sim, quand:r.quand, info:r}))))
     .then(r=>{ if(r?.error) localStorage.setItem('eu_simu_res', JSON.stringify(l)); });
 }
-const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
+const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
   consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
 const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules'};
