@@ -679,6 +679,19 @@
   .rc-table tr.rc-lettre td{height:24px;padding:0 12px;background:#eef4f6!important;color:#1f6f8b;font-size:11.5px;font-weight:700;border-top:1px solid #dde7eb}
   .rc-table small{font-size:.78em;font-weight:500;opacity:.75;margin:0 1px}
   .rc-zero{color:#c3ccd0;font-weight:400}
+  .rc-quitter{display:none}
+  body.rc-plein #recup .entete-vue, body.rc-plein #recup .h-actions, body.rc-plein #recup .rc-pied, body.rc-plein nav.onglets, body.rc-plein .barre-haut{display:none!important}
+  body.rc-plein #recup{padding-bottom:70px}
+  body.rc-plein #recup .rc-tableau{margin:0;border:none;border-radius:0;box-shadow:none}
+  body.rc-plein .rc-quitter{display:block;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;border:none;border-radius:30px;padding:12px 20px;background:#14232a;color:#fff;font:inherit;font-size:14.5px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .rc-impr .pe-titre b{text-transform:none}
+  .rc-impr h2{font-size:20px;margin:0 0 4px}.rc-impr .rc-impr-date{color:#555;margin:0 0 12px;font-size:13px}
+  .rc-impr table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .rc-impr th{background:#1f6f8b;color:#fff;text-align:left;padding:6px 8px}
+  .rc-impr th.n,.rc-impr td.n{text-align:right}
+  .rc-impr td{padding:5px 8px;border-bottom:1px solid #cfd8dc}
+  .rc-impr tr:nth-child(even) td{background:#eef3f5}
+  .rc-impr .rc-impr-pied{margin-top:10px;font-size:11px;color:#777}
   .rc-vide{padding:22px 14px;text-align:center;color:var(--gris)}
   .rc-pied{margin:10px 16px 28px;font-size:12.5px;color:var(--gris);text-align:center}
   .pdf-rendu.h-impr{width:760px;padding:18px}
@@ -1117,7 +1130,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.8</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1247,6 +1260,8 @@
   <div class="entete-vue" style="background:#1f6f8b"><h1>🏭 Heures de l'usine</h1><p class="sous-entete" id="rcDate"></p></div>
   <div class="h-actions seulAdmin cache" id="rcAdmin"><button class="btn clair" onclick="rcPhoto()">📷 Mettre à jour depuis une photo</button></div>
   <input type="file" id="rcFichier" accept="image/*" class="cache" onchange="rcLirePhoto(this)">
+  <div class="h-actions h-actions2 rc-actions"><button class="btn clair" onclick="recupPleinEcran(true)">⛶ Plein écran</button><button class="btn clair" onclick="imprimerRecup()">🖨️ Imprimer</button></div>
+  <button class="rc-quitter" onclick="recupPleinEcran(false)">✕ Quitter le plein écran</button>
   <div class="rc-tableau">
     <table class="rc-table">
       <colgroup><col><col class="rc-c1"><col class="rc-c2"></colgroup>
@@ -3407,6 +3422,7 @@ function aller(v, parRetour){
   if(v==='admin' && !moi?.est_admin) v='accueil';
   if(!parRetour && v!==vueCourante){ pileVues.push(vueCourante); if(pileVues.length>30) pileVues.shift(); }
   if(v==='accueil' && !parRetour) pileVues=[];
+  if(v!=='recup') document.body.classList.remove('rc-plein');
   vueCourante=v; noter('vue', v==='fiches'?'fiches:'+rubCourante:v);
   document.querySelectorAll('.vue').forEach(e=>e.classList.toggle('active',e.id===v));
   document.querySelectorAll('nav.onglets button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -4568,6 +4584,33 @@ async function afficherRecup(){
   if(!recupData){ $('rcDate').textContent=''; return $('rcListe').innerHTML='<tr><td colspan="3" class="rc-vide">Pas encore de compteurs.</td></tr>'; }
   $('rcDate').textContent='Situation au '+new Date(recupData.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}).replace(/^1 /,'1er ');
   dessinerRecup();
+}
+function recupPleinEcran(oui){
+  document.body.classList.toggle('rc-plein', oui);
+  try{
+    if(oui && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+    if(!oui && document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  }catch(e){}
+  window.scrollTo(0,0);
+}
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) document.body.classList.remove('rc-plein'); });
+function imprimerRecup(){
+  if(!recupData) return;
+  const lignes=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}));
+  const txt=v=>{ const m=hmEnMin(v); return m ? `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}` : '–'; };
+  const boite=document.createElement('div'); boite.className='pe-export-boite rc-impr';
+  boite.innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Heures de l'usine</b></div>
+    <p class="rc-impr-date">${esc($('rcDate').textContent)}</p>
+    <table><thead><tr><th>Nom</th><th>Prénom</th><th class="n">Total à récupérer</th><th class="n">dont repos de nuit</th></tr></thead>
+    <tbody>${lignes.map(l=>{ const [n,p]=nomRecup(l.nom); return `<tr><td><b>${esc(n)}</b></td><td>${esc(p||'')}</td><td class="n"><b>${txt(l.total)}</b></td><td class="n">${txt(l.nuit)}</td></tr>`; }).join('')}</tbody></table>
+    <p class="rc-impr-pied">Imprimé le ${new Date().toLocaleDateString('fr-FR')} depuis l'appli Eureden · compteurs à zéro non affichés</p>`;
+  document.body.appendChild(boite);
+  const page=document.createElement('style'); page.textContent='@page{size:A4 portrait;margin:12mm}'; document.head.appendChild(page);
+  const titreAvant=document.title; document.title='Heures-usine-'+(recupData.date||'');
+  document.body.classList.add('impression');
+  const fin=()=>{ document.body.classList.remove('impression'); boite.remove(); page.remove(); document.title=titreAvant; window.removeEventListener('afterprint',fin); };
+  window.addEventListener('afterprint',fin);
+  setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
 function dessinerRecup(){
   if(!recupData) return;
