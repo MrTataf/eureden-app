@@ -1083,7 +1083,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -4330,23 +4330,25 @@ async function afficherActus(forcer){
   const zone=$('listeActus');
   let c=null; try{ c=JSON.parse(localStorage.getItem('actusCache')||'null'); }catch(e){}
   const frais = c && Date.now()-c.t < 30*60e3;
-  if(c) dessinerActus(c.actus, c.t); else zone.innerHTML='<p class="sous" style="padding:16px">Chargement des actualités…</p>';
+  if(c) dessinerActus(c.actus, c.t, c.source); else zone.innerHTML='<p class="sous" style="padding:16px">Chargement des actualités…</p>';
   if(frais && !forcer) return;
   try{
-    const {data,error}=await sb.functions.invoke('actus');
+    const delai=new Promise((_,ko)=>setTimeout(()=>ko(new Error('trop long')),20000));   // jamais bloqué sur « Chargement… »
+    const {data,error}=await Promise.race([sb.functions.invoke('actus'), delai]);
     if(error || !data?.actus) throw error||new Error('vide');
-    try{ localStorage.setItem('actusCache', JSON.stringify({t:Date.now(), actus:data.actus})); }catch(e){}
-    if(vueCourante==='actus') dessinerActus(data.actus, Date.now());
+    const t=data.maj?Date.parse(data.maj):Date.now();
+    try{ localStorage.setItem('actusCache', JSON.stringify({t, actus:data.actus, source:data.source||''})); }catch(e){}
+    if(vueCourante==='actus') dessinerActus(data.actus, t, data.source);
   }catch(e){
     if(!c) zone.innerHTML='<div class="info-vide">Impossible de récupérer les actualités pour le moment.<br><button class="btn clair" style="margin-top:12px" onclick="afficherActus(true)">🔄 Réessayer</button></div>';
     else toast('Actualités pas à jour (pas de connexion ?)');
   }
 }
-function dessinerActus(liste, t){
+function dessinerActus(liste, t, source){
   if(!liste.length){ $('listeActus').innerHTML='<div class="info-vide">Aucune actualité pour le moment.</div>'; return; }
   $('listeActus').innerHTML=liste.map(a=>`<a class="actu" href="${esc(a.lien)}" target="_blank" rel="noopener">
       <b>${esc(a.titre)}</b><small>${esc(a.source||'')}${a.source?' · ':''}${ilYa(a.date)}</small></a>`).join('')
-    +`<p class="actu-pied">Source : Google Actualités · mis à jour ${ilYa(new Date(t).toISOString())}<br><button onclick="afficherActus(true)">🔄 Actualiser</button></p>`;
+    +`<p class="actu-pied">Source : ${esc(source||'Google Actualités')} · mis à jour ${ilYa(new Date(t).toISOString())}<br><button onclick="afficherActus(true)">🔄 Actualiser</button></p>`;
 }
 
 // ---------------------------------------------------------------- Mes heures
