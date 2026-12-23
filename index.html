@@ -664,19 +664,21 @@
   .hs-choix button:active{background:#eaf2f5;border-color:#1f6f8b}
   .hs-ico{font-size:34px;line-height:1.1;margin-bottom:4px}
   .hs-choix b{font-size:16px}.hs-choix small{font-size:12.5px;color:var(--gris)}
-  .rc-cherche{padding:14px 16px 6px;position:sticky;top:0;z-index:2;background:var(--fond)}
-  .rc-cherche input{width:100%;padding:13px 14px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:16px;background:#fff}
-  .rc-tableau{margin:6px 16px 0;background:#fff;border:1.5px solid var(--bord);border-radius:14px;overflow:hidden}
-  .rc-tete,.rc-ligne{display:grid;grid-template-columns:1fr 96px 74px;align-items:center;gap:6px;padding:11px 14px}
-  .rc-tete{background:#eaf2f5;color:#1f6f8b;font-size:12.5px;font-weight:700}
-  .rc-tete span:not(:first-child),.rc-ligne span:not(:first-child){text-align:right}
-  .rc-ligne{border-top:1px solid #eef1ee}
-  .rc-ligne:nth-child(even){background:#fafbfa}
-  .rc-nom{font-size:15px;line-height:1.2}.rc-nom b{font-weight:700}
-  .rc-total{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:#1f6f8b;white-space:nowrap}
-  .rc-nuit{font-size:13.5px;color:var(--gris);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .rc-zero{color:#b9c2bd;font-weight:500}
-  .rc-ligne mark{background:#ffe9a8;border-radius:3px;padding:0 1px;color:inherit}
+  .rc-tableau{margin:14px 12px 0;background:#fff;border:1px solid #d9e3e7;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(20,50,60,.06)}
+  .rc-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+  .rc-c1{width:5.6em}.rc-c2{width:4.6em}
+  .rc-table th{position:sticky;top:0;z-index:1;background:#1f6f8b;color:#fff;font-size:12px;font-weight:600;letter-spacing:.02em;padding:10px 12px;text-align:right;white-space:nowrap}
+  .rc-table th:first-child{text-align:left}
+  .rc-table td{padding:7px 12px;height:50px;border-top:1px solid #edf1f3;vertical-align:middle;white-space:nowrap}
+  .rc-table tbody tr:nth-child(even) td{background:#f7fafb}
+  .rc-table td.rc-n b,.rc-table td.rc-n span{display:block;overflow:hidden;text-overflow:ellipsis}
+  .rc-table td.rc-n b{font-size:14.5px;font-weight:700;color:#14232a;line-height:1.2}
+  .rc-table td.rc-n span{font-size:12.5px;color:#6b7a80;line-height:1.25}
+  .rc-table td.rc-t{text-align:right;font-size:15px;font-weight:700;color:#1f6f8b}
+  .rc-table td.rc-u{text-align:right;font-size:13px;color:#6b7a80}
+  .rc-table tr.rc-lettre td{height:24px;padding:0 12px;background:#eef4f6!important;color:#1f6f8b;font-size:11.5px;font-weight:700;border-top:1px solid #dde7eb}
+  .rc-table small{font-size:.78em;font-weight:500;opacity:.75;margin:0 1px}
+  .rc-zero{color:#c3ccd0;font-weight:400}
   .rc-vide{padding:22px 14px;text-align:center;color:var(--gris)}
   .rc-pied{margin:10px 16px 28px;font-size:12.5px;color:var(--gris);text-align:center}
   .pdf-rendu.h-impr{width:760px;padding:18px}
@@ -1115,7 +1117,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.7</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1245,12 +1247,14 @@
   <div class="entete-vue" style="background:#1f6f8b"><h1>🏭 Heures de l'usine</h1><p class="sous-entete" id="rcDate"></p></div>
   <div class="h-actions seulAdmin cache" id="rcAdmin"><button class="btn clair" onclick="rcPhoto()">📷 Mettre à jour depuis une photo</button></div>
   <input type="file" id="rcFichier" accept="image/*" class="cache" onchange="rcLirePhoto(this)">
-  <div class="rc-cherche"><input id="rcCherche" type="search" placeholder="🔍 Chercher un nom…" oninput="dessinerRecup()" autocomplete="off"></div>
   <div class="rc-tableau">
-    <div class="rc-tete"><span>Nom</span><span>À récupérer</span><span>dont nuit</span></div>
-    <div id="rcListe"></div>
+    <table class="rc-table">
+      <colgroup><col><col class="rc-c1"><col class="rc-c2"></colgroup>
+      <thead><tr><th>Nom</th><th>Total</th><th>dont nuit</th></tr></thead>
+      <tbody id="rcListe"></tbody>
+    </table>
   </div>
-  <p class="rc-pied">Heures et minutes, comme sur le panneau de l'usine.</p>
+  <p class="rc-pied">Heures et minutes · les compteurs à zéro ne sont pas affichés</p>
 </main>
 
 <!-- PROFIL -->
@@ -4483,7 +4487,7 @@ async function majHeuresAccueil(){
 let recupData=null;
 function hmRecup(v){
   const [h,m]=String(v||'0').split('.'); const hh=+h||0, mm=+(m||0)||0;
-  return (!hh && !mm) ? '<span class="rc-zero">—</span>' : `${hh} h ${String(mm).padStart(2,'0')}`;
+  return (!hh && !mm) ? '<span class="rc-zero">–</span>' : `${hh}<small>h</small>${String(mm).padStart(2,'0')}`;
 }
 function nomRecup(n){   // « LE GODIVES YANN » → « LE GODIVES Yann »
   const m=n.trim().split(/\s+/), p=m.pop()||'';
@@ -4556,23 +4560,23 @@ async function rcPublier(){
   recupData=valeur; rcBrouillon=null; toast('Heures de l\'usine mises à jour ✅'); afficherRecup();
 }
 async function afficherRecup(){
-  rcBrouillon=null; $('rcCherche').value=''; $('rcAdmin').classList.toggle('cache', !moi?.est_admin);
-  if(!recupData) $('rcListe').innerHTML='<div class="rc-vide">Chargement…</div>';
+  rcBrouillon=null; $('rcAdmin').classList.toggle('cache', !moi?.est_admin);
+  if(!recupData) $('rcListe').innerHTML='<tr><td colspan="3" class="rc-vide">Chargement…</td></tr>';
   const {data,error}=await sb.from('app_config').select('valeur').eq('cle','compteurs_recup').maybeSingle();
-  if(error && !recupData) return $('rcListe').innerHTML='<div class="rc-vide">Impossible de charger les compteurs.</div>';
+  if(error && !recupData) return $('rcListe').innerHTML='<tr><td colspan="3" class="rc-vide">Impossible de charger les compteurs.</td></tr>';
   if(data?.valeur) recupData=data.valeur;
-  if(!recupData){ $('rcDate').textContent=''; return $('rcListe').innerHTML='<div class="rc-vide">Pas encore de compteurs.</div>'; }
+  if(!recupData){ $('rcDate').textContent=''; return $('rcListe').innerHTML='<tr><td colspan="3" class="rc-vide">Pas encore de compteurs.</td></tr>'; }
   $('rcDate').textContent='Situation au '+new Date(recupData.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}).replace(/^1 /,'1er ');
   dessinerRecup();
 }
 function dessinerRecup(){
   if(!recupData) return;
-  const q=sansAccent($('rcCherche').value.trim());
-  const surligner=t=>{ if(!q) return esc(t); const i=sansAccent(t).indexOf(q); return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length)); };
-  const lignes=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'})).filter(l=>!q || sansAccent(l.nom).includes(q) || sansAccent(nomRecup(l.nom).reverse().join(' ')).includes(q));
-  $('rcListe').innerHTML = lignes.length ? lignes.map(l=>{ const [nom,prenom]=nomRecup(l.nom);
-    return `<div class="rc-ligne"><span class="rc-nom"><b>${surligner(nom)}</b> ${surligner(prenom||'')}</span><span class="rc-total">${hmRecup(l.total)}</span><span class="rc-nuit">${hmRecup(l.nuit)}</span></div>`; }).join('')
-    : '<div class="rc-vide">Personne à ce nom.</div>';
+  const lignes=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}));
+  let lettre='', h='';
+  lignes.forEach(l=>{ const [nom,prenom]=nomRecup(l.nom), L=sansAccent(nom[0]||'').toUpperCase();
+    if(L!==lettre){ lettre=L; h+=`<tr class="rc-lettre"><td colspan="3">${esc(L)}</td></tr>`; }
+    h+=`<tr><td class="rc-n"><b>${esc(nom)}</b><span>${esc(prenom||'')}</span></td><td class="rc-t">${hmRecup(l.total)}</td><td class="rc-u">${hmRecup(l.nuit)}</td></tr>`; });
+  $('rcListe').innerHTML = h || '<tr><td colspan="3" class="rc-vide">Pas encore de compteurs.</td></tr>';
 }
 async function afficherHeures(){
   $('hMoisTitre').textContent=hMois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
