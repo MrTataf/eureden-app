@@ -1083,7 +1083,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1606,11 +1606,34 @@ async function activer(){
   await chargerMoi();
 }
 
+// Réseau qui coupe (réveil du téléphone, 4G faible) : on réessaie au lieu de redemander le mot de passe
+const sessionRefusee = e => e && (e.status===400 || e.status===401 || e.status===403) && !/fetch|network|réseau/i.test(e.message||'');
+let essaisReseau=0;
+function attendreReseau(){
+  $('app').classList.remove('vu'); $('connexion').style.display='flex';
+  let z=$('attenteReseau');
+  if(!z){ z=document.createElement('div'); z.id='attenteReseau'; z.style.cssText='position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--fond,#f3f5f2);text-align:center;padding:24px;font-size:17px';
+    z.innerHTML='<div style="font-size:40px">📶</div><b>Pas de connexion</b><span class="sous">Nouvelle tentative automatique…</span><button class="btn" style="max-width:220px" onclick="essaisReseau=0;demarrer()">🔄 Réessayer</button>'; document.body.appendChild(z); }
+  z.style.display='flex';
+  clearTimeout(attendreReseau._t); attendreReseau._t=setTimeout(demarrer, Math.min(15000, 3000*(++essaisReseau)));
+}
+async function demarrer(){
+  if(!configOK) return afficherConnexion();
+  const {data:{session}, error} = await sb.auth.getSession();
+  if(session) return chargerMoi();
+  if(error && !sessionRefusee(error)) return attendreReseau();   // session gardée, juste pas de réseau
+  afficherConnexion();
+}
 async function chargerMoi(){
-  const {data:{user}} = await sb.auth.getUser();
-  if(!user) return afficherConnexion();
+  const {data:{user}, error:eu} = await sb.auth.getUser();
+  if(!user){
+    if(sessionRefusee(eu)){ await sb.auth.signOut({scope:'local'}); return afficherConnexion(); }
+    return attendreReseau();
+  }
   const {data, error} = await sb.from('app_comptes').select('*').eq('user_id', user.id).maybeSingle();
-  if(error || !data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
+  if(error) return attendreReseau();
+  if(!data){ await sb.auth.signOut(); return afficherConnexion('Compte introuvable.'); }
+  essaisReseau=0; clearTimeout(attendreReseau._t); $('attenteReseau')?.style.setProperty('display','none');
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data; vraiAdmin=!!data.est_admin;
   if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; }
@@ -4702,11 +4725,7 @@ $('champMdp').addEventListener('keydown',e=>{ if(e.key==='Enter') seConnecter();
 $('champNouveau2').addEventListener('keydown',e=>{ if(e.key==='Enter') activer(); });
 
 // Démarrage : déjà connecté ?
-(async()=>{
-  if(!configOK) return afficherConnexion();
-  const {data:{session}} = await sb.auth.getSession();
-  if(session) await chargerMoi(); else afficherConnexion();
-})();
+demarrer();
 </script>
 </body>
 </html>
