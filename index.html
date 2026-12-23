@@ -1299,7 +1299,6 @@
       <p class="sous" style="margin-top:0">Choisis le mois, puis prends le planning papier en photo. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
       <label for="impMois">Mois</label><input type="month" id="impMois">
       <button class="btn" style="margin-top:12px" onclick="impTest=false;impPhoto()">📷 Lire une photo du planning</button>
-      <button class="btn clair seulAdmin cache" style="margin-top:8px" onclick="impLancerTest()">🧪 Faire un test (rien n'est enregistré)</button>
       <input type="file" id="impFichier" accept="image/*" class="cache" onchange="impLirePhoto(this)">
       <div id="impEtat"></div>
       <div id="impApercu"></div>
@@ -1626,7 +1625,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 14;
+const VERSION = 15;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -2556,7 +2555,6 @@ async function impLirePhoto(input){
     const nouv=lireTexteImport(lignes.join('\n'));
     if(!impM || impM.a!==nouv.a || impM.m!==nouv.m) impM=nouv;
     else { nouv.lignes.forEach(l=>{ const ex=l.sid && impM.lignes.find(x=>x.sid===l.sid); if(ex) Object.entries(l.jours).forEach(([d,c])=>{ if(!ex.jours[d]) ex.jours[d]=c; }); else impM.lignes.push(l); }); impM.erreurs.push(...nouv.erreurs); }
-    if(impTest) impPiegerTest();
     await construireQuestions(); dessinerImport();
   }catch(e){
     $('impEtat').innerHTML=`<p class="rc-alerte">❌ ${esc(e.message||e)}</p>`;
@@ -2614,7 +2612,7 @@ async function construireQuestions(){
     const {data,error}=await sb.from('app_planning').select('salarie_id,jour,code_id').gte('jour',iso(debut)).lte('jour',iso(fin)).range(from,from+999);
     if(error||!data) break; data.forEach(x=>(hist[x.salarie_id]??=[]).push(x)); if(data.length<1000) break;
   }
-  M.lignes.forEach((l,i)=>{ if(!l.sid) return; const h=hist[l.sid]||[]; if(h.length<15) return;
+  M.lignes.forEach((l,i)=>{ if(!l.sid) return; const h=hist[l.sid]||[]; if(h.length<45) return;   // pas assez d'historique (moins de 2 mois) : on ne juge pas les habitudes
     const connus=new Set(h.map(x=>x.code_id)), nouveaux={};
     Object.entries(l.jours).forEach(([d,c])=>{ if(c.code_id && !connus.has(c.code_id)) (nouveaux[c.code_id]??=[]).push(+d); });
     Object.entries(nouveaux).forEach(([cid,dd])=>{ const c=codeDe(cid); Q.push({id:'hab|'+i+'|'+cid, type:'case', i, jours:dd, txt:`${nomL(l)} a « ${c?.code} » le ${dd.join(', ')} : il n'en a jamais eu ces 3 derniers mois. Normal ?`}); });
@@ -2661,21 +2659,6 @@ function dessinerImport(){
   sauverBrouillonImport();
 }
 const cleBrouillonImp = () => 'impBrouillon_'+(moi?.id||'');
-async function impLancerTest(){
-  if(impM && !await demander('Un import est en cours. Le remplacer par un test ?','Faire le test')) return;
-  impM=null; impQ=[]; impRemarques=[]; impDoutes=new Set(); $('impTexte').value=''; $('impApercu').innerHTML='';
-  impTest=true; impPhoto();
-}
-// Mode test : on glisse de fausses erreurs dans la lecture pour voir comment l'appli réagit
-function impPiegerTest(){
-  const L=impM.lignes.filter(l=>l.sid && Object.keys(l.jours).length); if(!L.length) return;
-  const hasard=a=>a[Math.floor(Math.random()*a.length)];
-  const l1=hasard(L), j1=hasard(Object.keys(l1.jours)); impDoutes.add(cleNom(l1.nom)+'|'+j1);
-  const l2=hasard(L), j2=hasard(Object.keys(l2.jours)); l2.jours[j2]={code_id:null, txt:'X?'};
-  const l3=hasard(L), j3=hasard(Object.keys(l3.jours)); impRemarques.push({nom:l3.nom, jour:+j3, texte:'(test) Mot écrit à la main au-dessus de la case, illisible'});
-  const autres=codesGeneraux().filter(c=>+c.heures>0), l4=hasard(L), j4=hasard(Object.keys(l4.jours)), c4=hasard(autres.filter(c=>c.id!==l4.jours[j4].code_id)||autres);
-  if(c4) l4.jours[j4]={code_id:c4.id, txt:c4.code};
-}
 function sauverBrouillonImport(){
   if(!impM || impTest) return;
   try{ localStorage.setItem(cleBrouillonImp(), JSON.stringify({t:Date.now(), mois:$('impMois').value, texte:$('impTexte').value,
