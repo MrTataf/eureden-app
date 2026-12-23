@@ -679,6 +679,7 @@
   .rc-table tr.rc-lettre td{height:24px;padding:0 12px;background:#eef4f6!important;color:#1f6f8b;font-size:11.5px;font-weight:700;border-top:1px solid #dde7eb}
   .rc-table small{font-size:.78em;font-weight:500;opacity:.75;margin:0 1px}
   .rc-zero{color:#c3ccd0;font-weight:400}
+  .imp-grille td.imp-doute{outline:3px solid #f0b400;outline-offset:-3px}
   .rc-quitter{display:none}
   body.rc-plein #recup .entete-vue, body.rc-plein #recup .h-actions, body.rc-plein #recup .rc-pied, body.rc-plein nav.onglets, body.rc-plein .barre-haut{display:none!important}
   body.rc-plein #recup{padding-bottom:70px}
@@ -1130,7 +1131,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.8</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1342,11 +1343,14 @@
   <div id="adm_import" class="cache">
     <div class="bloc">
       <h3>📥 Coller un planning</h3>
-      <p class="sous">Colle ici la liste que Claude t'a préparée à partir de la photo du planning papier. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
+      <p class="sous">Prends le planning papier en photo, ou colle la liste que Claude t'a préparée. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
       <label for="impMois">Mois</label><input type="month" id="impMois">
+      <button class="btn" style="margin-top:12px" onclick="impPhoto()">📷 Lire une photo du planning</button>
+      <input type="file" id="impFichier" accept="image/*" class="cache" onchange="impLirePhoto(this)">
+      <div id="impEtat"></div>
       <label for="impTexte">Liste</label>
       <textarea id="impTexte" rows="8" class="imp-texte" placeholder="KERLEAU P|1:F|REC/or AM/ve M/ve AM/ve&#10;DESNOS A|1:F|J/ja J/ja J/ja J/ja"></textarea>
-      <button class="btn" onclick="apercuImport()">👀 Voir l'aperçu</button>
+      <button class="btn clair" onclick="apercuImport()">👀 Voir l'aperçu</button>
       <div id="impApercu"></div>
     </div>
   </div>
@@ -2480,6 +2484,45 @@ function codePour(txt){
   const dist=x=>{ const [r,g,b]=rgb(x.couleur); return (r-cible[0])**2+(g-cible[1])**2+(b-cible[2])**2; };
   return cand.slice().sort((a,b)=>dist(a)-dist(b))[0];
 }
+// --- Lecture d'une photo du planning papier par l'IA (admin) : remplit la liste, puis l'aperçu habituel
+let impDoutes=new Set();
+const NOMS_COUL={ve:'vert',ja:'jaune',sa:'saumon',bl:'bleu',gb:'gris-bleu',ro:'rouge',vi:'violet',or:'orange'};
+function couleurProche(c){ const [r,g,b]=rgb(c.couleur); let mk='', md=1e9; Object.entries(IMP_COUL).forEach(([k,[x,y,z]])=>{ const d=(r-x)**2+(g-y)**2+(b-z)**2; if(d<md){ md=d; mk=k; } }); return mk; }
+function impPhoto(){ if(!$('impMois').value) return toast('Choisis d\'abord le mois'); $('impFichier').value=''; $('impFichier').click(); }
+async function impLirePhoto(input){
+  const f=input.files?.[0]; if(!f) return;
+  const [a,m]=($('impMois').value||'').split('-').map(Number);
+  $('impEtat').innerHTML='<p class="sous" style="text-align:center;padding:14px 0"><span class="chargement"></span><br><br>L\'IA lit le planning… (20 à 60 secondes)</p>';
+  try{
+    if(!await chargerRef()) throw new Error('planning pas chargé');
+    const img=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=URL.createObjectURL(f); });
+    const k=Math.min(1, 2600/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b64=c.toDataURL('image/jpeg',0.9).split(',')[1];
+    const premier=new Date(a,m-1,1);
+    const corps={image:b64, type:'image/jpeg', mois:premier.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}), nbJours:new Date(a,m,0).getDate(),
+      premierJour:premier.toLocaleDateString('fr-FR',{weekday:'long'}),
+      codes:codesGeneraux().map(x=>`${x.code} — ${x.libelle||''} — ${NOMS_COUL[couleurProche(x)]||''} (${couleurProche(x)})`).join('\n'),
+      noms:salaries.map(x=>cleNom(x.nom)).join('\n')};
+    const delai=new Promise((_,ko)=>setTimeout(()=>ko(new Error('trop long, réessaie')),150000));
+    const {data,error}=await Promise.race([sb.functions.invoke('lire-planning',{body:corps}), delai]);
+    let msg=data?.erreur; if(error && !msg){ try{ msg=(await error.context?.json())?.erreur; }catch(e){} }
+    if(error || msg) throw new Error(msg||error.message);
+    const P=(data.personnes||[]).filter(p=>p?.nom && p.jours && Object.keys(p.jours).length);
+    if(!P.length) throw new Error('aucune ligne trouvée sur la photo');
+    const lignes=P.map(p=>{
+      (p.doutes||[]).forEach(d=>impDoutes.add(cleNom(p.nom)+'|'+(+d)));
+      return `${p.nom}|${Object.entries(p.jours).filter(([d,v])=>+d && v).sort((x,y)=>x[0]-y[0]).map(([d,v])=>`${+d}:${String(v).replace(/\s+/g,'')}`).join(' ')}`;
+    });
+    const avant=$('impTexte').value.trim();
+    $('impTexte').value=(avant?avant+'\n':'')+lignes.join('\n');
+    const nbD=P.reduce((n,p)=>n+(p.doutes||[]).length,0);
+    $('impEtat').innerHTML=`<div class="${nbD?'rc-alerte':'rc-ok'}">${nbD?'⚠️':'✅'} ${P.length} personne${P.length>1?'s':''} lue${P.length>1?'s':''}${nbD?` · ${nbD} case${nbD>1?'s':''} douteuse${nbD>1?'s':''}, entourée${nbD>1?'s':''} en jaune dans l'aperçu`:''}. Compare avec la feuille avant de valider. Autre feuille ? Reprends une photo, elle s'ajoute.</div>`;
+    await apercuImport();
+  }catch(e){
+    $('impEtat').innerHTML=`<p class="rc-alerte">❌ ${esc(e.message||e)}</p>`;
+  }
+}
 async function ouvrirImport(){
   if(!$('impMois').value){ const d=new Date(); d.setMonth(d.getMonth()+1); $('impMois').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 }
@@ -2510,7 +2553,7 @@ async function apercuImport(){
   if(pb.length) h+=`<div class="imp-pb"><b>⚠️ ${pb.length} problème${pb.length>1?'s':''}</b><br>${pb.slice(0,12).map(esc).join('<br>')}${pb.length>12?'<br>…':''}</div>`;
   if(impCases.length){
     h+=`<div class="imp-grille"><table><tr><th></th>${Array.from({length:nbJ},(_,i)=>`<th class="${new Date(a,m-1,i+1).getDay()%6===0?'we':''}">${i+1}</th>`).join('')}</tr>`+
-      lignes.map(s=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:nbJ},(_,i)=>{ const c=res[s.id+'|'+(i+1)]; return c?`<td style="${styleCode(c)}" title="${esc(c.libelle||'')}">${codeTxt(c)}</td>`:'<td></td>'; }).join('')}</tr>`).join('')+'</table></div>';
+      lignes.map(s=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:nbJ},(_,i)=>{ const c=res[s.id+'|'+(i+1)]; const dt=impDoutes.has(cleNom(s.nom)+'|'+(i+1)); return c?`<td style="${styleCode(c)}" class="${dt?'imp-doute':''}" title="${esc(c.libelle||'')}">${codeTxt(c)}</td>`:`<td class="${dt?'imp-doute':''}"></td>`; }).join('')}</tr>`).join('')+'</table></div>';
     h+=`<button class="btn" onclick="validerImport()">✅ Valider (${impCases.length} cases)</button><p class="sous" style="text-align:center">Les cases listées remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
   } else if(!pb.length) h+='<p class="sous">Rien à importer : colle la liste au-dessus.</p>';
   $('impApercu').innerHTML=h;
@@ -2523,7 +2566,7 @@ async function validerImport(){
   }
   toast(`Planning enregistré ✅ (${impCases.length} cases)`);
   const [a,m]=$('impMois').value.split('-').map(Number); moisAff=new Date(a,m-1,1);
-  impCases=[]; $('impApercu').innerHTML=''; $('impTexte').value=''; aller('planning'); modePlanning('equipe');
+  impCases=[]; impDoutes=new Set(); $('impEtat').innerHTML=''; $('impApercu').innerHTML=''; $('impTexte').value=''; aller('planning'); modePlanning('equipe');
 }
 
 async function chargerAdminPlanning(){
