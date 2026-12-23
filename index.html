@@ -1286,7 +1286,7 @@
   <div class="rc-tableau">
     <table class="rc-table">
       <colgroup><col><col class="rc-c1"><col class="rc-c2"></colgroup>
-      <thead><tr><th class="rc-tri" id="rcTriNom" onclick="trierRecup('nom')">Nom</th><th class="rc-tri" id="rcTriTotal" onclick="trierRecup('total')">Total</th><th>dont nuit</th></tr></thead>
+      <thead><tr><th class="rc-tri" id="rcTriNom" onclick="trierRecup('nom')">Nom</th><th class="rc-tri" id="rcTriTotal" onclick="trierRecup('total')">Total</th><th class="rc-tri" id="rcTriNuit" onclick="trierRecup('nuit')">dont nuit</th></tr></thead>
       <tbody id="rcListe"></tbody>
     </table>
   </div>
@@ -1626,7 +1626,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 16;
+const VERSION = 17;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4813,16 +4813,17 @@ function imprimerRecup(){
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
 let rcTri={par:'nom', sens:1};
-function trierRecup(par){ rcTri = rcTri.par===par ? {par, sens:-rcTri.sens} : {par, sens: par==='total'?-1:1}; dessinerRecup(); }
+function trierRecup(par){ rcTri = rcTri.par===par ? {par, sens:-rcTri.sens} : {par, sens: par==='nom'?1:-1}; dessinerRecup(); }
 function lignesRecupTriees(){
   const L=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0), parNom=(a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'});
-  return L.sort((a,b)=> rcTri.par==='total' ? rcTri.sens*(hmEnMin(a.total)-hmEnMin(b.total)) || parNom(a,b) : rcTri.sens*parNom(a,b));
+  return L.sort((a,b)=> rcTri.par!=='nom' ? rcTri.sens*((hmEnMin(a[rcTri.par])||0)-(hmEnMin(b[rcTri.par])||0)) || parNom(a,b) : rcTri.sens*parNom(a,b));
 }
 function dessinerRecup(){
   if(!recupData) return;
   const lignes=lignesRecupTriees();
   $('rcTriNom').textContent='Nom'+(rcTri.par==='nom'?(rcTri.sens>0?' ↓':' ↑'):'');
   $('rcTriTotal').textContent='Total'+(rcTri.par==='total'?(rcTri.sens<0?' ↓':' ↑'):'');
+  $('rcTriNuit').textContent='dont nuit'+(rcTri.par==='nuit'?(rcTri.sens<0?' ↓':' ↑'):'');
   let lettre='', h='';
   lignes.forEach(l=>{ const [nom,prenom]=nomRecup(l.nom), L=sansAccent(nom[0]||'').toUpperCase();
     if(rcTri.par==='nom' && L!==lettre){ lettre=L; h+=`<tr class="rc-lettre"><td colspan="3">${esc(L)}</td></tr>`; }
