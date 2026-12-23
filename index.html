@@ -1131,7 +1131,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.9</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.10</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1206,6 +1206,7 @@
       <button class="btn clair" style="margin-top:0" onclick="ouvrirPage()">🔄 Page entière</button>
       <button class="btn clair seulAdmin cache" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture('usine')">🖌️ Remplir le planning</button>
     </div>
+    <div style="padding:0 16px 10px" class="seulPlanning cache"><button class="btn clair" style="margin-top:0" onclick="aller('planImport')">📷 Mettre à jour depuis une photo</button></div>
     <div class="grille-plan" id="grillePlan"></div>
   </div>
   <div class="legende" id="legende"></div>
@@ -1273,6 +1274,23 @@
   <p class="rc-pied">Heures et minutes · les compteurs à zéro ne sont pas affichés</p>
 </main>
 
+<!-- METTRE À JOUR LE PLANNING (admin + comptes avec le droit « planning ») -->
+<main id="planImport" class="vue">
+  <div class="entete-vue"><h1>📅 Mettre à jour le planning</h1></div>
+    <div class="bloc">
+      <p class="sous" style="margin-top:0">Choisis le mois, puis prends le planning papier en photo. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
+      <label for="impMois">Mois</label><input type="month" id="impMois">
+      <button class="btn" style="margin-top:12px" onclick="impPhoto()">📷 Lire une photo du planning</button>
+      <input type="file" id="impFichier" accept="image/*" class="cache" onchange="impLirePhoto(this)">
+      <div id="impEtat"></div>
+      <label for="impTexte">Liste</label>
+      <textarea id="impTexte" rows="8" class="imp-texte" placeholder="KERLEAU P|1:F|REC/or AM/ve M/ve AM/ve&#10;DESNOS A|1:F|J/ja J/ja J/ja J/ja"></textarea>
+      <button class="btn clair" onclick="apercuImport()">👀 Voir l'aperçu</button>
+      <div id="impApercu"></div>
+    </div>
+  
+</main>
+
 <!-- PROFIL -->
 <main id="profil" class="vue">
   <div class="entete-vue"><h1>👤 Mon profil</h1></div>
@@ -1318,7 +1336,6 @@
     <button data-t="comptes" class="on" onclick="ongletAdmin('comptes')"><i>👥</i>Comptes</button>
     <button data-t="horaires" onclick="ongletAdmin('horaires')"><i>🕒</i>Horaires</button>
     <button data-t="postes" onclick="ongletAdmin('postes')"><i>🏭</i>Postes</button>
-    <button data-t="import" onclick="ongletAdmin('import')"><i>📥</i>Coller</button>
     <button data-t="accueil" onclick="ongletAdmin('accueil')"><i>🏠</i>Accueil</button>
     <button data-t="familles" onclick="ongletAdmin('familles')"><i>🧾</i>Familles</button>
     <button data-t="bugs" onclick="ongletAdmin('bugs')"><i>🐞</i>Contrôle</button>
@@ -1338,20 +1355,6 @@
       <p class="sous">Ce qui cloche ou mérite un coup d'œil : comptes, planning, horaires…</p>
       <div id="bugsListe"></div>
       <button class="btn clair" onclick="controleApp()">🔄 Relancer le contrôle</button>
-    </div>
-  </div>
-  <div id="adm_import" class="cache">
-    <div class="bloc">
-      <h3>📥 Coller un planning</h3>
-      <p class="sous">Prends le planning papier en photo, ou colle la liste que Claude t'a préparée. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
-      <label for="impMois">Mois</label><input type="month" id="impMois">
-      <button class="btn" style="margin-top:12px" onclick="impPhoto()">📷 Lire une photo du planning</button>
-      <input type="file" id="impFichier" accept="image/*" class="cache" onchange="impLirePhoto(this)">
-      <div id="impEtat"></div>
-      <label for="impTexte">Liste</label>
-      <textarea id="impTexte" rows="8" class="imp-texte" placeholder="KERLEAU P|1:F|REC/or AM/ve M/ve AM/ve&#10;DESNOS A|1:F|J/ja J/ja J/ja J/ja"></textarea>
-      <button class="btn clair" onclick="apercuImport()">👀 Voir l'aperçu</button>
-      <div id="impApercu"></div>
     </div>
   </div>
   <div id="adm_horaires" class="cache">
@@ -1533,6 +1536,7 @@
   <label class="coche"><input type="checkbox" id="eAnnonce"> 📢 Peut publier des annonces</label>
   <label class="coche"><input type="checkbox" id="eFormules"> ⚙️ Peut modifier Presses</label>
   <label class="coche"><input type="checkbox" id="eContenu"> 📝 Peut remplir Annuaire, Sécurité, Documents</label>
+  <label class="coche"><input type="checkbox" id="ePlanning"> 📅 Peut mettre à jour le planning de l'usine</label>
   <label class="coche"><input type="checkbox" id="eNotif" onchange="$('eNotifTypes').classList.toggle('cache',!this.checked)"> 🔔 Notifications activées</label>
   <div class="types-notif" id="eNotifTypes"></div>
   <label class="coche" id="ligneAdmin"><input type="checkbox" id="eAdmin"> Peut gérer les comptes (admin)</label>
@@ -1708,7 +1712,7 @@ async function chargerMoi(){
   essaisReseau=0; clearTimeout(attendreReseau._t); $('attenteReseau')?.style.setProperty('display','none');
   if(!data.actif){ await sb.auth.signOut(); return afficherConnexion('Ce compte est désactivé.'); }
   moi = data; vraiAdmin=!!data.est_admin;
-  if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; }
+  if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; moi.droit_planning=false; }
   remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerOrdreMenu(); chargerRubriques(); envoyerResultatsSimus(); noterAppareil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
   aller('accueil'); maj();
@@ -1735,6 +1739,7 @@ function remplirProfil(){
   document.querySelectorAll('.monLogin').forEach(e=>e.textContent='@'+moi.login);
   document.querySelectorAll('.monAvatar').forEach(e=>e.innerHTML=avatarHTML(moi, e.dataset.cls||''));
   document.querySelectorAll('.seulAdmin').forEach(e=>e.classList.toggle('cache', !moi.est_admin));
+  document.querySelectorAll('.seulPlanning').forEach(e=>e.classList.toggle('cache', !peutPlanning()));
   majModeClassique();
   $('pLogin').textContent=moi.login; $('pNom').value=moi.libelle||'';
 }
@@ -1949,7 +1954,7 @@ function dessinerComptes(){
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
       : !c.user_id ? `<span class="badge b-attente">À activer · code ${esc(c.code)}</span>`
-      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.droit_formules&&!c.est_admin?'<span class="badge b-admin">⚙️ Presses</span>':'') + (c.droit_contenu&&!c.est_admin?'<span class="badge b-admin">📝 Contenu</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
+      : '<span class="badge b-actif">Actif</span>') + (c.est_admin?'<span class="badge b-admin">🛡️ Admin</span>':'') + (c.droit_formules&&!c.est_admin?'<span class="badge b-admin">⚙️ Presses</span>':'') + (c.droit_planning&&!c.est_admin?'<span class="badge b-admin">📅 Planning</span>':'')+(c.droit_contenu&&!c.est_admin?'<span class="badge b-admin">📝 Contenu</span>':'') + (c.peut_annoncer===false&&!c.est_admin?'<span class="badge b-off">🚫 Annonces bloquées</span>':'') + (c.notif?'<span class="badge b-admin">🔔</span>':'');
     const actions = `<div class="actions"><button onclick="ouvrirEdition('${c.id}')">✏️ Modifier</button>` + (soi ? '' : `
         <button onclick="reinitialiser('${c.id}')">🔑 Réinitialiser</button>
         <button onclick="basculer('${c.id}')">${c.actif?'⏸ Désactiver':'▶ Réactiver'}</button>
@@ -1994,6 +1999,7 @@ function ouvrirEdition(id){
   $('eAnnonce').checked=compteEdite.peut_annoncer!==false;
   $('eFormules').checked=!!compteEdite.droit_formules;
   $('eContenu').checked=!!compteEdite.droit_contenu;
+  $('ePlanning').checked=!!compteEdite.droit_planning;
   $('eNotif').checked=!!compteEdite.notif;
   cochesTypes($('eNotifTypes'),'eNt_',typesDe(compteEdite));
   $('eNotifTypes').classList.toggle('cache',!compteEdite.notif);
@@ -2008,6 +2014,7 @@ async function sauverEdition(){
   maj.peut_annoncer=$('eAnnonce').checked;
   maj.droit_formules=$('eFormules').checked;
   maj.droit_contenu=$('eContenu').checked;
+  maj.droit_planning=$('ePlanning').checked;
   maj.notif=$('eNotif').checked;
   maj.notif_types=typesCoches('eNt_');
   const {error} = await sb.from('app_comptes').update(maj).eq('id', compteEdite.id);
@@ -2425,9 +2432,9 @@ function choixCouleurs(actuelle){
 
 // ---------------------------------------------------------------- Admin : onglets
 function ongletAdmin(t){
-  ['comptes','horaires','postes','familles','accueil','import','bugs','stats'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
+  ['comptes','horaires','postes','familles','accueil','bugs','stats'].forEach(x=>$('adm_'+x).classList.toggle('cache', x!==t));
   $('segAdmin').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
-  if(t==='comptes') chargerComptes(); else if(t==='familles'){ afficherFamillesAdmin(); afficherPressesAdmin(); } else if(t==='accueil') afficherTuilesAdmin(); else if(t==='import') ouvrirImport(); else if(t==='stats') chargerStats(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
+  if(t==='comptes') chargerComptes(); else if(t==='familles'){ afficherFamillesAdmin(); afficherPressesAdmin(); } else if(t==='accueil') afficherTuilesAdmin();  else if(t==='stats') chargerStats(); else if(t==='bugs') controleApp(); else chargerAdminPlanning();
 }
 // ---------------------------------------------------------------- Admin : contrôle de l'appli
 async function controleApp(){
@@ -3463,6 +3470,7 @@ async function majEtatNotif(){
 let vueCourante='accueil', pileVues=[];
 function aller(v, parRetour){
   if(v==='admin' && !moi?.est_admin) v='accueil';
+  if(v==='planImport' && !peutPlanning()) v='planning';
   if(!parRetour && v!==vueCourante){ pileVues.push(vueCourante); if(pileVues.length>30) pileVues.shift(); }
   if(v==='accueil' && !parRetour) pileVues=[];
   if(v!=='recup') document.body.classList.remove('rc-plein');
@@ -3477,6 +3485,7 @@ function aller(v, parRetour){
   if(v==='accueil'){ majAlertes(); majAnnonces(); majHeuresAccueil(); }
   if(v==='annonces') afficherAnnonces();
   if(v==='heures') afficherHeures();
+  if(v==='planImport') ouvrirImport();
   if(v==='recup') afficherRecup();
   if(v==='actus') afficherActus();
   if(v==='repas') afficherRepas();
@@ -4270,6 +4279,7 @@ const RUBRIQUES={
   documents:{ico:'📁',nom:'Documents',sous:'Procédures, notes et fiches',coul:'#b7791f',dossier:'Dossier',titre:'Titre',texte:'Description (facultatif)',vide:'Les documents arrivent bientôt.'}};
 let nbRubriques=null, rubCourante='annuaire', fichesCache={}, fiCherche='';
 const peutContenu = () => !!(moi && (moi.est_admin || moi.droit_contenu));
+const peutPlanning = () => !!(moi && (moi.est_admin || moi.droit_planning));
 const rubriqueVisible = k => k==='expeditions' ? false : !RUBRIQUES[k] || peutContenu() || (nbRubriques && nbRubriques[k]>0);
 async function chargerRubriques(){
   const {data,error}=await sb.from('app_fiches').select('rubrique');
