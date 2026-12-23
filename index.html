@@ -680,6 +680,22 @@
   .rc-table small{font-size:.78em;font-weight:500;opacity:.75;margin:0 1px}
   .rc-zero{color:#c3ccd0;font-weight:400}
   .imp-grille td.imp-doute{outline:3px solid #f0b400;outline-offset:-3px}
+  .imp-grille td{cursor:pointer}
+  .imp-avance{margin-top:16px;font-size:13px;color:var(--gris)}.imp-avance summary{cursor:pointer;padding:6px 0}
+  .iq-pause{display:flex;gap:8px;margin-top:10px}.iq-pause .btn{margin-top:0;flex:1}
+  .iq-tete{margin:14px 0 8px;font-weight:800;font-size:15px}
+  .iq{background:#fff8e1;border:1.5px solid #f1d27a;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .iq.fait{background:#f1f7f3;border-color:#cfe5d6;padding:7px 12px}.iq.fait .iq-txt{font-size:13px;color:var(--gris)}
+  .iq-txt{font-size:14px;line-height:1.35}
+  .iq select{width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1.5px solid var(--bord);font:inherit;background:#fff}
+  .iq-cases{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .iq-cases button{border:1.5px solid rgba(0,0,0,.15);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px;font-weight:700;background:#fff;cursor:pointer}
+  .iq-ok{margin-top:8px;border:none;border-radius:10px;padding:9px 14px;background:#1f7a4d;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  .iq-palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:56vh;overflow:auto}
+  .iq-palette button{border:2px solid transparent;border-radius:10px;padding:10px 4px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .iq-palette button span{font-size:10.5px;font-weight:500;opacity:.85;line-height:1.1}
+  .iq-palette button.on{border-color:#14232a;box-shadow:0 0 0 2px #fff inset}
+  .iq-vide{background:#fff;border:2px dashed #c3ccd0!important;color:var(--gris)}
   .rc-quitter{display:none}
   body.rc-plein #recup .entete-vue, body.rc-plein #recup .h-actions, body.rc-plein #recup .rc-pied, body.rc-plein nav.onglets, body.rc-plein .barre-haut{display:none!important}
   body.rc-plein #recup{padding-bottom:70px}
@@ -1131,7 +1147,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.10</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 13.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1283,10 +1299,11 @@
       <button class="btn" style="margin-top:12px" onclick="impPhoto()">📷 Lire une photo du planning</button>
       <input type="file" id="impFichier" accept="image/*" class="cache" onchange="impLirePhoto(this)">
       <div id="impEtat"></div>
-      <label for="impTexte">Liste</label>
-      <textarea id="impTexte" rows="8" class="imp-texte" placeholder="KERLEAU P|1:F|REC/or AM/ve M/ve AM/ve&#10;DESNOS A|1:F|J/ja J/ja J/ja J/ja"></textarea>
-      <button class="btn clair" onclick="apercuImport()">👀 Voir l'aperçu</button>
       <div id="impApercu"></div>
+      <details class="seulAdmin cache imp-avance"><summary>Coller une liste (avancé)</summary>
+        <textarea id="impTexte" rows="6" class="imp-texte" placeholder="KERLEAU P|1:F|REC/or AM/ve M/ve AM/ve&#10;DESNOS A|1:F|J/ja J/ja J/ja J/ja"></textarea>
+        <button class="btn clair" onclick="impRemarques=[];impDoutes=new Set();impM=null;apercuImport()">👀 Voir l'aperçu</button>
+      </details>
     </div>
   
 </main>
@@ -2516,6 +2533,7 @@ async function impLirePhoto(input){
     let msg=data?.erreur; if(error && !msg){ try{ msg=(await error.context?.json())?.erreur; }catch(e){} }
     if(error || msg) throw new Error(msg||error.message);
     const P=(data.personnes||[]).filter(p=>p?.nom && p.jours && Object.keys(p.jours).length);
+    (data.remarques||[]).forEach(x=>{ if(x?.texte) impRemarques.push({nom:x.nom||'', jour:x.jour||null, texte:String(x.texte).slice(0,300)}); });
     if(!P.length) throw new Error('aucune ligne trouvée sur la photo');
     const lignes=P.map(p=>{
       (p.doutes||[]).forEach(d=>impDoutes.add(cleNom(p.nom)+'|'+(+d)));
@@ -2524,56 +2542,170 @@ async function impLirePhoto(input){
     const avant=$('impTexte').value.trim();
     $('impTexte').value=(avant?avant+'\n':'')+lignes.join('\n');
     const nbD=P.reduce((n,p)=>n+(p.doutes||[]).length,0);
-    $('impEtat').innerHTML=`<div class="${nbD?'rc-alerte':'rc-ok'}">${nbD?'⚠️':'✅'} ${P.length} personne${P.length>1?'s':''} lue${P.length>1?'s':''}${nbD?` · ${nbD} case${nbD>1?'s':''} douteuse${nbD>1?'s':''}, entourée${nbD>1?'s':''} en jaune dans l'aperçu`:''}. Compare avec la feuille avant de valider. Autre feuille ? Reprends une photo, elle s'ajoute.</div>`;
-    await apercuImport();
+    $('impEtat').innerHTML=`<div class="rc-ok">📷 ${P.length} personne${P.length>1?'s':''} lue${P.length>1?'s':''}. Autre feuille ? Reprends une photo, elle s'ajoute.</div>`;
+    // on ajoute la nouvelle feuille sans perdre les corrections déjà faites
+    const nouv=lireTexteImport(lignes.join('\n'));
+    if(!impM || impM.a!==nouv.a || impM.m!==nouv.m) impM=nouv;
+    else { nouv.lignes.forEach(l=>{ const ex=l.sid && impM.lignes.find(x=>x.sid===l.sid); if(ex) Object.entries(l.jours).forEach(([d,c])=>{ if(!ex.jours[d]) ex.jours[d]=c; }); else impM.lignes.push(l); }); impM.erreurs.push(...nouv.erreurs); }
+    await construireQuestions(); dessinerImport();
   }catch(e){
     $('impEtat').innerHTML=`<p class="rc-alerte">❌ ${esc(e.message||e)}</p>`;
   }
 }
 async function ouvrirImport(){
+  if(!impM && await chargerRef() && reprendreBrouillonImport()){ dessinerImport(); return; }
   if(!$('impMois').value){ const d=new Date(); d.setMonth(d.getMonth()+1); $('impMois').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
 }
-async function apercuImport(){
-  const [a,m]=($('impMois').value||'').split('-').map(Number); if(!a) return toast('Choisis le mois');
-  if(!await chargerRef()) return;
+// Modèle de l'import : ce qui a été lu, corrigé et confirmé avant d'enregistrer
+let impM=null;       // {a,m,nbJ, lignes:[{nom, sid, jours:{d:{code_id|null, txt}}}], vus:Set}
+let impQ=[];         // questions à poser avant de valider
+let impRemarques=[]; // ce que l'IA n'a pas compris
+const kImp=(i,d)=>i+'|'+d;
+function lireTexteImport(texte){
+  const [a,m]=($('impMois').value||'').split('-').map(Number);
   const nbJ=new Date(a,m,0).getDate(), lundis=[];
   for(let d=1; d<=nbJ; d++) if(new Date(a,m-1,d).getDay()===1) lundis.push(d);
   const parCle={}; salaries.forEach(s=>parCle[cleNom(s.nom)]=s);
-  const pb=[], res={}; impCases=[];
-  const poser=(s,d,txt)=>{ if(d<1||d>nbJ) return pb.push(`Jour ${d} hors du mois (${s.nom})`); const c=codePour(txt); if(!c) return pb.push(`Code inconnu « ${txt.split('/')[0]} » (${s.nom})`); res[s.id+'|'+d]=c; };
-  $('impTexte').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+  const M={a,m,nbJ,lignes:[],vus:impM?.vus||new Set(), erreurs:[]};
+  (texte??$('impTexte').value).split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
     const [nom,iso1='',sem='']=l.split('|').map(x=>x.trim());
-    const s=parCle[cleNom(nom)]; if(!s) return pb.push(`Nom introuvable : ${nom}`);
+    const s=parCle[cleNom(nom)];
+    const ligne=M.lignes.find(x=>x.sid && x.sid===s?.id) || (M.lignes.push({nom, sid:s?.id||null, jours:{}}), M.lignes[M.lignes.length-1]);
+    const poser=(d,txt)=>{ if(!(d>=1&&d<=nbJ)) return M.erreurs.push(`Jour ${d} hors du mois (${nom})`); const c=codePour(txt); ligne.jours[d]={code_id:c?.id||null, txt:(txt||'').split('/')[0]}; };
     sem.split(/\s+/).filter(Boolean).forEach((t,i)=>{
-      const r=t.match(/^(\d+)-(\d+):(.+)$/);
-      if(r){ for(let d=+r[1]; d<=+r[2]; d++) poser(s,d,r[3]); return; }
+      const rr=t.match(/^(\d+)-(\d+):(.+)$/);
+      if(rr){ for(let d=+rr[1]; d<=+rr[2]; d++) poser(d,rr[3]); return; }
       if(t==='-'||lundis[i]==null) return;
-      for(let d=lundis[i]; d<lundis[i]+5 && d<=nbJ; d++) poser(s,d,t);
+      for(let d=lundis[i]; d<lundis[i]+5 && d<=nbJ; d++) poser(d,t);
     });
-    iso1.split(/\s+/).filter(Boolean).forEach(t=>{ const [d,c]=t.split(':'); if(!c||!+d) return pb.push(`« ${t} » non compris (${s.nom})`); poser(s,+d,c); });
+    iso1.split(/\s+/).filter(Boolean).forEach(t=>{ const [d,c]=t.split(':'); if(!c||!+d) return M.erreurs.push(`« ${t} » non compris (${nom})`); poser(+d,c); });
   });
-  impCases=Object.entries(res).map(([k,c])=>{ const [sid,d]=k.split('|'); return {salarie_id:sid, jour:`${a}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`, code_id:c.id}; });
-  const lignes=trier([...salaries]).filter(s=>Object.keys(res).some(k=>k.startsWith(s.id+'|')));
-  const ordreG=Object.fromEntries(groupes.map(g=>[g.id,g.ordre]));
-  lignes.sort((x,y)=>(ordreG[x.groupe_id]??99)-(ordreG[y.groupe_id]??99)||x.ordre-y.ordre);
+  return M;
+}
+async function apercuImport(){
+  if(!$('impMois').value) return toast('Choisis le mois');
+  if(!await chargerRef()) return;
+  impM=lireTexteImport();
+  await construireQuestions();
+  dessinerImport();
+}
+// Ce qui mérite une question : illisible, inconnu, ou pas dans les habitudes de la personne
+async function construireQuestions(){
+  const M=impM, Q=[]; const nomL=l=>l.sid?(salaries.find(s=>s.id===l.sid)?.nom||l.nom):l.nom;
+  M.lignes.forEach((l,i)=>{ if(!l.sid) Q.push({id:'nom|'+i, type:'nom', i, txt:`Nom pas reconnu : « ${l.nom} »`}); });
+  M.lignes.forEach((l,i)=>Object.entries(l.jours).forEach(([d,c])=>{ if(!c.code_id) Q.push({id:'inc|'+kImp(i,d), type:'case', i, jours:[+d], txt:`${nomL(l)}, le ${d} : code « ${c.txt} » inconnu`}); }));
+  M.lignes.forEach((l,i)=>{ const dd=Object.keys(l.jours).filter(d=>impDoutes.has(cleNom(l.nom)+'|'+d) && l.jours[d].code_id).map(Number);
+    if(dd.length) Q.push({id:'dt|'+i, type:'case', i, jours:dd, txt:`${nomL(l)} : case${dd.length>1?'s':''} mal lisible${dd.length>1?'s':''} le ${dd.join(', ')}`}); });
+  impRemarques.forEach((rq,n)=>{ const i=M.lignes.findIndex(l=>cleNom(l.nom)===cleNom(rq.nom||'')); Q.push({id:'ia|'+n, type:i>=0&&+rq.jour?'case':'info', i, jours:+rq.jour?[+rq.jour]:[], txt:`${rq.nom?esc(rq.nom)+' : ':''}${rq.texte}`, ia:true}); });
+  // habitudes des 3 derniers mois
+  const debut=new Date(M.a,M.m-4,1), fin=new Date(M.a,M.m-1,0), hist={};
+  for(let from=0;;from+=1000){
+    const {data,error}=await sb.from('app_planning').select('salarie_id,jour,code_id').gte('jour',iso(debut)).lte('jour',iso(fin)).range(from,from+999);
+    if(error||!data) break; data.forEach(x=>(hist[x.salarie_id]??=[]).push(x)); if(data.length<1000) break;
+  }
+  M.lignes.forEach((l,i)=>{ if(!l.sid) return; const h=hist[l.sid]||[]; if(h.length<15) return;
+    const connus=new Set(h.map(x=>x.code_id)), nouveaux={};
+    Object.entries(l.jours).forEach(([d,c])=>{ if(c.code_id && !connus.has(c.code_id)) (nouveaux[c.code_id]??=[]).push(+d); });
+    Object.entries(nouveaux).forEach(([cid,dd])=>{ const c=codeDe(cid); Q.push({id:'hab|'+i+'|'+cid, type:'case', i, jours:dd, txt:`${nomL(l)} a « ${c?.code} » le ${dd.join(', ')} : il n'en a jamais eu ces 3 derniers mois. Normal ?`}); });
+  });
+  // trop de jours travaillés d'affilée
+  M.lignes.forEach((l,i)=>{ let n=0, deb=0; const tr=d=>{ const c=codeDe(l.jours[d]?.code_id); return c && +c.heures>0; };
+    for(let d=1; d<=M.nbJ+1; d++){ if(d<=M.nbJ && tr(d)){ if(!n) deb=d; n++; } else { if(n>=7) Q.push({id:'aff|'+i+'|'+deb, type:'case', i, jours:Array.from({length:n},(_,k)=>deb+k), txt:`${nomL(l)} travaille ${n} jours d'affilée (du ${deb} au ${deb+n-1}). Normal ?`}); n=0; } } });
+  // présents le mois d'avant, absents de la lecture
+  const lus=new Set(M.lignes.map(l=>l.sid)); const prec=new Date(M.a,M.m-2,1);
+  const absents=salaries.filter(s=>!lus.has(s.id) && (hist[s.id]||[]).some(x=>x.jour>=iso(prec)));
+  if(absents.length && M.lignes.length) Q.push({id:'abs', type:'info', txt:`Pas sur la photo : ${absents.map(s=>s.nom).join(', ')}. Normal (autre feuille, départ…) ?`});
+  impQ=Q;
+}
+function dessinerImport(){
+  const M=impM; if(!M) return;
+  const reste=impQ.filter(q=>!M.vus.has(q.id));
   let h='';
-  if(pb.length) h+=`<div class="imp-pb"><b>⚠️ ${pb.length} problème${pb.length>1?'s':''}</b><br>${pb.slice(0,12).map(esc).join('<br>')}${pb.length>12?'<br>…':''}</div>`;
-  if(impCases.length){
-    h+=`<div class="imp-grille"><table><tr><th></th>${Array.from({length:nbJ},(_,i)=>`<th class="${new Date(a,m-1,i+1).getDay()%6===0?'we':''}">${i+1}</th>`).join('')}</tr>`+
-      lignes.map(s=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:nbJ},(_,i)=>{ const c=res[s.id+'|'+(i+1)]; const dt=impDoutes.has(cleNom(s.nom)+'|'+(i+1)); return c?`<td style="${styleCode(c)}" class="${dt?'imp-doute':''}" title="${esc(c.libelle||'')}">${codeTxt(c)}</td>`:`<td class="${dt?'imp-doute':''}"></td>`; }).join('')}</tr>`).join('')+'</table></div>';
-    h+=`<button class="btn" onclick="validerImport()">✅ Valider (${impCases.length} cases)</button><p class="sous" style="text-align:center">Les cases listées remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
-  } else if(!pb.length) h+='<p class="sous">Rien à importer : colle la liste au-dessus.</p>';
+  if(M.erreurs.length) h+=`<div class="imp-pb">${M.erreurs.slice(0,8).map(esc).join('<br>')}</div>`;
+  if(impQ.length){
+    h+=`<div class="iq-tete">${reste.length?`❓ ${reste.length} question${reste.length>1?'s':''} avant de valider`:'✅ Toutes les questions sont réglées'}</div>`;
+    h+=impQ.map(q=>{ const ok=M.vus.has(q.id);
+      let act='';
+      if(!ok){
+        if(q.type==='nom') act=`<select onchange="impNom(${q.i},this.value,'${q.id}')"><option value="">Choisir la bonne personne…</option>${trier([...salaries]).filter(s=>!M.lignes.some(l=>l.sid===s.id)).map(s=>`<option value="${s.id}">${esc(s.nom)}</option>`).join('')}<option value="-">Ignorer cette ligne</option></select>`;
+        else act=`${q.type==='case'?`<div class="iq-cases">${q.jours.map(d=>{ const c=codeDe(M.lignes[q.i].jours[d]?.code_id); return `<button onclick="impCase(${q.i},${d})" style="${c?styleCode(c):''}">${d} : ${c?codeTxt(c):'?'}</button>`; }).join('')}</div>`:''}
+          <button class="iq-ok" onclick="impOk('${q.id}')">${q.id.startsWith('inc|')?'Laisser vide':'👍 C\'est normal'}</button>`;
+      }
+      return `<div class="iq ${ok?'fait':''}"><div class="iq-txt">${ok?'✅ ':q.ia?'🤖 ':'❓ '}${q.ia?q.txt:esc(q.txt)}</div>${act}</div>`; }).join('');
+  }
+  // aperçu (touche une case pour la corriger)
+  const ordreG=Object.fromEntries(groupes.map(g=>[g.id,g.ordre]));
+  const L=M.lignes.map((l,i)=>({l,i,s:salaries.find(x=>x.id===l.sid)})).filter(x=>x.s);
+  L.sort((x,y)=>(ordreG[x.s.groupe_id]??99)-(ordreG[y.s.groupe_id]??99)||x.s.ordre-y.s.ordre);
+  const nb=L.reduce((n,x)=>n+Object.values(x.l.jours).filter(c=>c.code_id).length,0);
+  if(L.length){
+    h+=`<p class="sous" style="margin:14px 0 0">Touche une case pour la corriger.</p><div class="imp-grille"><table><tr><th></th>${Array.from({length:M.nbJ},(_,i)=>`<th class="${new Date(M.a,M.m-1,i+1).getDay()%6===0?'we':''}">${i+1}</th>`).join('')}</tr>`+
+      L.map(({l,i,s})=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:M.nbJ},(_,k)=>{ const d=k+1, c=codeDe(l.jours[d]?.code_id), q=impQ.some(q=>q.i===i&&q.jours?.includes(d)&&!M.vus.has(q.id));
+        return `<td onclick="impCase(${i},${d})" class="${q?'imp-doute':''}" style="${c?styleCode(c):''}">${c?codeTxt(c):(l.jours[d]?'?':'')}</td>`; }).join('')}</tr>`).join('')+'</table></div>';
+    h+= reste.length ? `<button class="btn" disabled style="opacity:.5">✅ Valider (réponds d'abord aux questions)</button>`
+      : `<button class="btn" onclick="validerImport()">✅ Valider (${nb} cases)</button><p class="sous" style="text-align:center">Les cases du planning remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
+  } else if(!impQ.length) h+='<p class="sous">Rien à importer.</p>';
+  if(L.length || impQ.length) h+=`<div class="iq-pause"><button class="btn clair" onclick="toast('Enregistré, tu pourras reprendre plus tard 👍');aller('planning')">⏸️ Continuer plus tard</button><button class="btn clair" onclick="annulerImport()">🗑 Annuler l'import</button></div>`;
   $('impApercu').innerHTML=h;
+  sauverBrouillonImport();
+}
+const cleBrouillonImp = () => 'impBrouillon_'+(moi?.id||'');
+function sauverBrouillonImport(){
+  if(!impM) return;
+  try{ localStorage.setItem(cleBrouillonImp(), JSON.stringify({t:Date.now(), mois:$('impMois').value, texte:$('impTexte').value,
+    lignes:impM.lignes, vus:[...impM.vus], erreurs:impM.erreurs, q:impQ, rq:impRemarques, doutes:[...impDoutes]})); }catch(e){}
+}
+function reprendreBrouillonImport(){
+  let b=null; try{ b=JSON.parse(localStorage.getItem(cleBrouillonImp())||'null'); }catch(e){}
+  if(!b?.lignes?.length) return false;
+  $('impMois').value=b.mois; $('impTexte').value=b.texte||'';
+  const [a,m]=b.mois.split('-').map(Number);
+  impM={a,m,nbJ:new Date(a,m,0).getDate(), lignes:b.lignes, vus:new Set(b.vus||[]), erreurs:b.erreurs||[]};
+  impQ=b.q||[]; impRemarques=b.rq||[]; impDoutes=new Set(b.doutes||[]);
+  $('impEtat').innerHTML=`<div class="rc-ok">📝 Repris là où tu t'étais arrêté (${new Date(b.t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} à ${new Date(b.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}).</div>`;
+  return true;
+}
+async function annulerImport(){
+  if(!await demander('Annuler cet import ? Ce qui a été lu et corrigé sera effacé (le planning ne change pas).','Annuler l\'import')) return;
+  try{ localStorage.removeItem(cleBrouillonImp()); }catch(e){}
+  impM=null; impQ=[]; impRemarques=[]; impDoutes=new Set(); $('impEtat').innerHTML=''; $('impApercu').innerHTML=''; $('impTexte').value='';
+  toast('Import annulé'); aller('planning');
+}
+function impOk(id){ impM.vus.add(id); dessinerImport(); }
+function impNom(i,v,id){
+  if(!v) return;
+  if(v==='-'){ impM.lignes[i].ignoree=true; impM.lignes[i].sid=null; }
+  else impM.lignes[i].sid=v;
+  impM.vus.add(id); dessinerImport();
+}
+function impCase(i,d){
+  const l=impM.lignes[i]; if(!l?.sid) return toast('Choisis d\'abord la personne');
+  const s=salaries.find(x=>x.id===l.sid), cur=l.jours[d]?.code_id;
+  ouvrirFeuille(`${s?.nom||l.nom} · ${d} ${new Date(impM.a,impM.m-1,d).toLocaleDateString('fr-FR',{weekday:'long'})}`,
+    `<div class="iq-palette">${codesGeneraux().map(c=>`<button class="${c.id===cur?'on':''}" style="${styleCode(c)}" onclick="impPoser(${i},${d},'${c.id}')">${codeTxt(c)}<span>${esc(c.libelle||'')}</span></button>`).join('')}
+      <button class="iq-vide ${!cur?'on':''}" onclick="impPoser(${i},${d},'')">Vide</button></div>`, null, null);
+  $('fgOk').classList.add('cache');
+}
+function impPoser(i,d,cid){
+  const l=impM.lignes[i];
+  if(cid) l.jours[d]={code_id:cid, txt:codeDe(cid)?.code}; else delete l.jours[d];
+  // une correction répond aux questions qui ne portaient que sur cette case
+  impQ.forEach(q=>{ if(q.i===i && q.jours?.length===1 && q.jours[0]===d) impM.vus.add(q.id); if(q.id==='inc|'+kImp(i,d)) impM.vus.add(q.id); });
+  fermer('feuilleGen'); dessinerImport();
 }
 async function validerImport(){
-  if(!impCases.length) return;
-  for(let i=0;i<impCases.length;i+=400){
-    const {error}=await sb.from('app_planning').upsert(impCases.slice(i,i+400));
+  const M=impM; if(!M) return;
+  const mm=String(M.m).padStart(2,'0'), cases=[];
+  M.lignes.forEach(l=>{ if(!l.sid || l.ignoree) return; Object.entries(l.jours).forEach(([d,c])=>{ if(c.code_id) cases.push({salarie_id:l.sid, jour:`${M.a}-${mm}-${String(d).padStart(2,'0')}`, code_id:c.code_id}); }); });
+  if(!cases.length) return toast('Aucune case à enregistrer');
+  for(let i=0;i<cases.length;i+=400){
+    const {error}=await sb.from('app_planning').upsert(cases.slice(i,i+400));
     if(error) return toast('Erreur : '+error.message);
   }
-  toast(`Planning enregistré ✅ (${impCases.length} cases)`);
-  const [a,m]=$('impMois').value.split('-').map(Number); moisAff=new Date(a,m-1,1);
-  impCases=[]; impDoutes=new Set(); $('impEtat').innerHTML=''; $('impApercu').innerHTML=''; $('impTexte').value=''; aller('planning'); modePlanning('equipe');
+  toast(`Planning enregistré ✅ (${cases.length} cases)`);
+  moisAff=new Date(M.a,M.m-1,1);
+  try{ localStorage.removeItem(cleBrouillonImp()); }catch(e){}
+  impM=null; impQ=[]; impRemarques=[]; impDoutes=new Set(); $('impEtat').innerHTML=''; $('impApercu').innerHTML=''; $('impTexte').value=''; aller('planning'); modePlanning('equipe');
 }
 
 async function chargerAdminPlanning(){
