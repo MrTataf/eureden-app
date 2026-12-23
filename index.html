@@ -650,12 +650,12 @@
   .h-actions .btn.rc-lien{flex:1 1 auto!important;display:flex;justify-content:space-between;align-items:center;text-align:left}
   .rc-lien span{font-size:22px;line-height:1;opacity:.6}
   .rc-rev{max-height:52vh;overflow:auto;margin:8px -4px 10px;padding:0 4px}
-  .rc-rev-l{display:grid;grid-template-columns:1fr 70px 62px 26px;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid #eef1ee}
-  .rc-rev-l input{width:100%;padding:8px 6px;border:1.5px solid var(--bord);border-radius:8px;font:inherit;font-size:14px;background:#fff;min-width:0}
+  .rc-rev-l{display:grid;grid-template-columns:1fr 62px 54px 22px;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid #eef1ee}
+  .rc-rev-l input{width:100%;padding:8px 5px;font-size:13.5px!important;border:1.5px solid var(--bord);border-radius:8px;font:inherit;font-size:14px;background:#fff;min-width:0}
   .rc-rev-l input.num{text-align:right;font-variant-numeric:tabular-nums}
-  .rc-rev-l.pb input{border-color:#e0a100;background:#fff8e1}
+  .rc-rev-l input.pb{border-color:#e0a100;background:#fff3c4;border-width:2px}
   .rc-rev-l button{border:none;background:none;font-size:16px;color:#b9c2bd;cursor:pointer;padding:0}
-  .rc-rev-t{display:grid;grid-template-columns:1fr 70px 62px 26px;gap:5px;font-size:11.5px;font-weight:700;color:#1f6f8b;padding:0 0 2px}
+  .rc-rev-t{display:grid;grid-template-columns:1fr 62px 54px 22px;gap:5px;font-size:11.5px;font-weight:700;color:#1f6f8b;padding:0 0 2px}
   .rc-rev-t span:nth-child(2),.rc-rev-t span:nth-child(3){text-align:right}
   .rc-alerte{background:#fff8e1;border:1px solid #f1d27a;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
   .rc-ok{background:#e8f5ec;border:1px solid #b5dcc1;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
@@ -1626,7 +1626,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 17;
+const VERSION = 18;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4746,20 +4746,31 @@ function rcVerifier(l){   // renvoie le problème éventuel d'une ligne
   if(n!=null && t!==nu+n) return 'calcul';
   return l.doute?'doute':'';
 }
+// cases à vérifier d'une ligne : seulement celles que l'IA n'a pas pu lire (ou qui ne collent pas)
+function rcCasesDouteuses(l){
+  const t=hmEnMin(l.total), nu=hmEnMin(l.nuit===''||l.nuit==null?null:l.nuit), n=hmEnMin(l.n), c=new Set();
+  const dt=Array.isArray(l.doute)?l.doute:(l.doute?['total','nuit']:[]);
+  dt.forEach(x=>c.add(x));
+  if(!l.nom.trim()) c.add('nom');
+  if(t==null) c.add('total');
+  if(nu==null || l.deduit) c.add('nuit');
+  if(t!=null && nu!=null && n!=null && t!==nu+n){ c.add('total'); c.add('nuit'); }
+  return c;
+}
 function rcRevoir(){
   const L=rcBrouillon.lignes;
   // repos de nuit caché : on le déduit (total − N), comme sur la feuille
   L.forEach(l=>{ if((l.nuit==null||l.nuit==='') && hmEnMin(l.total)!=null && hmEnMin(l.n)!=null && hmEnMin(l.total)>=hmEnMin(l.n)){ l.nuit=minEnHm(hmEnMin(l.total)-hmEnMin(l.n)); l.deduit=true; } });
-  const pbs=L.filter(l=>rcVerifier(l)||l.deduit).length;
+  const pbs=L.reduce((k,l)=>k+rcCasesDouteuses(l).size,0);
   ouvrirFeuille('📷 Vérifie avant de publier', `
     <label for="rcRevMois">Mois de ces heures</label><input id="rcRevMois" type="month" value="${esc(rcBrouillon.mois||moisPrecedent())}" onchange="rcBrouillon.mois=this.value">
-    ${pbs?`<div class="rc-alerte">⚠️ ${pbs} ligne${pbs>1?'s':''} en jaune à vérifier sur la feuille.</div>`:`<div class="rc-ok">✅ ${L.length} lignes lues, les calculs tombent juste.</div>`}
+    ${pbs?`<div class="rc-alerte">⚠️ ${pbs} case${pbs>1?'s':''} en jaune : cachée${pbs>1?'s':''} ou mal lisible${pbs>1?'s':''} sur la photo. Vérifie-les sur la feuille.</div>`:`<div class="rc-ok">✅ ${L.length} lignes lues, les calculs tombent juste.</div>`}
     <div class="rc-rev-t"><span>Nom</span><span>Total</span><span>Nuit</span><span></span></div>
-    <div class="rc-rev">${L.map((l,i)=>`<div class="rc-rev-l ${rcVerifier(l)||l.deduit?'pb':''}" data-i="${i}">
-      <input value="${esc(l.nom)}" oninput="rcBrouillon.lignes[${i}].nom=this.value">
-      <input class="num" inputmode="decimal" value="${esc(l.total??'')}" oninput="rcBrouillon.lignes[${i}].total=this.value.replace(',','.');rcBrouillon.lignes[${i}].n=''">
-      <input class="num" inputmode="decimal" value="${esc(l.nuit??'')}" oninput="rcBrouillon.lignes[${i}].nuit=this.value.replace(',','.');rcBrouillon.lignes[${i}].n=''">
-      <button onclick="rcBrouillon.lignes.splice(${i},1);rcRevoir()" aria-label="Retirer">✕</button></div>`).join('')}</div>
+    <div class="rc-rev">${L.map((l,i)=>{ const pb=rcCasesDouteuses(l), j=k=>pb.has(k)?'pb':''; return `<div class="rc-rev-l" data-i="${i}">
+      <input class="${j('nom')}" value="${esc(l.nom)}" oninput="rcBrouillon.lignes[${i}].nom=this.value;this.classList.remove('pb')">
+      <input class="num ${j('total')}" inputmode="decimal" value="${esc(l.total??'')}" oninput="rcBrouillon.lignes[${i}].total=this.value.replace(',','.');rcBrouillon.lignes[${i}].n='';this.classList.remove('pb')">
+      <input class="num ${j('nuit')}" inputmode="decimal" value="${esc(l.nuit??'')}" oninput="rcBrouillon.lignes[${i}].nuit=this.value.replace(',','.');rcBrouillon.lignes[${i}].n='';rcBrouillon.lignes[${i}].deduit=false;this.classList.remove('pb')">
+      <button onclick="rcBrouillon.lignes.splice(${i},1);rcRevoir()" aria-label="Retirer">✕</button></div>`; }).join('')}</div>
     <button class="btn clair" onclick="rcPhoto()">➕ Ajouter une autre photo (suite de la feuille)</button>`,
     rcPublier, null, `Publier les ${L.length} lignes`);
 }
