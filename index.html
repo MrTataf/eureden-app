@@ -649,6 +649,16 @@
   .h-actions2 .btn{flex:1 1 0!important;margin-top:8px}
   .h-actions .btn.rc-lien{flex:1 1 auto!important;display:flex;justify-content:space-between;align-items:center;text-align:left}
   .rc-lien span{font-size:22px;line-height:1;opacity:.6}
+  .rc-rev{max-height:52vh;overflow:auto;margin:8px -4px 10px;padding:0 4px}
+  .rc-rev-l{display:grid;grid-template-columns:1fr 70px 62px 26px;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid #eef1ee}
+  .rc-rev-l input{width:100%;padding:8px 6px;border:1.5px solid var(--bord);border-radius:8px;font:inherit;font-size:14px;background:#fff;min-width:0}
+  .rc-rev-l input.num{text-align:right;font-variant-numeric:tabular-nums}
+  .rc-rev-l.pb input{border-color:#e0a100;background:#fff8e1}
+  .rc-rev-l button{border:none;background:none;font-size:16px;color:#b9c2bd;cursor:pointer;padding:0}
+  .rc-rev-t{display:grid;grid-template-columns:1fr 70px 62px 26px;gap:5px;font-size:11.5px;font-weight:700;color:#1f6f8b;padding:0 0 2px}
+  .rc-rev-t span:nth-child(2),.rc-rev-t span:nth-child(3){text-align:right}
+  .rc-alerte{background:#fff8e1;border:1px solid #f1d27a;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
+  .rc-ok{background:#e8f5ec;border:1px solid #b5dcc1;border-radius:10px;padding:8px 10px;font-size:13px;margin:6px 0}
   .hs-choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 2px}
   .hs-choix button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border:1.5px solid var(--bord);border-radius:16px;background:#fff;font:inherit;color:var(--texte);cursor:pointer}
   .hs-choix button:active{background:#eaf2f5;border-color:#1f6f8b}
@@ -1105,7 +1115,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.5</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.6</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1233,6 +1243,8 @@
 <!-- COMPTEURS DE RÉCUP (copie du panneau affiché à l'usine) -->
 <main id="recup" class="vue">
   <div class="entete-vue" style="background:#1f6f8b"><h1>🏭 Heures de l'usine</h1><p class="sous-entete" id="rcDate"></p></div>
+  <div class="h-actions seulAdmin cache" id="rcAdmin"><button class="btn clair" onclick="rcPhoto()">📷 Mettre à jour depuis une photo</button></div>
+  <input type="file" id="rcFichier" accept="image/*" class="cache" onchange="rcLirePhoto(this)">
   <div class="rc-cherche"><input id="rcCherche" type="search" placeholder="🔍 Chercher un nom…" oninput="dessinerRecup()" autocomplete="off"></div>
   <div class="rc-tableau">
     <div class="rc-tete"><span>Nom</span><span>À récupérer</span><span>dont nuit</span></div>
@@ -4477,8 +4489,74 @@ function nomRecup(n){   // « LE GODIVES YANN » → « LE GODIVES Yann »
   const m=n.trim().split(/\s+/), p=m.pop()||'';
   return [m.join(' '), p.toLowerCase().replace(/(^|[-'])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase())].filter(Boolean);
 }
+// --- Mise à jour depuis une photo (admin) : l'IA lit, l'admin vérifie, puis publie
+let rcBrouillon=null;
+const hmEnMin = v => { if(v==null || !/^\d+\.\d{2}$/.test(String(v).trim())) return null; const [h,m]=String(v).trim().split('.'); return +m<60 ? (+h)*60+(+m) : null; };
+const minEnHm = n => `${Math.floor(n/60)}.${String(n%60).padStart(2,'0')}`;
+function rcPhoto(){ $('rcFichier').value=''; $('rcFichier').click(); }
+async function rcLirePhoto(input){
+  const f=input.files?.[0]; if(!f) return;
+  ouvrirFeuille('📷 Lecture de la photo', '<p class="sous" style="text-align:center;padding:24px 0"><span class="chargement"></span><br><br>L\'IA lit le tableau… (10 à 30 secondes)</p>', null, null);
+  $('fgOk').classList.add('cache');
+  try{
+    const img=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src=URL.createObjectURL(f); });
+    const k=Math.min(1, 2200/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b64=c.toDataURL('image/jpeg',0.88).split(',')[1];
+    const delai=new Promise((_,ko)=>setTimeout(()=>ko(new Error('trop long, réessaie')),90000));
+    const {data,error}=await Promise.race([sb.functions.invoke('lire-heures',{body:{image:b64,type:'image/jpeg'}}), delai]);
+    let msg=data?.erreur; if(error && !msg){ try{ msg=(await error.context?.json())?.erreur; }catch(e){} }
+    if(error || msg) throw new Error(msg||error.message);
+    if(!data.lignes?.length) throw new Error("aucune ligne trouvée sur la photo");
+    // 2e photo (suite de la feuille) : on ajoute les lignes manquantes
+    if(!rcBrouillon) rcBrouillon={date:data.date||recupData?.date||new Date().toISOString().slice(0,10), lignes:[]};
+    else if(data.date && !rcBrouillon.date) rcBrouillon.date=data.date;
+    const deja=new Set(rcBrouillon.lignes.map(l=>sansAccent(l.nom)));
+    data.lignes.forEach(l=>{ if(l?.nom && !deja.has(sansAccent(l.nom))) rcBrouillon.lignes.push({nom:String(l.nom).toUpperCase().trim(), total:l.total??'', nuit:l.nuit??'', n:l.n??'', doute:!!l.doute}); });
+    rcRevoir();
+  }catch(e){
+    $('fgCorps').innerHTML=`<p class="rc-alerte">❌ ${esc(e.message||e)}</p>`;
+  }
+}
+function rcVerifier(l){   // renvoie le problème éventuel d'une ligne
+  const t=hmEnMin(l.total), nu=hmEnMin(l.nuit===''||l.nuit==null?null:l.nuit), n=hmEnMin(l.n);
+  if(!l.nom.trim()) return 'nom';
+  if(t==null) return 'total';
+  if(nu==null) return 'nuit';
+  if(n!=null && t!==nu+n) return 'calcul';
+  return l.doute?'doute':'';
+}
+function rcRevoir(){
+  const L=rcBrouillon.lignes;
+  // repos de nuit caché : on le déduit (total − N), comme sur la feuille
+  L.forEach(l=>{ if((l.nuit==null||l.nuit==='') && hmEnMin(l.total)!=null && hmEnMin(l.n)!=null && hmEnMin(l.total)>=hmEnMin(l.n)){ l.nuit=minEnHm(hmEnMin(l.total)-hmEnMin(l.n)); l.deduit=true; } });
+  const pbs=L.filter(l=>rcVerifier(l)||l.deduit).length;
+  ouvrirFeuille('📷 Vérifie avant de publier', `
+    <label for="rcRevDate">Date de la feuille</label><input id="rcRevDate" type="date" value="${esc(rcBrouillon.date||'')}">
+    ${pbs?`<div class="rc-alerte">⚠️ ${pbs} ligne${pbs>1?'s':''} en jaune à vérifier sur la feuille.</div>`:`<div class="rc-ok">✅ ${L.length} lignes lues, les calculs tombent juste.</div>`}
+    <div class="rc-rev-t"><span>Nom</span><span>Total</span><span>Nuit</span><span></span></div>
+    <div class="rc-rev">${L.map((l,i)=>`<div class="rc-rev-l ${rcVerifier(l)||l.deduit?'pb':''}" data-i="${i}">
+      <input value="${esc(l.nom)}" oninput="rcBrouillon.lignes[${i}].nom=this.value">
+      <input class="num" inputmode="decimal" value="${esc(l.total??'')}" oninput="rcBrouillon.lignes[${i}].total=this.value.replace(',','.');rcBrouillon.lignes[${i}].n=''">
+      <input class="num" inputmode="decimal" value="${esc(l.nuit??'')}" oninput="rcBrouillon.lignes[${i}].nuit=this.value.replace(',','.');rcBrouillon.lignes[${i}].n=''">
+      <button onclick="rcBrouillon.lignes.splice(${i},1);rcRevoir()" aria-label="Retirer">✕</button></div>`).join('')}</div>
+    <button class="btn clair" onclick="rcPhoto()">➕ Ajouter une autre photo (suite de la feuille)</button>`,
+    rcPublier, null, `Publier les ${L.length} lignes`);
+}
+async function rcPublier(){
+  rcBrouillon.date=$('rcRevDate').value||rcBrouillon.date;
+  const L=rcBrouillon.lignes.filter(l=>l.nom.trim());
+  const mauvais=L.find(l=>['nom','total','nuit'].includes(rcVerifier(l)));
+  if(mauvais){ toast(`${mauvais.nom||'Une ligne'} : chiffre manquant ou mal écrit (ex. 125.50)`); return false; }
+  if(!L.length){ toast('Aucune ligne'); return false; }
+  if(!await demander(`Remplacer les heures de l'usine par ces ${L.length} lignes ?`,'Publier')) return false;
+  const valeur={date:rcBrouillon.date, lignes:L.map(l=>{ const t=hmEnMin(l.total), nu=hmEnMin(l.nuit); return {nom:l.nom.trim().toUpperCase(), total:minEnHm(t), nuit:minEnHm(nu), n:minEnHm(Math.max(0,t-nu))}; })};
+  const {error}=await sb.from('app_config').upsert({cle:'compteurs_recup', valeur});
+  if(error){ toast('Pas publié : '+error.message); return false; }
+  recupData=valeur; rcBrouillon=null; toast('Heures de l\'usine mises à jour ✅'); afficherRecup();
+}
 async function afficherRecup(){
-  $('rcCherche').value='';
+  rcBrouillon=null; $('rcCherche').value=''; $('rcAdmin').classList.toggle('cache', !moi?.est_admin);
   if(!recupData) $('rcListe').innerHTML='<div class="rc-vide">Chargement…</div>';
   const {data,error}=await sb.from('app_config').select('valeur').eq('cle','compteurs_recup').maybeSingle();
   if(error && !recupData) return $('rcListe').innerHTML='<div class="rc-vide">Impossible de charger les compteurs.</div>';
@@ -4491,7 +4569,7 @@ function dessinerRecup(){
   if(!recupData) return;
   const q=sansAccent($('rcCherche').value.trim());
   const surligner=t=>{ if(!q) return esc(t); const i=sansAccent(t).indexOf(q); return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length)); };
-  const lignes=[...recupData.lignes].sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).filter(l=>!q || sansAccent(l.nom).includes(q) || sansAccent(nomRecup(l.nom).reverse().join(' ')).includes(q));
+  const lignes=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'})).filter(l=>!q || sansAccent(l.nom).includes(q) || sansAccent(nomRecup(l.nom).reverse().join(' ')).includes(q));
   $('rcListe').innerHTML = lignes.length ? lignes.map(l=>{ const [nom,prenom]=nomRecup(l.nom);
     return `<div class="rc-ligne"><span class="rc-nom"><b>${surligner(nom)}</b> ${surligner(prenom||'')}</span><span class="rc-total">${hmRecup(l.total)}</span><span class="rc-nuit">${hmRecup(l.nuit)}</span></div>`; }).join('')
     : '<div class="rc-vide">Personne à ce nom.</div>';
