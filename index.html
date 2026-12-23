@@ -1147,7 +1147,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 13.1</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 13.2</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1296,7 +1296,8 @@
     <div class="bloc">
       <p class="sous" style="margin-top:0">Choisis le mois, puis prends le planning papier en photo. Rien n'est enregistré avant d'avoir touché « Valider ».</p>
       <label for="impMois">Mois</label><input type="month" id="impMois">
-      <button class="btn" style="margin-top:12px" onclick="impPhoto()">📷 Lire une photo du planning</button>
+      <button class="btn" style="margin-top:12px" onclick="impTest=false;impPhoto()">📷 Lire une photo du planning</button>
+      <button class="btn clair seulAdmin cache" style="margin-top:8px" onclick="impLancerTest()">🧪 Faire un test (rien n'est enregistré)</button>
       <input type="file" id="impFichier" accept="image/*" class="cache" onchange="impLirePhoto(this)">
       <div id="impEtat"></div>
       <div id="impApercu"></div>
@@ -2542,11 +2543,12 @@ async function impLirePhoto(input){
     const avant=$('impTexte').value.trim();
     $('impTexte').value=(avant?avant+'\n':'')+lignes.join('\n');
     const nbD=P.reduce((n,p)=>n+(p.doutes||[]).length,0);
-    $('impEtat').innerHTML=`<div class="rc-ok">📷 ${P.length} personne${P.length>1?'s':''} lue${P.length>1?'s':''}. Autre feuille ? Reprends une photo, elle s'ajoute.</div>`;
+    $('impEtat').innerHTML=(impTest?`<div class="rc-alerte">🧪 <b>Mode test</b> : de fausses erreurs ont été glissées exprès. Rien ne sera enregistré.</div>`:'')+`<div class="rc-ok">📷 ${P.length} personne${P.length>1?'s':''} lue${P.length>1?'s':''}. Autre feuille ? Reprends une photo, elle s'ajoute.</div>`;
     // on ajoute la nouvelle feuille sans perdre les corrections déjà faites
     const nouv=lireTexteImport(lignes.join('\n'));
     if(!impM || impM.a!==nouv.a || impM.m!==nouv.m) impM=nouv;
     else { nouv.lignes.forEach(l=>{ const ex=l.sid && impM.lignes.find(x=>x.sid===l.sid); if(ex) Object.entries(l.jours).forEach(([d,c])=>{ if(!ex.jours[d]) ex.jours[d]=c; }); else impM.lignes.push(l); }); impM.erreurs.push(...nouv.erreurs); }
+    if(impTest) impPiegerTest();
     await construireQuestions(); dessinerImport();
   }catch(e){
     $('impEtat').innerHTML=`<p class="rc-alerte">❌ ${esc(e.message||e)}</p>`;
@@ -2560,6 +2562,7 @@ async function ouvrirImport(){
 let impM=null;       // {a,m,nbJ, lignes:[{nom, sid, jours:{d:{code_id|null, txt}}}], vus:Set}
 let impQ=[];         // questions à poser avant de valider
 let impRemarques=[]; // ce que l'IA n'a pas compris
+let impTest=false;   // mode test : fausses erreurs ajoutées, rien n'est enregistré
 const kImp=(i,d)=>i+'|'+d;
 function lireTexteImport(texte){
   const [a,m]=($('impMois').value||'').split('-').map(Number);
@@ -2643,15 +2646,30 @@ function dessinerImport(){
       L.map(({l,i,s})=>`<tr><th class="nom">${esc(s.nom)}</th>${Array.from({length:M.nbJ},(_,k)=>{ const d=k+1, c=codeDe(l.jours[d]?.code_id), q=impQ.some(q=>q.i===i&&q.jours?.includes(d)&&!M.vus.has(q.id));
         return `<td onclick="impCase(${i},${d})" class="${q?'imp-doute':''}" style="${c?styleCode(c):''}">${c?codeTxt(c):(l.jours[d]?'?':'')}</td>`; }).join('')}</tr>`).join('')+'</table></div>';
     h+= reste.length ? `<button class="btn" disabled style="opacity:.5">✅ Valider (réponds d'abord aux questions)</button>`
-      : `<button class="btn" onclick="validerImport()">✅ Valider (${nb} cases)</button><p class="sous" style="text-align:center">Les cases du planning remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
+      : `<button class="btn" onclick="validerImport()">✅ Valider (${nb} cases)${impTest?' · test':''}</button><p class="sous" style="text-align:center">Les cases du planning remplacent celles déjà présentes. Les autres ne bougent pas.</p>`;
   } else if(!impQ.length) h+='<p class="sous">Rien à importer.</p>';
-  if(L.length || impQ.length) h+=`<div class="iq-pause"><button class="btn clair" onclick="toast('Enregistré, tu pourras reprendre plus tard 👍');aller('planning')">⏸️ Continuer plus tard</button><button class="btn clair" onclick="annulerImport()">🗑 Annuler l'import</button></div>`;
+  if(L.length || impQ.length) h+=`<div class="iq-pause">${impTest?'':`<button class="btn clair" onclick="toast('Enregistré, tu pourras reprendre plus tard 👍');aller('planning')">⏸️ Continuer plus tard</button>`}<button class="btn clair" onclick="annulerImport()">🗑 ${impTest?'Arrêter le test':'Annuler l\'import'}</button></div>`;
   $('impApercu').innerHTML=h;
   sauverBrouillonImport();
 }
 const cleBrouillonImp = () => 'impBrouillon_'+(moi?.id||'');
+async function impLancerTest(){
+  if(impM && !await demander('Un import est en cours. Le remplacer par un test ?','Faire le test')) return;
+  impM=null; impQ=[]; impRemarques=[]; impDoutes=new Set(); $('impTexte').value=''; $('impApercu').innerHTML='';
+  impTest=true; impPhoto();
+}
+// Mode test : on glisse de fausses erreurs dans la lecture pour voir comment l'appli réagit
+function impPiegerTest(){
+  const L=impM.lignes.filter(l=>l.sid && Object.keys(l.jours).length); if(!L.length) return;
+  const hasard=a=>a[Math.floor(Math.random()*a.length)];
+  const l1=hasard(L), j1=hasard(Object.keys(l1.jours)); impDoutes.add(cleNom(l1.nom)+'|'+j1);
+  const l2=hasard(L), j2=hasard(Object.keys(l2.jours)); l2.jours[j2]={code_id:null, txt:'X?'};
+  const l3=hasard(L), j3=hasard(Object.keys(l3.jours)); impRemarques.push({nom:l3.nom, jour:+j3, texte:'(test) Mot écrit à la main au-dessus de la case, illisible'});
+  const autres=codesGeneraux().filter(c=>+c.heures>0), l4=hasard(L), j4=hasard(Object.keys(l4.jours)), c4=hasard(autres.filter(c=>c.id!==l4.jours[j4].code_id)||autres);
+  if(c4) l4.jours[j4]={code_id:c4.id, txt:c4.code};
+}
 function sauverBrouillonImport(){
-  if(!impM) return;
+  if(!impM || impTest) return;
   try{ localStorage.setItem(cleBrouillonImp(), JSON.stringify({t:Date.now(), mois:$('impMois').value, texte:$('impTexte').value,
     lignes:impM.lignes, vus:[...impM.vus], erreurs:impM.erreurs, q:impQ, rq:impRemarques, doutes:[...impDoutes]})); }catch(e){}
 }
@@ -2666,10 +2684,10 @@ function reprendreBrouillonImport(){
   return true;
 }
 async function annulerImport(){
-  if(!await demander('Annuler cet import ? Ce qui a été lu et corrigé sera effacé (le planning ne change pas).','Annuler l\'import')) return;
+  if(!impTest && !await demander('Annuler cet import ? Ce qui a été lu et corrigé sera effacé (le planning ne change pas).','Annuler l\'import')) return;
   try{ localStorage.removeItem(cleBrouillonImp()); }catch(e){}
   impM=null; impQ=[]; impRemarques=[]; impDoutes=new Set(); $('impEtat').innerHTML=''; $('impApercu').innerHTML=''; $('impTexte').value='';
-  toast('Import annulé'); aller('planning');
+  toast(impTest?'Test arrêté':'Import annulé'); impTest=false; aller('planning');
 }
 function impOk(id){ impM.vus.add(id); dessinerImport(); }
 function impNom(i,v,id){
@@ -2695,6 +2713,9 @@ function impPoser(i,d,cid){
 }
 async function validerImport(){
   const M=impM; if(!M) return;
+  if(impTest){ const n=M.lignes.reduce((k,l)=>k+(l.sid?Object.values(l.jours).filter(c=>c.code_id).length:0),0);
+    toast(`🧪 Test réussi : ${n} cases auraient été enregistrées. Rien n'a changé.`);
+    impTest=false; impM=null; impQ=[]; impRemarques=[]; impDoutes=new Set(); $('impEtat').innerHTML=''; $('impApercu').innerHTML=''; $('impTexte').value=''; return; }
   const mm=String(M.m).padStart(2,'0'), cases=[];
   M.lignes.forEach(l=>{ if(!l.sid || l.ignoree) return; Object.entries(l.jours).forEach(([d,c])=>{ if(c.code_id) cases.push({salarie_id:l.sid, jour:`${M.a}-${mm}-${String(d).padStart(2,'0')}`, code_id:c.code_id}); }); });
   if(!cases.length) return toast('Aucune case à enregistrer');
