@@ -1626,7 +1626,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 19;
+const VERSION = 20;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -1957,7 +1957,7 @@ function basculerListeComptes(){
   const z=$('zoneComptes'), ouvert=z.classList.toggle('cache')===false;
   $('btnListeComptes').textContent= ouvert ? '🙈 Masquer la liste' : '👥 Afficher la liste des utilisateurs';
 }
-const CP_FILTRES={tous:['Tous',()=>true], recents:['Venus cette semaine',c=>joursDepuis(c)<7], absents:['Absents +30 j',c=>c.vu_le&&joursDepuis(c)>=30], jamais:['Jamais connectés',c=>!c.vu_le], off:['Désactivés',c=>!c.actif]};
+const CP_FILTRES={tous:['Tous',()=>true], derniere:['🕒 Dernière connexion',()=>true], recents:['Venus cette semaine',c=>joursDepuis(c)<7], absents:['Absents +30 j',c=>c.vu_le&&joursDepuis(c)>=30], jamais:['Jamais connectés',c=>!c.vu_le], off:['Désactivés',c=>!c.actif]};
 function bandeJours(st){
   const vus=new Set(st?.jours||[]), out=[];
   for(let i=29;i>=0;i--){ const d=new Date(Date.now()-i*864e5); out.push(`<i class="${vus.has(jourParis(d))?'on':''}${d.getDay()===1?' lun':''}"></i>`); }
@@ -1974,8 +1974,9 @@ function infoConnexions(c){
 function dessinerComptes(){
   const q=sansAccent(($('cpCherche')?.value||'').trim().toLowerCase());
   const ligneDe=Object.fromEntries((typeof salaries!=='undefined'?salaries:[]).filter(x=>x.compte_id).map(x=>[x.compte_id,x.nom]));
-  $('cpFiltres').innerHTML=Object.entries(CP_FILTRES).map(([k,[l,f]])=>`<button class="${k===cpFiltre?'on':''}" onclick="cpFiltre='${k}';dessinerComptes()">${l} · ${listeComptes.filter(f).length}</button>`).join('');
+  $('cpFiltres').innerHTML=Object.entries(CP_FILTRES).map(([k,[l,f]])=>`<button class="${k===cpFiltre?'on':''}" onclick="cpFiltre='${k}';dessinerComptes()">${l}${k==='derniere'?'':' · '+listeComptes.filter(f).length}</button>`).join('');
   const liste=listeComptes.filter(CP_FILTRES[cpFiltre][1]).filter(c=>!q||sansAccent((c.libelle+' '+c.login).toLowerCase()).includes(q));
+  if(cpFiltre==='derniere') liste.sort((a,b)=>(b.vu_le||'').localeCompare(a.vu_le||''));
   $('listeComptes').innerHTML = liste.map(c=>{
     const soi = c.id===moi.id;
     const badge = (!c.actif ? '<span class="badge b-off">Désactivé</span>'
