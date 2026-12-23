@@ -669,6 +669,7 @@
   .rc-c1{width:5.6em}.rc-c2{width:4.6em}
   .rc-table th{position:sticky;top:0;z-index:1;background:#1f6f8b;color:#fff;font-size:12px;font-weight:600;letter-spacing:.02em;padding:10px 12px;text-align:right;white-space:nowrap}
   .rc-table th:first-child{text-align:left}
+  .rc-table th.rc-tri{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.5);text-underline-offset:3px}
   .rc-table td{padding:7px 12px;height:50px;border-top:1px solid #edf1f3;vertical-align:middle;white-space:nowrap}
   .rc-table tbody tr:nth-child(even) td{background:#f7fafb}
   .rc-table td.rc-n b,.rc-table td.rc-n span{display:block;overflow:hidden;text-overflow:ellipsis}
@@ -1285,7 +1286,7 @@
   <div class="rc-tableau">
     <table class="rc-table">
       <colgroup><col><col class="rc-c1"><col class="rc-c2"></colgroup>
-      <thead><tr><th>Nom</th><th>Total</th><th>dont nuit</th></tr></thead>
+      <thead><tr><th class="rc-tri" id="rcTriNom" onclick="trierRecup('nom')">Nom</th><th class="rc-tri" id="rcTriTotal" onclick="trierRecup('total')">Total</th><th>dont nuit</th></tr></thead>
       <tbody id="rcListe"></tbody>
     </table>
   </div>
@@ -1625,7 +1626,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 15;
+const VERSION = 16;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4708,6 +4709,8 @@ function nomRecup(n){   // « LE GODIVES YANN » → « LE GODIVES Yann »
 }
 // --- Mise à jour depuis une photo (admin) : l'IA lit, l'admin vérifie, puis publie
 let rcBrouillon=null;
+const moisPrecedent = () => { const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
+const nomMoisRecup = v => { const [a,m]=v.split('-').map(Number); return new Date(a,m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); };
 const hmEnMin = v => { if(v==null || !/^\d+\.\d{2}$/.test(String(v).trim())) return null; const [h,m]=String(v).trim().split('.'); return +m<60 ? (+h)*60+(+m) : null; };
 const minEnHm = n => `${Math.floor(n/60)}.${String(n%60).padStart(2,'0')}`;
 function rcPhoto(){ $('rcFichier').value=''; $('rcFichier').click(); }
@@ -4726,7 +4729,7 @@ async function rcLirePhoto(input){
     if(error || msg) throw new Error(msg||error.message);
     if(!data.lignes?.length) throw new Error("aucune ligne trouvée sur la photo");
     // 2e photo (suite de la feuille) : on ajoute les lignes manquantes
-    if(!rcBrouillon) rcBrouillon={date:data.date||recupData?.date||new Date().toISOString().slice(0,10), lignes:[]};
+    if(!rcBrouillon) rcBrouillon={mois:moisPrecedent(), date:data.date||new Date().toISOString().slice(0,10), lignes:[]};
     else if(data.date && !rcBrouillon.date) rcBrouillon.date=data.date;
     const deja=new Set(rcBrouillon.lignes.map(l=>sansAccent(l.nom)));
     data.lignes.forEach(l=>{ if(l?.nom && !deja.has(sansAccent(l.nom))) rcBrouillon.lignes.push({nom:String(l.nom).toUpperCase().trim(), total:l.total??'', nuit:l.nuit??'', n:l.n??'', doute:!!l.doute}); });
@@ -4749,7 +4752,7 @@ function rcRevoir(){
   L.forEach(l=>{ if((l.nuit==null||l.nuit==='') && hmEnMin(l.total)!=null && hmEnMin(l.n)!=null && hmEnMin(l.total)>=hmEnMin(l.n)){ l.nuit=minEnHm(hmEnMin(l.total)-hmEnMin(l.n)); l.deduit=true; } });
   const pbs=L.filter(l=>rcVerifier(l)||l.deduit).length;
   ouvrirFeuille('📷 Vérifie avant de publier', `
-    <label for="rcRevDate">Date de la feuille</label><input id="rcRevDate" type="date" value="${esc(rcBrouillon.date||'')}">
+    <label for="rcRevMois">Mois de ces heures</label><input id="rcRevMois" type="month" value="${esc(rcBrouillon.mois||moisPrecedent())}" onchange="rcBrouillon.mois=this.value">
     ${pbs?`<div class="rc-alerte">⚠️ ${pbs} ligne${pbs>1?'s':''} en jaune à vérifier sur la feuille.</div>`:`<div class="rc-ok">✅ ${L.length} lignes lues, les calculs tombent juste.</div>`}
     <div class="rc-rev-t"><span>Nom</span><span>Total</span><span>Nuit</span><span></span></div>
     <div class="rc-rev">${L.map((l,i)=>`<div class="rc-rev-l ${rcVerifier(l)||l.deduit?'pb':''}" data-i="${i}">
@@ -4761,13 +4764,13 @@ function rcRevoir(){
     rcPublier, null, `Publier les ${L.length} lignes`);
 }
 async function rcPublier(){
-  rcBrouillon.date=$('rcRevDate').value||rcBrouillon.date;
+  rcBrouillon.mois=$('rcRevMois').value||rcBrouillon.mois||moisPrecedent();
   const L=rcBrouillon.lignes.filter(l=>l.nom.trim());
   const mauvais=L.find(l=>['nom','total','nuit'].includes(rcVerifier(l)));
   if(mauvais){ toast(`${mauvais.nom||'Une ligne'} : chiffre manquant ou mal écrit (ex. 125.50)`); return false; }
   if(!L.length){ toast('Aucune ligne'); return false; }
   if(!await demander(`Remplacer les heures de l'usine par ces ${L.length} lignes ?`,'Publier')) return false;
-  const valeur={date:rcBrouillon.date, lignes:L.map(l=>{ const t=hmEnMin(l.total), nu=hmEnMin(l.nuit); return {nom:l.nom.trim().toUpperCase(), total:minEnHm(t), nuit:minEnHm(nu), n:minEnHm(Math.max(0,t-nu))}; })};
+  const valeur={mois:rcBrouillon.mois, date:rcBrouillon.date, lignes:L.map(l=>{ const t=hmEnMin(l.total), nu=hmEnMin(l.nuit); return {nom:l.nom.trim().toUpperCase(), total:minEnHm(t), nuit:minEnHm(nu), n:minEnHm(Math.max(0,t-nu))}; })};
   const {error}=await sb.from('app_config').upsert({cle:'compteurs_recup', valeur});
   if(error){ toast('Pas publié : '+error.message); return false; }
   recupData=valeur; rcBrouillon=null; toast('Heures de l\'usine mises à jour ✅'); afficherRecup();
@@ -4779,7 +4782,7 @@ async function afficherRecup(){
   if(error && !recupData) return $('rcListe').innerHTML='<tr><td colspan="3" class="rc-vide">Impossible de charger les compteurs.</td></tr>';
   if(data?.valeur) recupData=data.valeur;
   if(!recupData){ $('rcDate').textContent=''; return $('rcListe').innerHTML='<tr><td colspan="3" class="rc-vide">Pas encore de compteurs.</td></tr>'; }
-  $('rcDate').textContent='Situation au '+new Date(recupData.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}).replace(/^1 /,'1er ');
+  $('rcDate').textContent = recupData.mois ? 'Heures de '+nomMoisRecup(recupData.mois) : 'Situation au '+new Date(recupData.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}).replace(/^1 /,'1er ');
   dessinerRecup();
 }
 function recupPleinEcran(oui){
@@ -4793,7 +4796,7 @@ function recupPleinEcran(oui){
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement) document.body.classList.remove('rc-plein'); });
 function imprimerRecup(){
   if(!recupData) return;
-  const lignes=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}));
+  const lignes=lignesRecupTriees();
   const txt=v=>{ const m=hmEnMin(v); return m ? `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}` : '–'; };
   const boite=document.createElement('div'); boite.className='pe-export-boite rc-impr';
   boite.innerHTML=`<div class="pe-titre"><img src="${document.querySelector('.menu .haut img').src}" alt=""><b>Heures de l'usine</b></div>
@@ -4809,12 +4812,20 @@ function imprimerRecup(){
   window.addEventListener('afterprint',fin);
   setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains('impression') && !matchMedia('print').matches) fin(); },1500); },100);
 }
+let rcTri={par:'nom', sens:1};
+function trierRecup(par){ rcTri = rcTri.par===par ? {par, sens:-rcTri.sens} : {par, sens: par==='total'?-1:1}; dessinerRecup(); }
+function lignesRecupTriees(){
+  const L=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0), parNom=(a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'});
+  return L.sort((a,b)=> rcTri.par==='total' ? rcTri.sens*(hmEnMin(a.total)-hmEnMin(b.total)) || parNom(a,b) : rcTri.sens*parNom(a,b));
+}
 function dessinerRecup(){
   if(!recupData) return;
-  const lignes=[...recupData.lignes].filter(l=>hmEnMin(l.total)>0).sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}));
+  const lignes=lignesRecupTriees();
+  $('rcTriNom').textContent='Nom'+(rcTri.par==='nom'?(rcTri.sens>0?' ↓':' ↑'):'');
+  $('rcTriTotal').textContent='Total'+(rcTri.par==='total'?(rcTri.sens<0?' ↓':' ↑'):'');
   let lettre='', h='';
   lignes.forEach(l=>{ const [nom,prenom]=nomRecup(l.nom), L=sansAccent(nom[0]||'').toUpperCase();
-    if(L!==lettre){ lettre=L; h+=`<tr class="rc-lettre"><td colspan="3">${esc(L)}</td></tr>`; }
+    if(rcTri.par==='nom' && L!==lettre){ lettre=L; h+=`<tr class="rc-lettre"><td colspan="3">${esc(L)}</td></tr>`; }
     h+=`<tr><td class="rc-n"><b>${esc(nom)}</b><span>${esc(prenom||'')}</span></td><td class="rc-t">${hmRecup(l.total)}</td><td class="rc-u">${hmRecup(l.nuit)}</td></tr>`; });
   $('rcListe').innerHTML = h || '<tr><td colspan="3" class="rc-vide">Pas encore de compteurs.</td></tr>';
 }
