@@ -1149,7 +1149,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 13.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span id="versionMenu">Eureden · version 0,10</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1624,6 +1624,11 @@ const SUPABASE_KEY = 'sb_publishable_b_wloQIHDCDBTA2A9OcyAQ_OUZ92kP6';
 const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 // =====================================================================
 
+// Numéro de mise à jour : +1 à chaque modification de l'appli.
+// Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
+const VERSION = 14;
+const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
+document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
 const sb = configOK ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let moi = null, loginEnCours = '';
@@ -1759,7 +1764,7 @@ function remplirProfil(){
   document.querySelectorAll('.monLogin').forEach(e=>e.textContent='@'+moi.login);
   document.querySelectorAll('.monAvatar').forEach(e=>e.innerHTML=avatarHTML(moi, e.dataset.cls||''));
   document.querySelectorAll('.seulAdmin').forEach(e=>e.classList.toggle('cache', !moi.est_admin));
-  const nv=$('navVersion'); if(nv){ nv.textContent=(document.querySelector('.menu .version span')?.textContent.match(/[\d.]+$/)||[''])[0]; nv.classList.toggle('cache', !vraiAdmin); }
+  const nv=$('navVersion'); if(nv){ nv.textContent='v'+VERSION; nv.classList.toggle('cache', !vraiAdmin); }
   document.querySelectorAll('.seulPlanning').forEach(e=>e.classList.toggle('cache', !peutPlanning()));
   majModeClassique();
   $('pLogin').textContent=moi.login; $('pNom').value=moi.libelle||'';
