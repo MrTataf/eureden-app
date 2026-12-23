@@ -647,6 +647,23 @@
   .h-actions .btn:first-child{flex:1 1 auto}.h-actions .btn:last-child:not(:first-child){flex:0 0 56px}
   .h-impr .pe-titre b,.h-impr tr.tot td{text-transform:none!important}
   .h-actions2 .btn{flex:1 1 0!important;margin-top:8px}
+  .h-actions .btn.rc-lien{flex:1 1 auto!important;display:flex;justify-content:space-between;align-items:center;text-align:left}
+  .rc-lien span{font-size:22px;line-height:1;opacity:.6}
+  .rc-cherche{padding:14px 16px 6px;position:sticky;top:0;z-index:2;background:var(--fond)}
+  .rc-cherche input{width:100%;padding:13px 14px;border:1.5px solid var(--bord);border-radius:12px;font:inherit;font-size:16px;background:#fff}
+  .rc-tableau{margin:6px 16px 0;background:#fff;border:1.5px solid var(--bord);border-radius:14px;overflow:hidden}
+  .rc-tete,.rc-ligne{display:grid;grid-template-columns:1fr 96px 74px;align-items:center;gap:6px;padding:11px 14px}
+  .rc-tete{background:#eaf2f5;color:#1f6f8b;font-size:12.5px;font-weight:700}
+  .rc-tete span:not(:first-child),.rc-ligne span:not(:first-child){text-align:right}
+  .rc-ligne{border-top:1px solid #eef1ee}
+  .rc-ligne:nth-child(even){background:#fafbfa}
+  .rc-nom{font-size:15px;line-height:1.2}.rc-nom b{font-weight:700}
+  .rc-total{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:#1f6f8b;white-space:nowrap}
+  .rc-nuit{font-size:13.5px;color:var(--gris);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rc-zero{color:#b9c2bd;font-weight:500}
+  .rc-ligne mark{background:#ffe9a8;border-radius:3px;padding:0 1px;color:inherit}
+  .rc-vide{padding:22px 14px;text-align:center;color:var(--gris)}
+  .rc-pied{margin:10px 16px 28px;font-size:12.5px;color:var(--gris);text-align:center}
   .pdf-rendu.h-impr{width:760px;padding:18px}
   .pdf-rendu.rl-impr{width:760px;padding:14px;columns:2;column-gap:14px}
   .pdf-rendu.rl-impr .pe-titre, .pdf-rendu.rl-impr > .rl-section:nth-child(2){column-span:all}
@@ -1083,7 +1100,7 @@
     <li><button onclick="deconnexion()"><span class="e">🚪</span>Se déconnecter</button></li>
     <li id="liOrdreMenu"><button class="ordre-menu-btn" onclick="basculerOrdreMenu()"><span class="e">↕️</span><span id="txtOrdreMenu">Changer l'ordre du menu</span></button><button class="mo-raz cache" id="btnRazMenu" onclick="razOrdreMenu()">↩️ Ordre de base</button></li>
   </ul>
-  <div class="version"><span>Eureden · version 12.3</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
+  <div class="version"><span>Eureden · version 12.4</span><a href="mailto:francois.marette@eureden.com?subject=Appli%20Eureden%20-%20id%C3%A9e%20ou%20bug">✉️ Nous contacter</a></div>
 </aside>
 
 <!-- ACCUEIL -->
@@ -1205,7 +1222,19 @@
   <div class="bloc h-bilan" id="hBilan"></div>
   <div class="h-actions" id="hRemplir"><button class="btn clair" onclick="remplirHeuresPlanning()">🪄 Remplir depuis mon planning</button></div>
   <div class="h-actions h-actions2"><button class="btn clair" onclick="pdfHeures()">📥 Enregistrer (PDF)</button><button class="btn clair" onclick="imprimerHeures()">🖨️ Imprimer</button></div>
+  <div class="h-actions"><button class="btn clair rc-lien" onclick="aller('recup')">👥 Compteurs de récup de l'équipe<span>›</span></button></div>
   <div id="hListe"></div>
+</main>
+
+<!-- COMPTEURS DE RÉCUP (copie du panneau affiché à l'usine) -->
+<main id="recup" class="vue">
+  <div class="entete-vue" style="background:#1f6f8b"><h1>👥 Compteurs de récup</h1><p class="sous-entete" id="rcDate"></p></div>
+  <div class="rc-cherche"><input id="rcCherche" type="search" placeholder="🔍 Chercher un nom…" oninput="dessinerRecup()" autocomplete="off"></div>
+  <div class="rc-tableau">
+    <div class="rc-tete"><span>Nom</span><span>À récupérer</span><span>dont nuit</span></div>
+    <div id="rcListe"></div>
+  </div>
+  <p class="rc-pied">Heures et minutes, comme sur le panneau de l'usine.</p>
 </main>
 
 <!-- PROFIL -->
@@ -3359,6 +3388,7 @@ function aller(v, parRetour){
   if(v==='accueil'){ majAlertes(); majAnnonces(); majHeuresAccueil(); }
   if(v==='annonces') afficherAnnonces();
   if(v==='heures') afficherHeures();
+  if(v==='recup') afficherRecup();
   if(v==='actus') afficherActus();
   if(v==='repas') afficherRepas();
   if(v==='fiches') afficherFiches();
@@ -4421,6 +4451,36 @@ async function majHeuresAccueil(){
   const b=bilanSemaine(l), p=b.obj?Math.min(100,b.tot/b.obj*100):0;
   $('hAccTxt').textContent=`Cette semaine : ${minEnTxt(b.tot)} / ${minEnTxt(b.obj)}`;
   $('hAccBarre').style.width=p+'%';
+}
+// ---------------------------------------------------------------- Compteurs de récup (panneau de l'usine)
+// Les valeurs sont en heures.minutes (125.50 = 125 h 50), comme sur la feuille Horoquartz. Toujours triés par nom.
+let recupData=null;
+function hmRecup(v){
+  const [h,m]=String(v||'0').split('.'); const hh=+h||0, mm=+(m||0)||0;
+  return (!hh && !mm) ? '<span class="rc-zero">—</span>' : `${hh} h ${String(mm).padStart(2,'0')}`;
+}
+function nomRecup(n){   // « LE GODIVES YANN » → « LE GODIVES Yann »
+  const m=n.trim().split(/\s+/), p=m.pop()||'';
+  return [m.join(' '), p.toLowerCase().replace(/(^|[-'])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase())].filter(Boolean);
+}
+async function afficherRecup(){
+  $('rcCherche').value='';
+  if(!recupData) $('rcListe').innerHTML='<div class="rc-vide">Chargement…</div>';
+  const {data,error}=await sb.from('app_config').select('valeur').eq('cle','compteurs_recup').maybeSingle();
+  if(error && !recupData) return $('rcListe').innerHTML='<div class="rc-vide">Impossible de charger les compteurs.</div>';
+  if(data?.valeur) recupData=data.valeur;
+  if(!recupData){ $('rcDate').textContent=''; return $('rcListe').innerHTML='<div class="rc-vide">Pas encore de compteurs.</div>'; }
+  $('rcDate').textContent='Situation au '+new Date(recupData.date+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}).replace(/^1 /,'1er ');
+  dessinerRecup();
+}
+function dessinerRecup(){
+  if(!recupData) return;
+  const q=sansAccent($('rcCherche').value.trim());
+  const surligner=t=>{ if(!q) return esc(t); const i=sansAccent(t).indexOf(q); return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length)); };
+  const lignes=[...recupData.lignes].sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).filter(l=>!q || sansAccent(l.nom).includes(q) || sansAccent(nomRecup(l.nom).reverse().join(' ')).includes(q));
+  $('rcListe').innerHTML = lignes.length ? lignes.map(l=>{ const [nom,prenom]=nomRecup(l.nom);
+    return `<div class="rc-ligne"><span class="rc-nom"><b>${surligner(nom)}</b> ${surligner(prenom||'')}</span><span class="rc-total">${hmRecup(l.total)}</span><span class="rc-nuit">${hmRecup(l.nuit)}</span></div>`; }).join('')
+    : '<div class="rc-vide">Personne à ce nom.</div>';
 }
 async function afficherHeures(){
   $('hMoisTitre').textContent=hMois.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
