@@ -35,10 +35,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-
 .lg>span{font-size:13px;color:var(--gris);font-weight:550}
 .lg.ok>span{color:var(--vert);font-weight:700}
 .rang{display:flex;gap:5px;margin-top:2px}
-.bo{flex:1;max-width:33%;height:64px;padding:0;position:relative;min-width:0}
+.bo{flex:1;max-width:33%;height:60px;padding:0;position:relative;min-width:0}
 .bo .cuve{position:absolute;inset:0;background:#c6d0ca;clip-path:polygon(0 0,100% 0,100% 72%,64% 100%,36% 100%,0 72%)}
 .bo .cuve::before{content:"";position:absolute;inset:2px;background:#fff;clip-path:polygon(0 0,100% 0,100% 71%,64% 100%,36% 100%,0 71%)}
-.bo .niv{position:absolute;left:2px;right:2px;bottom:2px;transition:height .5s;clip-path:none}
+.bo .niv{position:absolute;left:0;right:0;bottom:0;transition:height .3s linear}
 .bo .cuve i{position:absolute;inset:2px;clip-path:polygon(0 0,100% 0,100% 71%,64% 100%,36% 100%,0 71%);overflow:hidden}
 .bo em{position:absolute;inset:4px 0 auto;font-style:normal;font-size:12.5px;font-weight:650;line-height:1.2;text-align:center}
 .bo em small{display:block;font-size:11px;font-weight:550;margin-top:1px;white-space:nowrap}
@@ -48,6 +48,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-
 .bo.go .cuve::before{animation:appel 1.4s ease-in-out infinite}
 @keyframes appel{50%{background:#bfe5cd}}
 .bo.off{opacity:.38}
+.bo.plein em small:last-child{color:#a02e23;font-weight:700}
+.presse{height:27px;position:relative;margin-top:1px}
+.presse svg{position:absolute;left:50%;top:1px;width:26px;height:26px;margin-left:-13px;color:#aab6af}
+.presse.marche svg{color:var(--vert)}
+.presse svg g{transform-origin:12px 12px}.presse .r1{transform-origin:8px 12px}.presse .r2{transform-origin:16px 12px}
+.presse.marche .cage{animation:rond 1.6s linear infinite}.presse.marche .r1,.presse.marche .r2{animation:rond .8s linear infinite}
+@keyframes rond{to{transform:rotate(360deg)}}
+.presse b{position:absolute;top:0;width:5px;height:5px;border-radius:50%;margin-left:-2.5px;opacity:0}
+.presse.marche b{animation:chute 1.2s linear infinite}.presse.marche b:nth-of-type(2){animation-delay:.4s}.presse.marche b:nth-of-type(3){animation-delay:.8s}
+@keyframes chute{0%{left:var(--x);top:-3px;opacity:1}85%{opacity:1}100%{left:50%;top:9px;opacity:0}}
+.b-ac{background:#e0488a}.b-rince{background:#58a6e0}.b-sans{background:#eda832}
 /* commandes */
 #cmd{flex:1;background:#fff;border-top:1px solid var(--bord);margin-top:10px;padding:12px 14px calc(18px + env(safe-area-inset-bottom))}
 #cmd h2{display:flex;justify-content:space-between;font-size:15px;font-weight:650;margin:0 0 8px}#cmd h2 span{font-weight:450;color:var(--gris);font-size:13.5px}
@@ -94,8 +105,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-
 .suite{display:flex;gap:3px;margin:8px 0 4px}.suite i{height:34px;border-radius:4px;min-width:5px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:#fff}
 .cle{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--gris)}.cle i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .fin h2{font-size:16px;font-weight:650;margin:20px 0 6px}.fin li{margin-bottom:8px}.fin ul{padding-left:18px;margin:0}
-@media (max-height:700px){#mel{width:140px}.bo{height:56px}.lignes{gap:5px 12px;padding-top:8px}.bo.vide em{top:14px}#etat b{font-size:17px}}
-@media (max-width:350px){#mel{width:132px}#etat span{font-size:13px}.lignes{gap:8px;padding:10px 10px 4px}.rang{gap:3px}}
+@media (max-height:700px){#mel{width:116px}.bo{height:50px}.presse{height:21px}.presse svg{width:21px;height:21px;margin-left:-10.5px}.bo em{inset:2px 0 auto;font-size:11.5px}.bo em small{font-size:10px;margin-top:0}.lignes{gap:5px 12px;padding-top:8px}.bo.vide em{top:9px}#etat b{font-size:17px}#cmd{padding-top:8px;margin-top:4px}#cmd h2{margin-bottom:5px}}
+@media (max-width:350px){#mel{width:116px}#etat span{font-size:13px}.lignes{gap:8px;padding:10px 10px 4px}.rang{gap:3px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -133,7 +144,7 @@ const FORMULES={
 const LIGNES=[[1,['P01','P02','P04']],[2,['P06','P08']],[3,['P10','P12']],[4,['P14','P16']],[5,['P11','P13','P15']],[6,['P05','P07','P09']]];
 const LIGNE={}; LIGNES.forEach(([l,b])=>b.forEach(x=>LIGNE[x]=l));
 const CMIN=2, CMAX=5, RINCAGE=5, BOISSEAU=30;   // tonnes (un boisseau presse tient 30 t)
-const VIDANGE=2.5;   // niveau 3 : ce qu'une ligne tire de ses boisseaux à chaque charge lancée (t)
+const DEBIT=1/3;   // une presse passe 1 tonne toutes les 3 secondes (temps du jeu)
 const LIB={ac:'Anticox',rince:"Accepte l'anticox",sans:'Anticox interdit'};
 const COUL={ac:'#e0488a',rince:'#58a6e0',sans:'#eda832'};
 const NIVEAUX=[
@@ -154,24 +165,16 @@ function preparer(niv){
     tout=[]; const autres=()=>cde(hasard(['taurixo','genix','taurixo','genix','adige']),hasard([3,4,5,7]));
     for(let i=0;i<3;i++) tout.push(...melanger([cde('dinde',hasard([5,8,10])),autres()]),...melanger([cde('giga',hasard([5,7,8])),autres()]));
   }
-  return {niv, file: niv===2?tout.slice(3):[], ofs: niv===2?tout.slice(0,3):tout, bo:{}, sale:false, apresAc:false, charges:[], erreurs:[], remarques:[], aides:0};
+  return {niv, file: niv===2?tout.slice(3):[], ofs: niv===2?tout.slice(0,3):tout, bo:{}, actif:{}, sale:false, apresAc:false, charges:[], erreurs:[], remarques:[], aides:0};
 }
 const tonnages=o=>[2,3,4,5].filter(t=>t<=o.reste&&(o.reste===t||o.reste-t>=CMIN));
 const peutRincer=(type,reste)=>type==='rince'&&(reste===RINCAGE||reste>=RINCAGE+CMIN);
-const restantes=(P,o,t)=>P.ofs.filter(x=>x.reste-(x===o?t:0)>0);
 const libre=(P,b,k)=>!P.bo[b]||P.bo[b].k===k;
 const tient=(P,b,t)=>(P.bo[b]?.t||0)+t<=BOISSEAU;
-// toutes les formules qui restent auront-elles encore un boisseau ? (niveaux 1 et 2 : les boisseaux ne se vident pas)
-function placePourTous(P,o,t,b){
-  const bo={...P.bo,[b]:{k:o.k}}, ks=[...new Set(restantes(P,o,t).map(x=>x.k))].filter(k=>!Object.values(bo).some(x=>x&&x.k===k));
-  const pose=(i,pris)=>i===ks.length||Object.keys(LIGNE).some(x=>!bo[x]&&!pris.has(x)&&FORMULES[ks[i]].lignes.includes(LIGNE[x])&&pose(i+1,new Set(pris).add(x)));
-  return pose(0,new Set()) ? null : ks;
-}
 function verifier(P,o,t,b){   // → null si c'est bon, sinon {cas,...}
   if(P.sale&&o.type==='sans') return {cas:'interdit'};
   if(P.sale&&o.type==='rince'&&t<RINCAGE) return {cas:'rincage'};
   if(o.type==='rince'&&P.ofs.some(x=>x.type==='ac'&&x.reste>0)&&!P.ofs.some(x=>peutRincer(x.type,x.reste-(x===o?t:0)))) return {cas:'garder'};
-  if(P.niv<2){ const ks=placePourTous(P,o,t,b); if(ks){ const f=FORMULES[ks.find(k=>FORMULES[k].lignes.includes(LIGNE[b]))||ks[0]]; return {cas:'place',f}; } }
   return null;
 }
 const boisseaux=(P,o)=>Object.keys(LIGNE).filter(b=>o.lignes.includes(LIGNE[b])&&libre(P,b,o.k));
@@ -193,13 +196,20 @@ function jouer(P,o,t,b){
   if(o.type==='ac'){ P.sale=true; P.apresAc=true; } else if(rinse) P.sale=false;
   if(!o.reste&&o.charges>chargesMini(o.t)) P.remarques.push(`${o.nom} (${o.t} t) a été faite en ${o.charges} charges, ${chargesMini(o.t)} suffisai${chargesMini(o.t)>1?'en':''}t.`);
   P.ofs=P.ofs.filter(x=>x.reste>0);
-  if(P.niv===2){ let g=0; do{ passer(P,b,ev); }while(P.ofs.length+P.file.length&&!coups(P).length&&++g<40); }
+  if(P.file.length&&P.ofs.length<4) arriver(P,ev);
+  while(P.file.length&&!passe(P)) arriver(P,ev);
   return ev;
 }
-function passer(P,sauf,ev){   // le temps avance : les presses vident les boisseaux, une commande arrive
-  LIGNES.forEach(([l,bs])=>{ const b=bs.filter(x=>P.bo[x]&&x!==sauf).sort((x,y)=>P.bo[x].t-P.bo[y].t)[0]||(ev.attente&&bs.find(x=>P.bo[x])); if(!b) return; P.bo[b].t-=VIDANGE; if(P.bo[b].t<=0) delete P.bo[b]; });
-  if(P.file.length&&(P.ofs.length<4||ev.attente)){ const o=P.file.shift(); P.ofs.push(o); ev.arrivees.push(o.id); }
-  ev.attente=true;
+const arriver=(P,ev)=>{ const o=P.file.shift(); P.ofs.push(o); ev.arrivees.push(o.id); };
+// y a-t-il une commande que la mélangeuse peut prendre maintenant, sans compter la place dans les boisseaux ?
+const passe=P=>P.ofs.some(o=>tonnages(o).some(t=>!verifier(P,o,t)));
+// les presses tournent : chaque ligne vide un boisseau à la fois → liste des boisseaux qui viennent de se vider
+function ecouler(P,sec){
+  const vides=[];
+  LIGNES.forEach(([l,bs])=>{ let reste=DEBIT*sec, g=0; while(reste>1e-9&&g++<9){
+    let b=P.actif[l]; if(!b||!P.bo[b]){ b=bs.filter(x=>P.bo[x]).sort((x,y)=>P.bo[x].t-P.bo[y].t)[0]; P.actif[l]=b||null; if(!b) return; }
+    const q=Math.min(reste,P.bo[b].t); P.bo[b].t-=q; reste-=q; if(P.bo[b].t<.05){ delete P.bo[b]; P.actif[l]=null; vides.push(b); } } });
+  return vides;
 }
 // les étoiles : sans faute et dans le bon ordre = 3
 const etoiles=P=>{ const e=P.erreurs.length; return e===0&&!P.remarques.length&&!P.aides?3:e<=1&&P.aides<=2?2:1; };
@@ -242,21 +252,42 @@ async function animerCharge(o,t,b,sale){
 
 // ---------- Affichage ----------
 function dessiner(neufs=[]){
-  const o=J.ofs.find(x=>x.id===sel), jour=J.niv===2;
+  const jour=J.niv===2;
   $('titre').textContent=NIVEAUX[J.niv].nom;
-  $('mel').innerHTML=dessinMel({reste:J.sale});
-  $('etat').className=J.sale?'sale':'';
-  $('etat').firstChild.textContent=J.sale?"Reste de l'anticox":'Mélangeuse propre';
-  $('etat').lastChild.textContent=J.sale?"Passe encore de l'anticox, ou rince avec 5 t.":o?'Touche un boisseau vert.':'Toutes les formules peuvent passer.';
-  if(J.sale&&o) $('etat').lastChild.textContent='Touche un boisseau vert.';
-  $('lignes').innerHTML=LIGNES.map(([l,bs])=>`<div class="lg ${o&&o.lignes.includes(l)?'ok':''}"><span>Ligne ${l}</span><div class="rang">${bs.map(b=>{
-    const c=J.bo[b], go=o&&o.lignes.includes(l)&&libre(J,b,o.k)&&tient(J,b,ton);
-    return `<button class="bo ${c?'':'vide'} ${go?'go':o?'off':''}" data-b="${b}" ${go?'':'tabindex="-1"'} aria-label="Boisseau ${b}, ${c?c.court+' '+fr(c.t)+' tonnes':'vide'}" onclick="toucher('${b}')"><span class="cuve"><i>${c?`<span class="niv f-${c.type}" style="height:${Math.max(12,Math.round(c.t/BOISSEAU*100))}%"></span>`:''}</i></span><em>${b}${c?`<small>${c.court}</small><small>${fr(c.t)} t</small>`:''}</em></button>`; }).join('')}</div></div>`).join('');
-  const reste=J.ofs.length+J.file.length;
+  $('mel').innerHTML=dessinMel({reste:J.sale}); dessinerLignes(); majEtat();
+  const o=J.ofs.find(x=>x.id===sel);
   $('cmd').innerHTML=`<h2>${o?'Quel tonnage ?':'Commandes à lancer'}<span>${jour&&J.file.length?`encore ${J.file.length} à venir`:''}</span></h2>`+
     ([...J.ofs].sort((a,b)=>(b.id===sel)-(a.id===sel)).map(x=>`<div class="of ${x.id===sel?'sel':''} ${neufs.includes(x.id)?'neuf':''}"><button onclick="choisir(${x.id})" aria-pressed="${x.id===sel}"><span class="c k-${x.type}"></span><span><b>${x.nom}</b><small><u class="t-${x.type}">${LIB[x.type]}</u> · Ligne${x.lignes.length>1?'s':''} ${x.lignes.join(', ')}</small></span><span class="t">${x.reste} t</span></button>${x.id===sel?`<div class="tons">${[2,3,4,5].map(t=>`<button class="${t===ton?'on':''}" ${tonnages(x).includes(t)?'':'disabled'} onclick="ton=${t};dessiner()">${t} t</button>`).join('')}</div>`:''}</div>`).join('')||'<p class="rien">Tout est lancé.</p>');
   $('bAide').disabled=occupe;
 }
+function majEtat(){
+  const o=J.ofs.find(x=>x.id===sel);
+  $('etat').className=J.sale?'sale':'';
+  $('etat').firstChild.textContent=J.sale?"Reste de l'anticox":'Mélangeuse propre';
+  $('etat').lastChild.textContent=o ? (boisseaux(J,o).length?'Touche un boisseau vert.':"Boisseaux occupés : attends qu'une presse en vide un.") : J.sale?"Passe encore de l'anticox, ou rince avec 5 t.":'Toutes les formules peuvent passer.';
+}
+const PRESSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><g class="cage"><circle cx="12" cy="12" r="10.300" stroke-width="2.600" stroke-dasharray="3.200 1.120"/></g><g class="r1"><circle cx="8" cy="12" r="3.200" fill="currentColor" stroke="none"/><path d="M8 9.200v5.600" stroke="#fff" stroke-width="1.300"/></g><g class="r2"><circle cx="16" cy="12" r="3.200" fill="currentColor" stroke="none"/><path d="M16 9.200v5.600" stroke="#fff" stroke-width="1.300"/></g></svg>';
+function creerLignes(){   // les boutons sont créés une fois, puis seulement mis à jour : un appui n'est jamais perdu quand un niveau descend
+  $('lignes').innerHTML=LIGNES.map(([l,bs])=>`<div class="lg" data-l="${l}"><span>Ligne ${l}</span><div class="rang">${bs.map(b=>`<button class="bo" data-b="${b}" onclick="toucher('${b}')"><span class="cuve"><i><span class="niv"></span></i></span><em></em></button>`).join('')}</div><div class="presse" style="width:${bs.length===2?'66.6%':'100%'}">${PRESSE}<b></b><b></b><b></b></div></div>`).join('');
+}
+function dessinerLignes(){
+  const o=J.ofs.find(x=>x.id===sel);
+  LIGNES.forEach(([l,bs])=>{
+    const z=document.querySelector(`[data-l="${l}"]`); z.classList.toggle('ok',!!o&&o.lignes.includes(l));
+    bs.forEach((b,i)=>{ const e=z.querySelector(`[data-b="${b}"]`), c=J.bo[b], go=o&&o.lignes.includes(l)&&libre(J,b,o.k), t=c?Math.max(1,Math.round(c.t)):0;
+      e.className=`bo ${c?'':'vide'} ${go?'go':o?'off':''} ${c&&c.t>BOISSEAU+.4?'plein':''}`; e.tabIndex=go?0:-1; e.setAttribute('aria-label',`Boisseau ${b}, ${c?c.court+' '+t+' tonnes':'vide'}`);
+      const n=e.querySelector('.niv'); n.className='niv'+(c?' f-'+c.type:''); n.style.height=(c?Math.min(100,Math.max(4,c.t/BOISSEAU*100)):0)+'%';
+      const h=b+(c?`<small>${c.court}</small><small>${t} t</small>`:''), m=e.querySelector('em'); if(m.dataset.h!==h){ m.dataset.h=h; m.innerHTML=h; } });
+    const a=J.actif[l], p=z.querySelector('.presse'); p.classList.toggle('marche',!!(a&&J.bo[a]));
+    if(a&&J.bo[a]){ p.style.setProperty('--x',((bs.indexOf(a)+.5)/bs.length*100)+'%'); p.querySelectorAll('b').forEach(x=>x.className='b-'+J.bo[a].type); }
+  });
+}
+// le temps passe : les presses tournent tant qu'aucun message n'est ouvert
+let tic=performance.now();
+setInterval(()=>{ const d=Math.min(1,(performance.now()-tic)/1000); tic=performance.now();
+  if(!J||document.hidden||!$('voile').classList.contains('cache')||!$('fin').classList.contains('cache')) return;
+  const v=ecouler(J,d); dessinerLignes(); if(v.length&&!occupe) majEtat(); },250);
+
 const meilleurTon=o=>{ const l=tonnages(o), m=chargesMini(o.reste); return [...l].reverse().find(t=>chargesMini(o.reste-t)===m-1)??l[l.length-1]; };
 function choisir(id){ if(occupe) return; const o=J.ofs.find(x=>x.id===id); if(sel===id) sel=null; else { sel=id; ton=meilleurTon(o); } dessiner(); if(sel) scrollTo({top:0,behavior:calme?'auto':'smooth'}); }
 function dire(t,ms=2200){ $('mot').textContent=t; $('mot').classList.add('vu'); clearTimeout(motT); motT=setTimeout(()=>$('mot').classList.remove('vu'),ms); }
@@ -268,36 +299,38 @@ function expliquer(e,o){
   const T={
     interdit:[`Pas ${o.nom} maintenant`,`Il reste de l'anticox dans la mélangeuse, et cette formule l'interdit.`,`Rince d'abord : une charge de 5 t d'une formule « Accepte l'anticox ».`,sch({reste:1})],
     rincage:[`${ton} t, ce n'est pas assez pour rincer`,`Le produit ne monte pas jusqu'en haut : il reste de l'anticox sur les parois.`,`Il faut une charge de 5 t pour nettoyer toute la hauteur.`,sch({t:ton,type:'rince',reste:1,propreJusqua:ton})],
-    garder:[`Garde ${o.nom} pour rincer`,`Il y a encore de l'anticox à passer. Après, il te faudra 5 t d'une formule qui accepte l'anticox.`,`Passe l'anticox d'abord, puis rince avec celle-ci.`,''],
-    place:[`Ce boisseau est à garder`,`${e.f?.nom} ne va que sur ${e.f?.lignes.length>1?'les lignes':'la ligne'} ${e.f?.lignes.join(', ')}. Il n'y aurait plus de place pour elle.`,`Mets ${o.nom} sur une autre ligne.`,'']}[e.cas];
+    garder:[`Garde ${o.nom} pour rincer`,`Il y a encore de l'anticox à passer. Après, il te faudra 5 t d'une formule qui accepte l'anticox.`,`Passe l'anticox d'abord, puis rince avec celle-ci.`,'']}[e.cas];
   J.erreurs.push(T[0]+'. '+T[2]);
   if(navigator.vibrate) navigator.vibrate([80,50,80]);
   feuille(`<h3>${T[0]}</h3>${T[3]}<p>${T[1]}</p><p class="astuce">${T[2]}</p>${OK}`);
 }
-async function toucher(b){
+async function toucher(b,presseOK){
   if(occupe) return; const o=J.ofs.find(x=>x.id===sel);
   if(!o){ dire("Touche d'abord une commande"); return; }
   if(!o.lignes.includes(LIGNE[b])||!libre(J,b,o.k)) return dire(o.lignes.includes(LIGNE[b])?'Ce boisseau contient une autre formule':`${o.court} ne va pas sur la ligne ${LIGNE[b]}`);
-  if(!tient(J,b,ton)) return dire(`${b} est presque plein : 30 t maximum`);
   const e=verifier(J,o,ton,b); if(e) return expliquer(e,o);
+  const trop=!tient(J,b,ton);   // au-delà de 30 t : possible si la presse démarre en même temps
+  if(trop&&!presseOK) return feuille(`<h3>${b} n'a pas la place</h3><p>Il contient déjà ${Math.round(J.bo[b].t)} t. Avec ${ton} t de plus, ça fait ${Math.round(J.bo[b].t)+ton} t pour un boisseau de 30 t.</p><p class="astuce">Es-tu certain que la presse va démarrer afin d'avoir la place nécessaire ?</p>
+    <button class="btn" onclick="fermer();toucher('${b}',true)">Oui, la presse démarre</button><button class="btn clair" onclick="fermer()">Non, je change</button>`);
   occupe=true; const P=J, t=ton, sale=J.sale; $('bAide').disabled=true;
   if(scrollY>0){ scrollTo({top:0,behavior:calme?'auto':'smooth'}); await attendre(260); }
   await animerCharge(o,t,b,sale);
   if(J!==P) { occupe=false; return; }
   const ev=jouer(J,o,t,b); occupe=false;
+  if(trop) J.actif[LIGNE[b]]=b;   // sa presse démarre et tire dedans tout de suite
   if(!J.ofs.some(x=>x.id===sel)) sel=null; else ton=meilleurTon(J.ofs.find(x=>x.id===sel));
   dessiner(ev.arrivees);
-  dire(ev.rinse?'Rinçage fait, la mélangeuse est propre':ev.arrivees.length?`${t} t dans ${b}. Nouvelle commande`:`${t} t dans ${b}`);
+  dire(trop?`La presse de la ligne ${LIGNE[b]} démarre`:ev.rinse?'Rinçage fait, la mélangeuse est propre':ev.arrivees.length?`${t} t dans ${b}. Nouvelle commande`:`${t} t dans ${b}`);
   if(navigator.vibrate) navigator.vibrate(25);
   if(!J.ofs.length&&!J.file.length){ occupe=true; await attendre(900); occupe=false; if(J===P) terminer(); }
 }
 function aide(){
-  if(occupe) return; const c=conseil(J); if(!c) return;
+  if(occupe) return; const c=conseil(J); if(!c) return dire("Attends un peu : les presses vident les boisseaux",3000);
   J.aides++; sel=c.o.id; ton=c.t; dessiner(); scrollTo(0,0);
   const pq=J.sale&&c.o.type==='ac'?"Autant finir l'anticox avant de rincer.":J.sale?"C'est une charge de 5 t qui accepte l'anticox : elle rince toute la mélangeuse.":c.o.type==='sans'?'La mélangeuse est propre : le bon moment pour une formule où l\'anticox est interdit.':c.o.type==='ac'?'La mélangeuse peut recevoir l\'anticox, et il te reste de quoi rincer après.':'Elle accepte l\'anticox : la passer maintenant ne prend aucun risque.';
   feuille(`<h3>${c.o.nom}, ${c.t} t dans ${c.b}</h3><p>${pq}</p>${OK}`);
 }
-function commencer(n){ J=preparer(n); sel=null; occupe=false; ['accueil','fin'].forEach(x=>$(x).classList.add('cache')); fermer(); scrollTo(0,0); dessiner();
+function commencer(n){ J=preparer(n); sel=null; occupe=false; ['accueil','fin'].forEach(x=>$(x).classList.add('cache')); fermer(); scrollTo(0,0); creerLignes(); dessiner();
   history.pushState({jeu:1},''); if(n===0) dire('Touche une commande pour commencer',3500); }
 function quitter(){ if(!J||!J.charges.length) return montrerAccueil(); feuille(`<h3>Arrêter la partie ?</h3><button class="btn" onclick="fermer()">Continuer à jouer</button><button class="btn clair" onclick="montrerAccueil()">Arrêter</button>`); }
 addEventListener('popstate',()=>{ if($('accueil').classList.contains('cache')) montrerAccueil(); });
