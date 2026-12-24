@@ -1808,7 +1808,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 40;
+const VERSION = 41;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -1973,7 +1973,7 @@ async function chargerMoi(){
   if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; moi.droit_planning=false; }
   remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerOrdreMenu(); chargerRubriques(); envoyerResultatsSimus(); noterAppareil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
-  aller('accueil'); maj();
+  aller('accueil'); maj(); recevoirPartage();
   try{ if(sessionStorage.getItem('ouvrirAdmin')){ sessionStorage.removeItem('ouvrirAdmin'); aller('admin'); } }catch(e){}
 }
 
@@ -4871,7 +4871,7 @@ async function afficherRepas(){
   }
   if(moi.est_admin) h+=`<div style="padding:12px 16px 20px"><button class="btn" onclick="envoyerRepas()">📷 ${repasCfg?.chemin?'Remplacer le menu':'Mettre le menu de la semaine'}</button>
       ${repasCfg?.chemin?'<button class="btn clair" style="margin-top:10px" onclick="retirerRepas()">🗑 Retirer le menu</button>':''}
-      <p class="sous" style="margin-top:8px">Une photo ou une capture d'écran du menu. L'ancien est remplacé. La semaine est choisie toute seule (du jeudi au dimanche, c'est celle d'après) : corrige-la au-dessus si besoin.</p></div>`;
+      <p class="sous" style="margin-top:8px">Une photo, une capture d'écran ou un PDF du menu. L'ancien est remplacé. La semaine est choisie toute seule (du jeudi au dimanche, c'est celle d'après) : corrige-la au-dessus si besoin.</p></div>`;
   corps.innerHTML=h;
 }
 async function changerSemaineRepas(v){
@@ -4880,10 +4880,14 @@ async function changerSemaineRepas(v){
   toast('Semaine modifiée ✅'); afficherRepas();
 }
 async function envoyerRepas(){
-  const f=await new Promise(ok=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.onchange=()=>ok(i.files[0]||null); i.click(); });
-  if(!f) return;
+  const f=await new Promise(ok=>{ const i=document.createElement('input'); i.type='file'; i.accept='image/*,application/pdf'; i.onchange=()=>ok(i.files[0]||null); i.click(); });
+  if(f) await mettreMenu(f);
+}
+async function mettreMenu(f){
   toast('Envoi du menu…');
   try{
+    if(/pdf/i.test(f.type)) f=await imageDuPDF(f);
+    const {data:av}=await sb.from('app_config').select('valeur').eq('cle','menu_semaine').maybeSingle(); repasCfg=av?.valeur||null;
     const blob=await compresserPhoto(f, 2400, 0.9);
     const chemin=await envoyerPhoto(blob,'menus/');
     const {error}=await sb.from('app_config').upsert({cle:'menu_semaine', valeur:{chemin, le:new Date().toISOString(), par:moi.libelle||moi.login, semaine:semaineAuto()}});
@@ -4892,6 +4896,41 @@ async function envoyerRepas(){
     toast('Menu mis en ligne ✅'); afficherRepas();
   }catch(e){ toast('Erreur : '+(e.message||e)); }
 }
+// ---------------------------------------------------------------- « Partager → Eureden » depuis une autre appli
+async function imageDuPDF(f){   // les pages du PDF, l'une sous l'autre, en une image
+  if(!window.pdfjsLib) await new Promise((ok,ko)=>{ const x=document.createElement('script'); x.src='lib/pdf.min.js'; x.onload=ok; x.onerror=()=>ko(new Error('PDF illisible')); document.head.appendChild(x); });
+  pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(), isEvalSupported:false}).promise, pages=[];
+  for(let i=1;i<=Math.min(pdf.numPages,4);i++){
+    const p=await pdf.getPage(i), v0=p.getViewport({scale:1}), v=p.getViewport({scale:1500/v0.width}), c=document.createElement('canvas');
+    c.width=Math.round(v.width); c.height=Math.round(v.height); await p.render({canvasContext:c.getContext('2d'),viewport:v,background:'#fff'}).promise; pages.push(c);
+  }
+  const t=document.createElement('canvas'); t.width=1500; t.height=pages.reduce((a,c)=>a+c.height,0); let y=0;
+  const x=t.getContext('2d'); pages.forEach(c=>{ x.drawImage(c,0,y); y+=c.height; });
+  return new Promise(ok=>t.toBlob(ok,'image/jpeg',.92));
+}
+let partage=null;
+async function recevoirPartage(){
+  if(!/[?&]partage/.test(location.search) || !('caches' in window)) return;
+  history.replaceState(history.state,'',location.pathname);
+  try{
+    const c=await caches.open('eureden-partage'), i=await c.match('infos'), f=await c.match('fichier');
+    await caches.delete('eureden-partage'); if(!i) return;
+    const d=await i.json(); if(Date.now()-d.quand>36e5) return;
+    if(!peutAnnoncer()) return toast('Tu ne peux pas publier dans l\'appli',4000);
+    let blob=f?await f.blob():null;
+    if(blob){ const type=f.headers.get('content-type')||''; if(/pdf/i.test(type)){ toast('Ouverture du PDF…',6000); blob=await imageDuPDF(blob); } blob=await compresserPhoto(blob,2400,.9); }
+    partage={blob, titre:d.titre.replace(/^((re|tr|fw|fwd)\s*:\s*)+/i,'').replace(/\.(pdf|jpe?g|png)$/i,'').slice(0,80), texte:[d.texte,d.lien&&!d.texte.includes(d.lien)?d.lien:''].filter(Boolean).join('\n').slice(0,2000)};
+    $('toast').classList.remove('vu');
+    if(!blob || !moi.est_admin) return partageAnnonce();
+    ouvrirFeuille('Où veux-tu le mettre ?',`<img src="${URL.createObjectURL(blob)}" alt="" style="display:block;max-width:100%;max-height:38vh;margin:0 auto 14px;border-radius:8px;border:1px solid var(--bord)">
+      <button class="btn" onclick="partageMenu()">🍽️ Menu de la semaine</button><button class="btn" style="margin-top:10px" onclick="partageAnnonce()">📢 Annonces</button>`,null,null);
+    $('fgOk').classList.add('cache');
+  }catch(e){ toast('Impossible d\'ouvrir ce fichier',4000); }
+}
+async function partageMenu(){ const b=partage.blob; fermer('feuilleGen'); aller('repas'); await mettreMenu(b); }
+async function partageAnnonce(){ const p=partage; aller('annonces'); nouvelleAnnonce(); $('fgAnTitre').value=/^(img|image|screenshot|capture)?[\s_\-\d]*$/i.test(p.titre)?'':p.titre; $('fgAnTexte').value=p.texte;
+  if(p.blob){ photoAnnonceBlob=await compresserPhoto(p.blob,2000,.85); $('apercuAnnonce').innerHTML=apercuHTML(photoAnnonceBlob,"photoAnnonceBlob=null;this.parentNode.remove()"); } }
 async function retirerRepas(){
   if(!await demander('Retirer le menu de la semaine ?','Retirer')) return;
   const {error}=await sb.from('app_config').delete().eq('cle','menu_semaine');
