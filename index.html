@@ -1638,7 +1638,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 23;
+const VERSION = 24;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -2547,7 +2547,9 @@ async function controleApp(){
   const actifs=cpts.filter(c=>c.actif), nomC=c=>`${esc(nomDe(c))} <small>@${esc(c.login)}</small>`;
   const P=[]; // [gravité, titre, détails[]]
   // Comptes
-  const sansLigne=actifs.filter(c=>!salaries.some(s=>s.compte_id===c.id));
+  const {data:ig}=await sb.from('app_config').select('valeur').eq('cle','controle_ignores').maybeSingle();   // logins sans ligne : c'est voulu
+  const ignores=Array.isArray(ig?.valeur)?ig.valeur:[];
+  const sansLigne=actifs.filter(c=>!ignores.includes(c.login) && !salaries.some(s=>s.compte_id===c.id));
   if(sansLigne.length) P.push(['⚠️','Comptes sans ligne dans le planning', sansLigne.map(nomC), 'Ils ne peuvent pas remplir leurs heures ni voir leurs cases. À régler dans Comptes → Modifier → « Sa ligne dans le planning ».']);
   const multi=actifs.filter(c=>salaries.filter(s=>s.compte_id===c.id).length>1);
   if(multi.length) P.push(['⚠️','Comptes reliés à plusieurs lignes', multi.map(c=>nomC(c)+' : '+salaries.filter(s=>s.compte_id===c.id).map(s=>esc(s.nom)).join(', ')), 'Un compte ne devrait avoir qu\'une ligne.']);
