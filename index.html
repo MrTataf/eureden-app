@@ -1638,7 +1638,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 26;
+const VERSION = 27;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3422,8 +3422,17 @@ async function photoReponse(cible){ const b=await choisirPhoto(); if(b){ photosR
 function choisirTypeAlerte(b){
   const boite=b.parentNode; boite.dataset.v=b.dataset.v;
   boite.querySelectorAll('button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.style.background=on?CATS[x.dataset.v].coul:''; });
-  $('fgAlTitre').placeholder='ex. '+EXEMPLES[b.dataset.v];
+  $('fgTexte').placeholder='ex. '+EXEMPLES[b.dataset.v];
 }
+// Une seule case à remplir : le début (1re ligne ou 1re phrase) s'affiche en gras, la suite en dessous
+function couperTexte(t){
+  t=(t||'').trim(); const nl=t.indexOf('\n');
+  if(nl<0 && t.length<=80) return [t,''];
+  if(nl>0 && nl<=80) return [t.slice(0,nl).trim(), t.slice(nl).trim()];
+  const m=t.match(/^([^\n]{2,79}?[.!?])\s+/); if(m) return [m[1], t.slice(m[0].length).trim()];
+  const k=t.slice(0,78).replace(/\s+\S*$/,''); return [k+'…', '…'+t.slice(k.length).replace(/^\s+/,' ').trimEnd()];
+}
+const recollerTexte = (a,b) => !b ? a : a.endsWith('…') && b.startsWith('…') ? a.slice(0,-1)+b.slice(1) : a+'\n'+b;
 function nouvelleAlerte(){
   photoAlerteBlob=null;
   const cat0=CATS[alCat]?alCat:'';
@@ -3435,20 +3444,19 @@ function nouvelleAlerte(){
       <button type="button" class="on v-rouge" data-v="rouge" onclick="this.parentNode.dataset.v='rouge';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🔴 Urgent</button>
       <button type="button" class="v-jaune" data-v="orange" onclick="this.parentNode.dataset.v='orange';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🟠 À surveiller</button>
     </div>
-    <label for="fgAlTitre">En quelques mots</label><input id="fgAlTitre" maxlength="60" placeholder="ex. ${EXEMPLES[cat0||'alerte']}">
-    <label for="fgTexte">Détails (facultatif)</label><textarea id="fgTexte" data-ortho rows="3" maxlength="600" style="width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa" placeholder="Où ? Qu'est-ce qui a été fait ? Qui est prévenu ?"></textarea>
+    <label for="fgTexte">Explique</label><textarea id="fgTexte" data-ortho rows="4" maxlength="600" class="champ-texte" placeholder="ex. ${EXEMPLES[cat0||'alerte']}"></textarea>
     <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAlerte()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAlerte"></div>
     <p class="sous" style="margin-top:8px">Tout le monde la verra. Si elle n'est pas réglée au bout de 3 jours, elle passe dans « Attente », puis s'efface après 15 jours.</p>`,
     async ()=>{
       const cat=$('fgType').dataset.v; if(!cat){ toast('Choisis : Alerte, Maintenance ou Qualité'); return false; }
-      const titre=$('fgAlTitre').value.trim(); if(!titre){ toast('Écris au moins quelques mots'); return false; }
+      const [titre,texte]=couperTexte($('fgTexte').value); if(!titre){ toast('Explique en quelques mots'); return false; }
       let photo='';
       if(photoAlerteBlob){ try{ photo=await envoyerPhoto(photoAlerteBlob); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
-      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:cat, niveau:$('fgNiveau').dataset.v, titre, texte:$('fgTexte').value.trim(), photo});
+      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:cat, niveau:$('fgNiveau').dataset.v, titre, texte, photo});
       if(error){ toast('Pas envoyée : '+error.message); return false; }
       toast('Signalement envoyé 🚨'); alOnglet='cours'; if(alCat!=='tout') alCat=cat; afficherAlertes(true);
     }, null, '🚨 Envoyer');
-  setTimeout(()=>$('fgAlTitre').focus(),200);
+  setTimeout(()=>$('fgTexte').focus(),200);
 }
 function zoneRep(cible){ return $('listeAlertes').querySelector(`.al-carte[data-cible="${cible}"] .al-zone-rep`); }
 function ouvrirReponse(cible){ const z=zoneRep(cible); z.classList.toggle('cache'); if(!z.classList.contains('cache')) z.querySelector('textarea').focus(); }
@@ -3472,8 +3480,8 @@ async function marquerRegle(cible){
 }
 function corrigerAlerte(id){
   const a=alManuelles.find(x=>x.id===id); if(!a) return;
-  corrigerTextes([{k:'titre',label:'En quelques mots',val:a.titre,max:60,requis:true},{k:'texte',label:'Détails',val:a.texte,max:600,long:true}],
-    async v=>{ const {error}=await sb.from('app_alertes').update(v).eq('id',id); if(!error) afficherAlertes(true); return error; });
+  corrigerTextes([{k:'t',label:'Signalement',val:recollerTexte(a.titre,a.texte),max:700,long:true,requis:true}],
+    async x=>{ const [titre,texte]=couperTexte(x.t), v={titre,texte}; const {error}=await sb.from('app_alertes').update(v).eq('id',id); if(!error) afficherAlertes(true); return error; });
 }
 function corrigerReponse(id){
   const rep=Object.values(alReponses).flat().find(x=>x.id===id); if(!rep) return;
