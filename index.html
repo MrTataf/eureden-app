@@ -545,6 +545,10 @@
   .ortho-res .ortho-act{display:flex;gap:8px;margin-top:9px;white-space:normal}
   .ortho-res .ortho-act button{flex:1;padding:8px;border-radius:10px;border:1.5px solid var(--bord);background:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
   .ortho-res .ortho-act button.ok{background:#2a5d43;border-color:#2a5d43;color:#fff}
+  .coche-urgent{border:1.5px solid var(--bord);border-radius:14px;padding:13px 14px;margin:10px 0 0;cursor:pointer;color:var(--texte)}
+  .coche-urgent:has(input:checked){border-color:#c0392b;background:#fdecea;color:#a02e23}
+  .coche-urgent input{accent-color:#c0392b;flex-shrink:0}
+  .al-onglets button{white-space:normal!important;line-height:1.2}
   .champ-texte{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa}
   nav.onglets button{position:relative}
   .nav-ico{position:absolute;top:2px;left:50%;width:0;height:0;font-style:normal}
@@ -1638,7 +1642,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 27;
+const VERSION = 28;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3404,10 +3408,10 @@ async function afficherAlertes(garderVues){
   const attente=liste.filter(x=>!x.reglee && x.age>=JOURS_FRAIS).sort((a,b)=>a.date.localeCompare(b.date));
   const resolues=liste.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
   if(alOnglet==='auto') alOnglet = enCours.length||!attente.length ? 'cours' : 'attente';
-  const onglets=[['cours','🔴 En cours',enCours.length],['attente','⏳ Attente',attente.length],['resolues','✅ Résolues',resolues.length]];
+  const onglets=[['cours','🔴 En cours',enCours.length],['attente','⏳ Pas encore réglés',attente.length],['resolues','✅ Réglés',resolues.length]];
   let h=filtres+`<div class="al-onglets">${onglets.map(([k,l,n])=>{ const [ico,...mots]=l.split(' '); return `<button class="${alOnglet===k?'on':''}" onclick="ongletAlertes('${k}')"><em>${ico}${n!==''&&n>0?`<span>${n}</span>`:''}</em>${mots.join(' ')}</button>`; }).join('')}</div>`;
-  if(alOnglet==='cours') h+= enCours.length ? enCours.map(carte).join('') : `<div class="info-vide">✅ Rien de récent${CATS[alCat]?' en '+CATS[alCat].nom.toLowerCase():''}.<br>${attente.length?`<a href="#" onclick="ongletAlertes('attente');return false">⏳ ${attente.length} en attente</a>`:'Tout roule !'}</div>`;
-  if(alOnglet==='attente') h+= '<p class="sous al-expl">Signalements de plus de 3 jours toujours pas réglés. Ils s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(carte).join('') : '<div class="info-vide">Rien en attente 👌</div>');
+  if(alOnglet==='cours') h+= enCours.length ? enCours.map(carte).join('') : `<div class="info-vide">✅ Rien de récent${CATS[alCat]?' en '+CATS[alCat].nom.toLowerCase():''}.<br>${attente.length?`<a href="#" onclick="ongletAlertes('attente');return false">⏳ ${attente.length} pas encore réglé${attente.length>1?'s':''}</a>`:'Tout roule !'}</div>`;
+  if(alOnglet==='attente') h+= '<p class="sous al-expl">Signalements de plus de 3 jours toujours pas réglés. Ils s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(carte).join('') : '<div class="info-vide">Tout est réglé 👌</div>');
   if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les signalements réglés restent ici 15 jours.</p>' + (resolues.length ? resolues.map(carte).join('') : '<div class="info-vide">Rien de réglé ces 15 derniers jours.</div>');
   $('listeAlertes').innerHTML=h;
   if(!garderVues){ try{ (alCat==='tout'?Object.keys(CATS):[alCat]).forEach(k=>localStorage.setItem('alertesVuesLe_'+k, new Date().toISOString())); }catch(e){} }
@@ -3439,20 +3443,15 @@ function nouvelleAlerte(){
   ouvrirFeuille(`🚨 Nouveau signalement`, `
     <label>C'est quoi ?</label>
     <div class="choix choix-type" id="fgType" data-v="${cat0}">${Object.entries(CATS).map(([k,c])=>`<button type="button" data-v="${k}" class="${k===cat0?'on':''}" style="${k===cat0?`background:${c.coul}`:''}" onclick="choisirTypeAlerte(this)">${c.ico}<br>${c.nom}</button>`).join('')}</div>
-    <label>Niveau</label>
-    <div class="choix" id="fgNiveau" data-v="rouge">
-      <button type="button" class="on v-rouge" data-v="rouge" onclick="this.parentNode.dataset.v='rouge';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🔴 Urgent</button>
-      <button type="button" class="v-jaune" data-v="orange" onclick="this.parentNode.dataset.v='orange';this.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===this))">🟠 À surveiller</button>
-    </div>
     <label for="fgTexte">Explique</label><textarea id="fgTexte" data-ortho rows="4" maxlength="600" class="champ-texte" placeholder="ex. ${EXEMPLES[cat0||'alerte']}"></textarea>
-    <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAlerte()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAlerte"></div>
-    <p class="sous" style="margin-top:8px">Tout le monde la verra. Si elle n'est pas réglée au bout de 3 jours, elle passe dans « Attente », puis s'efface après 15 jours.</p>`,
+    <label class="coche coche-urgent"><input type="checkbox" id="fgUrgent"> C'est urgent</label>
+    <button type="button" class="btn clair" style="margin-top:12px" onclick="photoAlerte()">📷 Ajouter une photo</button><div class="al-apercu" id="apercuAlerte"></div>`,
     async ()=>{
       const cat=$('fgType').dataset.v; if(!cat){ toast('Choisis : Alerte, Maintenance ou Qualité'); return false; }
       const [titre,texte]=couperTexte($('fgTexte').value); if(!titre){ toast('Explique en quelques mots'); return false; }
       let photo='';
       if(photoAlerteBlob){ try{ photo=await envoyerPhoto(photoAlerteBlob); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
-      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:cat, niveau:$('fgNiveau').dataset.v, titre, texte, photo});
+      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:cat, niveau:$('fgUrgent').checked?'rouge':'orange', titre, texte, photo});
       if(error){ toast('Pas envoyée : '+error.message); return false; }
       toast('Signalement envoyé 🚨'); alOnglet='cours'; if(alCat!=='tout') alCat=cat; afficherAlertes(true);
     }, null, '🚨 Envoyer');
