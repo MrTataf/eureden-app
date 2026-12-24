@@ -1808,7 +1808,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 41;
+const VERSION = 42;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4724,7 +4724,7 @@ function dessinerFiches(){
     if(fiTheme===null){
       const bouton=(ico,nom,clic)=>`<button class="si-cat" ${clic}><span class="e">${ico}</span><b>${esc(nom)}</b></button>`;
       $('fiCorps').dataset.vue='';
-      $('fiCorps').innerHTML='<div class="si-grille">'+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
+      $('fiCorps').innerHTML='<div class="si-grille">'+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':/flash/i.test(t)?'🚨':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
         (peutContenu()?'<div style="padding:16px"><button class="btn" onclick="editerFiche()">➕ Ajouter</button></div>':'');
       return;
     }
@@ -4732,7 +4732,7 @@ function dessinerFiches(){
   }
   const q=sansAccent(fiCherche.trim().toLowerCase());
   const liste=toutes.filter(f=>!q || (sansAccent([f.dossier,f.titre,f.texte,f.tel].join(' ').toLowerCase()).includes(q) || (q.replace(/\D/g,'').length>1 && (f.tel||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')))))
-    .sort((a,b)=>triTexte(a.dossier||'~',b.dossier||'~')||triTexte(a.titre,b.titre));
+    .sort((a,b)=>triTexte(a.dossier||'~',b.dossier||'~')||(estFlash(a)?(b.cree_le||'').localeCompare(a.cree_le||''):triTexte(a.titre,b.titre)));
   if(!$('fiListe') || $('fiCorps').dataset.vue!==rubCourante){
     $('fiCorps').dataset.vue=rubCourante;
     $('fiCorps').innerHTML=`<div class="fi-haut"><input type="search" id="fiQ" placeholder="🔎 Rechercher${rubCourante==='annuaire'?' un nom ou un numéro':''}" value="${esc(fiCherche)}" oninput="fiCherche=this.value;dessinerFiches()">
@@ -4756,6 +4756,7 @@ function dessinerFiches(){
   }
   $('fiListe').innerHTML=h;
 }
+const estFlash = f => f.rubrique==='securite' && /flash/i.test(f.dossier||'');   // les flashs : le plus récent en premier, avec sa date
 function ficheHTML(f){
   const ed=peutContenu()?`<button class="fi-ed" onclick="event.stopPropagation();editerFiche('${f.id}')" aria-label="Modifier">✏️</button>`:'';
   const pj=f.fichier?`<button class="fi-pj" onclick="event.stopPropagation();ouvrirFichierFiche('${f.id}')">${iconeFichier(f)} ${esc(f.nom_fichier||'Ouvrir le fichier')}</button>`:'';
@@ -4766,7 +4767,7 @@ function ficheHTML(f){
       ${tel?`<a class="fi-appel" href="tel:${tel}" aria-label="Appeler"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></a>`:''}${ed}</div>`;
   }
   if(rubCourante==='securite')
-    return `<details class="fi-item fi-det"><summary><b>${esc(f.titre)}</b>${ed}</summary><div class="fi-contenu">${esc(f.texte)}</div>${pj}</details>`;
+    return `<details class="fi-item fi-det"><summary><b>${esc(f.titre)}${estFlash(f)&&f.cree_le?`<small style="display:block;font-weight:500;color:var(--gris);margin-top:2px">${new Date(f.cree_le).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</small>`:''}</b>${ed}</summary><div class="fi-contenu">${texteAvecLiens(f.texte)}</div>${pj}</details>`;
   const ouvrir=f.fichier?`ouvrirFichierFiche('${f.id}')`:(f.lien?`window.open('${esc(f.lien)}','_blank')`:'');
   return `<div class="fi-item" ${ouvrir?`onclick="${ouvrir}" style="cursor:pointer"`:''}><div class="fi-ico">${f.fichier?iconeFichier(f):(f.lien?'🔗':'📝')}</div>
     <div class="fi-txt"><b>${esc(f.titre)}</b>${f.texte?`<span>${esc(f.texte)}</span>`:''}<small>Mis à jour le ${new Date(f.modifie_le).toLocaleDateString('fr-FR')}</small></div>${ed}</div>`;
