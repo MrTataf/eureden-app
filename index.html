@@ -1247,8 +1247,9 @@ b,strong{font-weight:650}
 .feuille .boite p.sous{font-size:13.5px;color:var(--gris);text-align:left;line-height:1.4}
 .coche-urgent{border-radius:var(--r);border-width:1px;border-color:#bfcac4}.coche-urgent input{width:22px!important}
 .si-grille .si-cat:last-child:nth-child(odd){grid-column:1/-1}
-.fl-mois{margin:14px 0 0}.fl-mois>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 20px;font-weight:650;font-size:16px}.fl-mois>summary::-webkit-details-marker{display:none}
-.fl-mois>summary span{background:var(--bord);border-radius:20px;min-width:28px;padding:2px 9px;text-align:center;font-size:13px;color:var(--gris)}
+.fl-annees{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 16px}.fl-annees button{min-height:52px;border:1px solid var(--bord);border-radius:var(--r);background:#fff;color:var(--vert);font:inherit;font-size:17px;font-weight:650;cursor:pointer}
+#fgCorps #fiX{display:block;width:100%;box-sizing:border-box;border:1px solid var(--bord);border-radius:var(--r);padding:12px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--texte)}
+.fl-archives{max-height:56vh;overflow:auto;border:1px solid var(--bord);border-radius:var(--r);text-align:left}
 </style>
 </head>
 <body>
@@ -1772,7 +1773,7 @@ b,strong{font-weight:650}
   <button class="btn" id="fgOk" onclick="feuilleValider()">Enregistrer</button>
   <button class="btn rouge cache" id="fgSuppr" style="margin-top:10px" onclick="feuilleSupprimer()">🗑 Supprimer</button>
   <button class="btn clair cache" id="fgAide" style="margin-top:10px" onclick="feuilleAide&&feuilleAide()">❓ Aide</button>
-  <button class="btn clair" style="margin-top:10px" onclick="fermer('feuilleGen')">Annuler</button>
+  <button class="btn clair" style="margin-top:10px" id="fgFermer" onclick="fermer('feuilleGen')">Annuler</button>
 </div></div>
 
 <div class="modale" id="modale"><div class="boite">
@@ -1810,7 +1811,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 43;
+const VERSION = 44;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -2678,7 +2679,7 @@ function ouvrirFeuille(titre, html, ok, suppr, libOk){
   $('fgChoix').classList.add('cache'); $('fgOk').classList.remove('cache');
   $('fgTitre').textContent=titre; $('fgOk').textContent=libOk||'Enregistrer'; $('fgCorps').innerHTML=html; feuilleOk=ok; feuilleSuppr=suppr;
   $('fgSuppr').classList.toggle('cache', !suppr); $('feuilleGen').classList.add('vu');
-  feuilleAide=null; $('fgAide').classList.add('cache');
+  feuilleAide=null; $('fgAide').classList.add('cache'); $('fgFermer').textContent='Annuler';
 }
 let feuilleAide=null;
 function choixHeures(){
@@ -4750,14 +4751,11 @@ function dessinerFiches(){
   } else {
     let dossier=null;
     if(plat){ liste.sort((a,b)=>triTexte(a.titre,b.titre)); h+='<div class="fi-groupe" style="margin-top:16px">'+liste.map(ficheHTML).join('')+'</div>'; }
-    else if(rubCourante==='securite' && liste.every(estFlash)){   // flashs : les 2 derniers ouverts, puis un tiroir par mois
-      const bloc=(l,o)=>`<div class="fi-groupe" style="margin-top:${o?16:0}px">${l.map(f=>o?ficheHTML(f).replace('<details','<details open'):ficheHTML(f)).join('')}</div>`;
-      if(q) h+=bloc(liste,false).replace('margin-top:0','margin-top:16px');
-      else {
-        h+=bloc(liste.slice(0,2),true);
-        const mois=new Map(); liste.slice(2).forEach(f=>{ const m=new Date(f.cree_le).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); mois.set(m,[...(mois.get(m)||[]),f]); });
-        mois.forEach((l,m)=>{ h+=`<details class="fl-mois"><summary>${m[0].toUpperCase()+m.slice(1)}<span>${l.length}</span></summary>${bloc(l,false)}</details>`; });
-      }
+    else if(rubCourante==='securite' && liste.every(estFlash)){   // flashs : cette année et l'année d'avant en liste, un bouton par année plus ancienne
+      const an=new Date().getFullYear(), bloc=l=>`<div class="fi-groupe">${l.map(ficheHTML).join('')}</div>`, annees=[...new Set(liste.map(anneeFlash))].sort((a,b)=>b-a);
+      const enListe=annees.filter(a=>q||a>=an-1), archives=annees.filter(a=>!enListe.includes(a));
+      h+=enListe.map(a=>`<h3 class="fi-dossier">${a}</h3>`+bloc(liste.filter(f=>anneeFlash(f)===a))).join('');
+      if(archives.length) h+=`<h3 class="fi-dossier">Archives</h3><div class="fl-annees">${archives.map(a=>`<button onclick="ouvrirArchives(${a})">${a}</button>`).join('')}</div>`;
       dossier='';
     }
     else liste.forEach(f=>{
@@ -4767,6 +4765,12 @@ function dessinerFiches(){
     if(!plat && dossier) h+='</div>';
   }
   $('fiListe').innerHTML=h;
+}
+const dateLocale = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const anneeFlash = f => new Date(f.cree_le).getFullYear();
+function ouvrirArchives(a){
+  const l=(fichesCache.securite||[]).filter(f=>estFlash(f)&&anneeFlash(f)===a).sort((x,y)=>y.cree_le.localeCompare(x.cree_le));
+  ouvrirFeuille('Flashs événements '+a,`<div class="fl-archives">${l.map(ficheHTML).join('')}</div>`,null,null); $('fgOk').classList.add('cache'); $('fgFermer').textContent='Fermer';
 }
 const estFlash = f => f.rubrique==='securite' && /flash/i.test(f.dossier||'');   // les flashs : le plus récent en premier, avec sa date
 function ficheHTML(f){
@@ -4798,6 +4802,7 @@ function editerFiche(id){
     <label>${R.titre}</label><input id="fiT" value="${esc(f.titre)}">`;
   if(rubCourante==='annuaire') html+=`<label>${R.texte}</label><input id="fiX" value="${esc(f.texte)}"><label>Téléphone</label><input id="fiTel" type="tel" value="${esc(f.tel)}" placeholder="02 97 …">`;
   else html+=`<label>${R.texte}</label><textarea id="fiX" rows="${rubCourante==='securite'?7:3}">${esc(f.texte)}</textarea>`;
+  if(estFlash({...f,rubrique:rubCourante})) html+=`<label>Date</label><input id="fiDate" type="date" value="${dateLocale(f.cree_le?new Date(f.cree_le):new Date())}">`;
   if(rubCourante!=='annuaire'){
     html+=`<label>Fichier joint (PDF ou photo${rubCourante==='securite'?', facultatif':''})</label>
       ${f.fichier?`<p class="sous" style="margin:4px 0">Actuel : ${iconeFichier(f)} ${esc(f.nom_fichier||'fichier')} <label class="coche" style="display:inline-flex;margin-left:6px"><input type="checkbox" id="fiSupF"> retirer</label></p>`:''}
@@ -4811,6 +4816,7 @@ async function sauverFiche(id){
   const v={rubrique:rubCourante, dossier:$('fiD')?.value.trim()||'', titre:$('fiT').value.trim(), texte:$('fiX').value.trim(),
     modifie_le:new Date().toISOString(), modifie_par:moi.libelle||moi.login};
   if(!v.titre){ toast('Il faut un '+RUBRIQUES[rubCourante].titre.toLowerCase()); return false; }
+  if($('fiDate')?.value) v.cree_le=new Date($('fiDate').value+'T12:00:00').toISOString();
   if($('fiTel')) v.tel=$('fiTel').value.trim();
   if($('fiL')) v.lien=$('fiL').value.trim();
   let aSupprimer=null;
