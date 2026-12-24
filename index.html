@@ -1235,7 +1235,7 @@
   <div id="planEquipe" class="cache">
     <div style="padding:0 16px 10px;display:flex;gap:8px">
       <button class="btn clair" style="margin-top:0" onclick="ouvrirPage()">🔄 Page entière</button>
-      <button class="btn clair seulAdmin cache" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture('usine')">🖌️ Remplir le planning</button>
+      <button class="btn clair seulPlanning cache" style="margin-top:0" id="btnPeindre" onclick="basculerPeinture('usine')">🖌️ Remplir le planning</button>
     </div>
     <div style="padding:0 16px 10px" class="seulPlanning cache"><button class="btn clair" style="margin-top:0" onclick="aller('planImport')">📷 Mettre à jour depuis une photo</button></div>
     <div class="grille-plan" id="grillePlan"></div>
@@ -1638,7 +1638,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 24;
+const VERSION = 25;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -1701,7 +1701,7 @@ async function orthoCorriger(ta,b){
 new MutationObserver(()=>orthoBrancher()).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',()=>orthoBrancher());
 
-function toast(txt){ const t=$('toast'); t.textContent=txt; t.classList.add('vu'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('vu'),2200); }
+function toast(txt, ms=2200){ const t=$('toast'); t.textContent=txt; t.classList.add('vu'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('vu'),ms); }
 function erreur(id, txt){ const e=$(id); e.textContent=txt||''; e.classList.toggle('vu', !!txt); }
 function occupe(btn, oui){ if(oui){ btn._txt=btn.innerHTML; btn.innerHTML='<span class="chargement"></span>'; btn.disabled=true; } else { btn.innerHTML=btn._txt||btn.innerHTML; btn.disabled=false; } }
 function demander(texte, libelleOui='Confirmer'){
@@ -2456,9 +2456,19 @@ $('grillePlan').addEventListener('click', async e=>{
   }
   const td=e.target.closest('td.c'); if(!td) return;
   const sid=td.dataset.s, k=td.dataset.d;
-  if(!(peinture && ctxPeinture==='usine')){ const c=codeDe(plan[sid+'|'+k]); if(c) toast(`${c.code} · ${c.libelle||c.code}`); return; }
+  if(!(peinture && ctxPeinture==='usine')) return infoCase(sid,k);
   const ds=datesAPeindre(k, d=>!!plan[sid+'|'+d]); if(ds.length) poser(sid, ds, codeChoisi);
 });
+// Touche une case : son horaire, et pour ceux qui gèrent le planning, qui l'a changée en dernier (gardé 3 mois)
+async function infoCase(sid, k){
+  const c=codeDe(plan[sid+'|'+k]), txt=c?`${c.code} · ${c.libelle||c.code}`:'';
+  if(txt) toast(txt);
+  if(!peutPlanning()) return;
+  const {data}=await sb.from('app_planning_journal').select('avant,apres,par_nom,quand').eq('salarie_id',sid).eq('jour',k).order('quand',{ascending:false}).limit(1);
+  const j=data?.[0]; if(!j || vueCourante!=='planning' || peinture) return;
+  const a=codeDe(j.avant)?.code, verbe=!j.apres?'effacé':j.avant?'modifié':'rempli';
+  toast(`${txt||'Vide'} — ${verbe} par ${j.par_nom} ${ilYa(j.quand)}${a?` (avant : ${a})`:''}`, 4500);
+}
 async function poser(sid, dates, codeId){
   const avant=dates.map(k=>plan[sid+'|'+k]);
   dates.forEach(k=>{ if(codeId) plan[sid+'|'+k]=codeId; else delete plan[sid+'|'+k]; majCellule(sid,k); });
