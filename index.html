@@ -1807,7 +1807,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 33;
+const VERSION = 34;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3478,7 +3478,11 @@ const SIGNAL={nom:'Signalements', ico:'🚨', coul:'#b5372b', sous:'Alertes, mai
 const infoCat = c => CATS[c] || SIGNAL;
 const EXEMPLES={alerte:"Sol glissant devant la Ligne 2", maintenance:"Fuite d'huile au pied du BR3", qualite:"De la farine dans la dinde"};
 let alRelais=[], alManuelles=[], alReponses={}, alListe=[];
-const vuesLe = (cat=alCat) => { try{ return localStorage.getItem('alertesVuesLe_'+cat)||''; }catch(e){ return ''; } };
+// « déjà vu » : gardé dans le compte (et sur le téléphone), donc rien ne se perd en changeant de téléphone ou en se reconnectant
+function derniereVue(cle, local){ let l=''; try{ l=localStorage.getItem(local)||''; }catch(e){} const c=moi?.vues?.[cle]; if(!c) return l; const d=new Date(c).toISOString(); return d>l?d:l; }
+function noterVues(cles, locaux){ const t=new Date().toISOString(); try{ locaux.forEach(k=>localStorage.setItem(k,t)); }catch(e){}
+  if(!moi) return; moi.vues={...(moi.vues||{}), ...Object.fromEntries(cles.map(k=>[k,t]))}; Promise.resolve(sb.rpc('app_noter_vues',{p_cles:cles})).catch(()=>{}); }
+const vuesLe = (cat=alCat) => derniereVue(cat,'alertesVuesLe_'+cat);
 function ilYa(iso){
   const min=Math.floor((Date.now()-new Date(iso))/60000);
   if(min<1) return 'à l\'instant'; if(min<60) return `il y a ${min} min`;
@@ -3576,7 +3580,7 @@ async function afficherAlertes(garderVues){
   if(alOnglet==='cours') h+= enCours.length ? enCours.map(carte).join('') : '<div class="info-vide">✅ Rien à régler</div>';
   if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les signalements réglés restent ici 15 jours.</p>' + (resolues.length ? resolues.map(carte).join('') : '<div class="info-vide">Rien de réglé ces 15 derniers jours.</div>');
   $('listeAlertes').innerHTML=h;
-  if(!garderVues){ try{ (alCat==='tout'?Object.keys(CATS):[alCat]).forEach(k=>localStorage.setItem('alertesVuesLe_'+k, new Date().toISOString())); }catch(e){} }
+  if(!garderVues){ const l=alCat==='tout'?Object.keys(CATS):[alCat]; noterVues(l, l.map(k=>'alertesVuesLe_'+k)); }
   majAlertes();
 }
 
@@ -3674,7 +3678,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 // ---------------------------------------------------------------- Annonces
 let anListe=[], photoAnnonceBlob=null;
-const anVuesLe = () => { try{ return localStorage.getItem('annoncesVuesLe')||''; }catch(e){ return ''; } };
+const anVuesLe = () => derniereVue('annonces','annoncesVuesLe');
 const peutAnnoncer = () => moi && (moi.est_admin || moi.peut_annoncer!==false);
 const anVisible = a => !a.expire_le || new Date(a.expire_le) > new Date();
 function texteAvecLiens(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
@@ -3719,7 +3723,7 @@ async function afficherAnnonces(){
   let h = visibles.length ? visibles.map(carte).join('') : '<div class="info-vide">📭 Aucune annonce pour l\'instant.</div>';
   if(expirees.length) h+='<h4 class="al-titre-sec">Expirées (visibles par toi seul)</h4>'+expirees.map(carte).join('');
   $('listeAnnonces').innerHTML=h+'<div style="height:20px"></div>';
-  try{ localStorage.setItem('annoncesVuesLe', new Date().toISOString()); }catch(e){}
+  noterVues(['annonces'],['annoncesVuesLe']);
   majAnnonces();
 }
 async function photoAnnonce(){ const b=await choisirPhoto(); if(b){ photoAnnonceBlob=b; $('apercuAnnonce').innerHTML=apercuHTML(b,"photoAnnonceBlob=null;this.parentNode.remove()"); } }
