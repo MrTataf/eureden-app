@@ -1808,7 +1808,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 39;
+const VERSION = 40;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4558,7 +4558,7 @@ function envoyerResultatsSimus(){
 const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
   consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
-const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🦺 Chasse aux dangers'};
+const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers'};
 let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null, stContenu=[];
 async function chargerStats(){
   $('stPeriode').innerHTML=[[7,'7 jours'],[30,'30 jours'],[365,'1 an']].map(([n,l])=>`<button class="${n===stPer?'on':''}" onclick="stPer=${n};chargerStats()">${l}</button>`).join('');
@@ -4685,7 +4685,7 @@ const RUBRIQUES={
   annuaire:{ico:'📞',nom:'Annuaire',sous:'Les numéros utiles',coul:'#1f8a8a',dossier:'',titre:'Nom',texte:'Fonction (facultatif)',vide:"Les numéros utiles de l'usine arrivent bientôt."},
   securite:{ico:'🦺',nom:'Sécurité',sous:"Les consignes de sécurité et d'urgence",coul:'#c0392b',dossier:'Thème',titre:'Titre',texte:'Consigne',vide:'Les consignes de sécurité arrivent bientôt.'},
   documents:{ico:'📁',nom:'Documents',sous:'Procédures, notes et fiches',coul:'#b7791f',dossier:'Dossier',titre:'Titre',texte:'Description (facultatif)',vide:'Les documents arrivent bientôt.'}};
-let nbRubriques=null, rubCourante='annuaire', fichesCache={}, fiCherche='';
+let nbRubriques=null, rubCourante='annuaire', fichesCache={}, fiCherche='', fiTheme=null; // fiTheme : dans Sécurité, le bouton ouvert (null = les boutons)
 const peutContenu = () => !!(moi && (moi.est_admin || moi.droit_contenu));
 const peutPlanning = () => !!(moi && (moi.est_admin || moi.droit_planning));
 const rubriqueVisible = k => k==='expeditions' ? false : k==='securite' || !RUBRIQUES[k] || peutContenu() || (nbRubriques && nbRubriques[k]>0);
@@ -4699,7 +4699,7 @@ function majRubriquesMenu(){
   document.querySelectorAll('[data-rub]').forEach(li=>li.classList.toggle('cache', !rubriqueVisible(li.dataset.rub)));
   dessinerTuilesAccueil();
 }
-function ouvrirFiches(r){ rubCourante=r; fiCherche=''; menu(false); aller('fiches'); }
+function ouvrirFiches(r){ rubCourante=r; fiCherche=''; fiTheme=null; menu(false); aller('fiches'); }
 async function afficherFiches(){
   const R=RUBRIQUES[rubCourante];
   $('fiEntete').style.background=R.coul; $('fiTitre').textContent=R.ico+' '+R.nom; $('fiSous').textContent=R.sous;
@@ -4714,15 +4714,28 @@ async function afficherFiches(){
 }
 const triTexte=(a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'});
 function iconeFichier(f){ return /\.pdf$/i.test(f.nom_fichier||f.fichier) ? '📄' : '🖼️'; }
+function ouvrirTheme(t){ fiTheme=t; fiCherche=''; $('fiCorps').dataset.vue=''; window.scrollTo(0,0); dessinerFiches(); }
 function dessinerFiches(){
-  const R=RUBRIQUES[rubCourante], toutes=fichesCache[rubCourante]||[];
+  const R=RUBRIQUES[rubCourante]; let toutes=fichesCache[rubCourante]||[];
+  if(rubCourante==='securite'){
+    const themes=[...new Set(toutes.map(f=>f.dossier||'Divers'))].sort(triTexte);
+    if(fiTheme!==null && !themes.includes(fiTheme)) fiTheme=null;
+    $('fiTitre').textContent=fiTheme===null?R.ico+' '+R.nom:fiTheme; $('fiSous').textContent=fiTheme===null?R.sous:R.nom;
+    if(fiTheme===null){
+      const bouton=(ico,nom,clic)=>`<button class="si-cat" ${clic}><span class="e">${ico}</span><b>${esc(nom)}</b></button>`;
+      $('fiCorps').dataset.vue='';
+      $('fiCorps').innerHTML='<div class="si-grille">'+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
+        (peutContenu()?'<div style="padding:16px"><button class="btn" onclick="editerFiche()">➕ Ajouter</button></div>':'');
+      return;
+    }
+    toutes=toutes.filter(f=>(f.dossier||'Divers')===fiTheme);
+  }
   const q=sansAccent(fiCherche.trim().toLowerCase());
   const liste=toutes.filter(f=>!q || (sansAccent([f.dossier,f.titre,f.texte,f.tel].join(' ').toLowerCase()).includes(q) || (q.replace(/\D/g,'').length>1 && (f.tel||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')))))
     .sort((a,b)=>triTexte(a.dossier||'~',b.dossier||'~')||triTexte(a.titre,b.titre));
   if(!$('fiListe') || $('fiCorps').dataset.vue!==rubCourante){
     $('fiCorps').dataset.vue=rubCourante;
-    $('fiCorps').innerHTML=(rubCourante==='securite'?`<div class="fi-groupe" style="margin-top:16px"><div class="fi-item" role="button" style="cursor:pointer" onclick="lancerSimu('chasse.html')">
-      <div class="fi-ico">🦺</div><div class="fi-txt"><b>Chasse aux dangers</b><span>Trouve ce qui est dangereux dans l'usine et choisis le bon geste.</span></div><span style="font-size:22px;color:var(--gris)">›</span></div></div>`:'')+`<div class="fi-haut"><input type="search" id="fiQ" placeholder="🔎 Rechercher${rubCourante==='annuaire'?' un nom ou un numéro':''}" value="${esc(fiCherche)}" oninput="fiCherche=this.value;dessinerFiches()">
+    $('fiCorps').innerHTML=`<div class="fi-haut"><input type="search" id="fiQ" placeholder="🔎 Rechercher${rubCourante==='annuaire'?' un nom ou un numéro':''}" value="${esc(fiCherche)}" oninput="fiCherche=this.value;dessinerFiches()">
       ${peutContenu()?`<button class="btn" style="margin-top:10px" onclick="editerFiche()">➕ Ajouter</button>`:''}</div><div id="fiListe"></div>`;
   }
   $('fiQ').classList.toggle('cache', !toutes.length);
@@ -4736,7 +4749,7 @@ function dessinerFiches(){
     let dossier=null;
     if(plat){ liste.sort((a,b)=>triTexte(a.titre,b.titre)); h+='<div class="fi-groupe" style="margin-top:16px">'+liste.map(ficheHTML).join('')+'</div>'; }
     else liste.forEach(f=>{
-      if(f.dossier!==dossier){ if(dossier!==null) h+='</div>'; dossier=f.dossier; h+=`<h3 class="fi-dossier">${esc(dossier||'Divers')}</h3><div class="fi-groupe">`; }
+      if(f.dossier!==dossier){ if(dossier!==null) h+='</div>'; dossier=f.dossier; h+=(rubCourante==='securite'?'':`<h3 class="fi-dossier">${esc(dossier||'Divers')}</h3>`)+`<div class="fi-groupe"${rubCourante==='securite'?' style="margin-top:16px"':''}>`; }
       h+=ficheHTML(f);
     });
     if(!plat) h+='</div>';
@@ -4765,7 +4778,7 @@ async function ouvrirFichierFiche(id){
   if(/\.pdf$/i.test(f.fichier)) window.open(url,'_blank'); else { voirPhoto(url); }
 }
 function editerFiche(id){
-  const R=RUBRIQUES[rubCourante], f=id?(fichesCache[rubCourante]||[]).find(x=>x.id===id):{dossier:'',titre:'',texte:'',tel:'',lien:'',fichier:'',nom_fichier:''};
+  const R=RUBRIQUES[rubCourante], f=id?(fichesCache[rubCourante]||[]).find(x=>x.id===id):{dossier:rubCourante==='securite'&&fiTheme&&fiTheme!=='Divers'?fiTheme:'',titre:'',texte:'',tel:'',lien:'',fichier:'',nom_fichier:''};
   const dossiers=[...new Set((fichesCache[rubCourante]||[]).map(x=>x.dossier).filter(Boolean))].sort(triTexte);
   let html=(rubCourante==='annuaire' ? '' : `<label>${R.dossier}</label><input id="fiD" list="fiDL" value="${esc(f.dossier)}" placeholder="ex. ${rubCourante==='securite'?'Incendie':'Procédures'}">
     <datalist id="fiDL">${dossiers.map(d=>`<option value="${esc(d)}">`).join('')}</datalist>`)+`
@@ -5316,6 +5329,7 @@ function retourApp(){
   if(vueCourante==='relais' && (ouvert('rlForm') || ouvert('rlDetail'))){ chargerRelais(); return true; }
   if($('lecteurVideo')?.classList.contains('vu')){ fermerVideo(); return true; }
   if(vueCourante==='consignes' && csPile.length>1){ csRetour(); return true; }
+  if(vueCourante==='fiches' && rubCourante==='securite' && fiTheme!==null){ ouvrirTheme(null); return true; }
   if(pileVues.length){ aller(pileVues.pop(), true); return true; }
   if(vueCourante!=='accueil'){ aller('accueil', true); return true; }
   return false;
