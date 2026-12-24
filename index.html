@@ -1638,7 +1638,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 25;
+const VERSION = 26;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -1654,7 +1654,7 @@ const nettoyerLogin = s => s.trim().toLowerCase().replace(/\s+/g,'');
 function orthoBrancher(racine){
   (racine||document).querySelectorAll('textarea[data-ortho]').forEach(ta=>{
     if(ta._ortho) return; ta._ortho=true;
-    const b=document.createElement('button'); b.type='button'; b.className='ortho-btn'; b.textContent='✍️ Corriger';
+    const b=document.createElement('button'); b.type='button'; b.className='ortho-btn'; b.textContent='✍️ Corriger mon texte';
     b.onclick=()=>orthoCorriger(ta,b);
     ta.insertAdjacentElement('afterend',b);
     ta.addEventListener('input',()=>{ const res=b.nextElementSibling; if(res?.classList.contains('ortho-res')) res.remove(); });
@@ -1696,7 +1696,7 @@ async function orthoCorriger(ta,b){
     d.querySelector('[data-a=rempl]').onclick=()=>{ ta.value=corr; ta.dispatchEvent(new Event('input',{bubbles:true})); d.remove(); };
     b.insertAdjacentElement('afterend',d);
   }catch(e){ toast('Correcteur indisponible : ton texte partira tel quel'); }
-  finally{ b.disabled=false; b.textContent='✍️ Corriger'; }
+  finally{ b.disabled=false; b.textContent='✍️ Corriger mon texte'; }
 }
 new MutationObserver(()=>orthoBrancher()).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',()=>orthoBrancher());
