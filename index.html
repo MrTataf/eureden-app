@@ -1246,6 +1246,7 @@ b,strong{font-weight:650}
 .av-admin{box-shadow:0 0 0 3px #f27a1a}
 .feuille .boite p.sous{font-size:13.5px;color:var(--gris);text-align:left;line-height:1.4}
 .coche-urgent{border-radius:var(--r);border-width:1px;border-color:#bfcac4}.coche-urgent input{width:22px!important}
+.si-grille .si-cat:last-child:nth-child(odd){grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -1807,7 +1808,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 37;
+const VERSION = 38;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4557,7 +4558,7 @@ function envoyerResultatsSimus(){
 const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
   consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
-const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules'};
+const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🦺 Chasse aux dangers'};
 let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null, stContenu=[];
 async function chargerStats(){
   $('stPeriode').innerHTML=[[7,'7 jours'],[30,'30 jours'],[365,'1 an']].map(([n,l])=>`<button class="${n===stPer?'on':''}" onclick="stPer=${n};chargerStats()">${l}</button>`).join('');
@@ -4642,7 +4643,7 @@ function dessinerStats(){
   h+=`<h4 class="st-h">👤 Par personne <small>(touche un nom pour le détail)</small></h4>`+(ids.map(id=>`<div class="st-p" onclick="stPersonne='${id}';dessinerStats()"><span>${esc(nomStat(id))}</span><small>${pp[id].n} action${pp[id].n>1?'s':''} · vu ${new Date(pp[id].d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</small></div>`).join('')||'<p class="sous">Personne pour cette période.</p>');
   $('stCorps').innerHTML=h;
 }
-function resultatTxt(f){ const i=f.info||{}; return f.cle==='lancement' ? '★'.repeat(i.etoiles||0)+'☆'.repeat(3-(i.etoiles||0))+` · ${i.erreurs||0} erreur${(i.erreurs||0)>1?'s':''}` : f.cle==='presse' ? `${i.etoiles?'★'.repeat(i.etoiles)+'☆'.repeat(3-i.etoiles)+' · ':''}${i.conformes!=null?String(i.conformes).replace('.',',')+' t conformes · ':''}${i.bourrages||0} bourrage${(i.bourrages||0)>1?'s':''}` : ''; }
+function resultatTxt(f){ const i=f.info||{}; if(f.cle==='chasse') return i.niveau===6 ? `Test final ${i.bonnes||0} / 10` : `${i.trouves||0} / ${i.total||5} trouvés · ${i.bonnes||0} bon${(i.bonnes||0)>1?'s':''} geste${(i.bonnes||0)>1?'s':''}`; return f.cle==='lancement' ? '★'.repeat(i.etoiles||0)+'☆'.repeat(3-(i.etoiles||0))+` · ${i.erreurs||0} erreur${(i.erreurs||0)>1?'s':''}` : f.cle==='presse' ? `${i.etoiles?'★'.repeat(i.etoiles)+'☆'.repeat(3-i.etoiles)+' · ':''}${i.conformes!=null?String(i.conformes).replace('.',',')+' t conformes · ':''}${i.bourrages||0} bourrage${(i.bourrages||0)>1?'s':''}` : ''; }
 function dessinerStatsPersonne(D,F){
   const id=stPersonne, mes=D.filter(x=>x.compte_id===id), fins=F.filter(x=>x.compte_id===id);
   const vues=mes.filter(x=>x.type==='vue').sort((a,b)=>b.n-a.n), simus=mes.filter(x=>x.type==='simu'), forms=mes.filter(x=>x.type==='formule').sort((a,b)=>b.n-a.n);
@@ -4662,7 +4663,9 @@ const SIMUS={
     {ico:'🧪',nom:'Lancement des formules',desc:"Envoie les formules dans les boisseaux sans laisser d'anticox. 3 niveaux.",url:'lancement.html'}]},
   presses:{ico:'⚙️',nom:'Presses',coul:'#14804f',liste:[
     {ico:'🎛️',nom:'Régulation des presses',desc:"Fais de bons granulés sans bourrer la presse. 3 niveaux.",url:'presse.html'}]},
-  chargement:{ico:'🚚',img:CAMION_SVG,nom:'Chargement',coul:'#c2187a',liste:[]}};
+  chargement:{ico:'🚚',img:CAMION_SVG,nom:'Chargement',coul:'#c2187a',liste:[]},
+  securite:{ico:'🦺',nom:'Sécurité',coul:'#c0392b',liste:[
+    {ico:'🦺',nom:'Chasse aux dangers',desc:"Trouve ce qui est dangereux dans l'usine et choisis le bon geste. 5 zones.",url:'chasse.html'}]}};
 let siCat=null;
 function afficherSimus(){
   const c=$('siCorps');
