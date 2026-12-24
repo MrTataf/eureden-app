@@ -132,7 +132,7 @@ const FORMULES={
   genix:{code:'368733',nom:'GENIX PRIM',court:'GENIX',type:'sans',lignes:[2,3,4,6]}};
 const LIGNES=[[1,['P01','P02','P04']],[2,['P06','P08']],[3,['P10','P12']],[4,['P14','P16']],[5,['P11','P13','P15']],[6,['P05','P07','P09']]];
 const LIGNE={}; LIGNES.forEach(([l,b])=>b.forEach(x=>LIGNE[x]=l));
-const CMIN=2, CMAX=5, RINCAGE=5;
+const CMIN=2, CMAX=5, RINCAGE=5, BOISSEAU=30;   // tonnes (un boisseau presse tient 30 t)
 const VIDANGE=2.5;   // niveau 3 : ce qu'une ligne tire de ses boisseaux à chaque charge lancée (t)
 const LIB={ac:'Anticox',rince:"Accepte l'anticox",sans:'Anticox interdit'};
 const COUL={ac:'#e0488a',rince:'#58a6e0',sans:'#eda832'};
@@ -160,6 +160,7 @@ const tonnages=o=>[2,3,4,5].filter(t=>t<=o.reste&&(o.reste===t||o.reste-t>=CMIN)
 const peutRincer=(type,reste)=>type==='rince'&&(reste===RINCAGE||reste>=RINCAGE+CMIN);
 const restantes=(P,o,t)=>P.ofs.filter(x=>x.reste-(x===o?t:0)>0);
 const libre=(P,b,k)=>!P.bo[b]||P.bo[b].k===k;
+const tient=(P,b,t)=>(P.bo[b]?.t||0)+t<=BOISSEAU;
 // toutes les formules qui restent auront-elles encore un boisseau ? (niveaux 1 et 2 : les boisseaux ne se vident pas)
 function placePourTous(P,o,t,b){
   const bo={...P.bo,[b]:{k:o.k}}, ks=[...new Set(restantes(P,o,t).map(x=>x.k))].filter(k=>!Object.values(bo).some(x=>x&&x.k===k));
@@ -174,7 +175,7 @@ function verifier(P,o,t,b){   // → null si c'est bon, sinon {cas,...}
   return null;
 }
 const boisseaux=(P,o)=>Object.keys(LIGNE).filter(b=>o.lignes.includes(LIGNE[b])&&libre(P,b,o.k));
-function coups(P){ const r=[]; P.ofs.forEach(o=>{ if(o.reste>0) boisseaux(P,o).forEach(b=>tonnages(o).forEach(t=>{ if(!verifier(P,o,t,b)) r.push({o,b,t}); })); }); return r; }
+function coups(P){ const r=[]; P.ofs.forEach(o=>{ if(o.reste>0) boisseaux(P,o).forEach(b=>tonnages(o).forEach(t=>{ if(tient(P,b,t)&&!verifier(P,o,t,b)) r.push({o,b,t}); })); }); return r; }
 // une formule « anticox interdit » lancée trop tôt après un rinçage : permis, mais moins sûr
 const risque=(P,o)=>o.type==='sans'&&P.apresAc&&!P.sale&&coups(P).some(c=>c.o.type==='rince');
 const chargesMini=t=>Math.ceil(t/CMAX);
@@ -249,8 +250,8 @@ function dessiner(neufs=[]){
   $('etat').lastChild.textContent=J.sale?"Passe encore de l'anticox, ou rince avec 5 t.":o?'Touche un boisseau vert.':'Toutes les formules peuvent passer.';
   if(J.sale&&o) $('etat').lastChild.textContent='Touche un boisseau vert.';
   $('lignes').innerHTML=LIGNES.map(([l,bs])=>`<div class="lg ${o&&o.lignes.includes(l)?'ok':''}"><span>Ligne ${l}</span><div class="rang">${bs.map(b=>{
-    const c=J.bo[b], go=o&&o.lignes.includes(l)&&libre(J,b,o.k);
-    return `<button class="bo ${c?'':'vide'} ${go?'go':o?'off':''}" data-b="${b}" ${go?'':'tabindex="-1"'} aria-label="Boisseau ${b}, ${c?c.court+' '+fr(c.t)+' tonnes':'vide'}" onclick="toucher('${b}')"><span class="cuve"><i>${c?`<span class="niv f-${c.type}" style="height:${Math.min(96,34+c.t*6)}%"></span>`:''}</i></span><em>${b}${c?`<small>${c.court}</small><small>${fr(c.t)} t</small>`:''}</em></button>`; }).join('')}</div></div>`).join('');
+    const c=J.bo[b], go=o&&o.lignes.includes(l)&&libre(J,b,o.k)&&tient(J,b,ton);
+    return `<button class="bo ${c?'':'vide'} ${go?'go':o?'off':''}" data-b="${b}" ${go?'':'tabindex="-1"'} aria-label="Boisseau ${b}, ${c?c.court+' '+fr(c.t)+' tonnes':'vide'}" onclick="toucher('${b}')"><span class="cuve"><i>${c?`<span class="niv f-${c.type}" style="height:${Math.max(12,Math.round(c.t/BOISSEAU*100))}%"></span>`:''}</i></span><em>${b}${c?`<small>${c.court}</small><small>${fr(c.t)} t</small>`:''}</em></button>`; }).join('')}</div></div>`).join('');
   const reste=J.ofs.length+J.file.length;
   $('cmd').innerHTML=`<h2>${o?'Quel tonnage ?':'Commandes à lancer'}<span>${jour&&J.file.length?`encore ${J.file.length} à venir`:''}</span></h2>`+
     ([...J.ofs].sort((a,b)=>(b.id===sel)-(a.id===sel)).map(x=>`<div class="of ${x.id===sel?'sel':''} ${neufs.includes(x.id)?'neuf':''}"><button onclick="choisir(${x.id})" aria-pressed="${x.id===sel}"><span class="c k-${x.type}"></span><span><b>${x.nom}</b><small><u class="t-${x.type}">${LIB[x.type]}</u> · Ligne${x.lignes.length>1?'s':''} ${x.lignes.join(', ')}</small></span><span class="t">${x.reste} t</span></button>${x.id===sel?`<div class="tons">${[2,3,4,5].map(t=>`<button class="${t===ton?'on':''}" ${tonnages(x).includes(t)?'':'disabled'} onclick="ton=${t};dessiner()">${t} t</button>`).join('')}</div>`:''}</div>`).join('')||'<p class="rien">Tout est lancé.</p>');
@@ -277,6 +278,7 @@ async function toucher(b){
   if(occupe) return; const o=J.ofs.find(x=>x.id===sel);
   if(!o){ dire("Touche d'abord une commande"); return; }
   if(!o.lignes.includes(LIGNE[b])||!libre(J,b,o.k)) return dire(o.lignes.includes(LIGNE[b])?'Ce boisseau contient une autre formule':`${o.court} ne va pas sur la ligne ${LIGNE[b]}`);
+  if(!tient(J,b,ton)) return dire(`${b} est presque plein : 30 t maximum`);
   const e=verifier(J,o,ton,b); if(e) return expliquer(e,o);
   occupe=true; const P=J, t=ton, sale=J.sale; $('bAide').disabled=true;
   if(scrollY>0){ scrollTo({top:0,behavior:calme?'auto':'smooth'}); await attendre(260); }
