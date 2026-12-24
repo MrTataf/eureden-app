@@ -548,7 +548,8 @@
   .coche-urgent{border:1.5px solid var(--bord);border-radius:14px;padding:13px 14px;margin:10px 0 0;cursor:pointer;color:var(--texte)}
   .coche-urgent:has(input:checked){border-color:#c0392b;background:#fdecea;color:#a02e23}
   .coche-urgent input{accent-color:#c0392b;flex-shrink:0}
-  .al-onglets button{white-space:normal!important;line-height:1.2}
+  .al-onglets{grid-template-columns:1fr 1fr}
+  .al-onglets button:nth-child(2) em span{background:#2e9d5b!important}
   .champ-texte{width:100%;padding:12px;border:1.5px solid var(--bord);border-radius:14px;font:inherit;font-size:15px;background:#fafbfa}
   nav.onglets button{position:relative}
   .nav-ico{position:absolute;top:2px;left:50%;width:0;height:0;font-style:normal}
@@ -1642,7 +1643,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 28;
+const VERSION = 29;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3384,14 +3385,14 @@ function carteAlerte(x, v){
 let alOnglet='cours';
 function dureeTxt(h){ return h<1 ? `${Math.max(1,Math.round(h*60))} min` : h<48 ? `${Math.round(h)} h` : `${Math.round(h/24)} jours`; }
 function ongletAlertes(o){ alOnglet=o; afficherAlertes(true); }
-function ouvrirAlertes(cat){ alCat=cat; alOnglet='auto'; aller('alertes'); }
+function ouvrirAlertes(cat){ alCat=cat; alOnglet='cours'; aller('alertes'); }
 function enteteAlertes(){
   const c=infoCat(alCat);
   $('alEntete').style.background=SIGNAL.coul;
   $('alEntete').innerHTML=`<h1>${SIGNAL.ico} ${SIGNAL.nom}</h1><p class="sous-entete">${SIGNAL.sous}</p>`;
   $('btnLancerAlerte').textContent='➕ Signaler'+(CATS[alCat]?' · '+c.nom:''); $('btnLancerAlerte').style.background=c.coul;
 }
-function filtreAlertes(c){ alCat=c; alOnglet='auto'; afficherAlertes(); }
+function filtreAlertes(c){ alCat=c; alOnglet='cours'; afficherAlertes(); }
 async function afficherAlertes(garderVues){
   enteteAlertes();
   if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
@@ -3404,14 +3405,11 @@ async function afficherAlertes(garderVues){
     return `<button class="${alCat===k?'on':''}" style="${alCat===k?`background:${c.coul};border-color:${c.coul}`:''}" onclick="filtreAlertes(alCat==='${k}'?'tout':'${k}')"><em>${c.ico}${n?`<span>${n}</span>`:''}</em>${c.nom}</button>`; }).join('')}</div>`;
   const liste=alListe.filter(x=>alCat==='tout'||x.cat===alCat);
   const v=null, carte=x=>carteAlerte(x, vs[x.cat]);
-  const enCours=liste.filter(x=>!x.reglee && x.age<JOURS_FRAIS).sort((a,b)=>b.date.localeCompare(a.date)||(a.n==='rouge'?-1:1));
-  const attente=liste.filter(x=>!x.reglee && x.age>=JOURS_FRAIS).sort((a,b)=>a.date.localeCompare(b.date));
+  const enCours=liste.filter(x=>!x.reglee).sort((a,b)=>(b.n==='rouge')-(a.n==='rouge')||b.date.localeCompare(a.date));   // urgents d'abord, puis les plus récents
   const resolues=liste.filter(x=>x.reglee).sort((a,b)=>b.reglee.cree_le.localeCompare(a.reglee.cree_le));
-  if(alOnglet==='auto') alOnglet = enCours.length||!attente.length ? 'cours' : 'attente';
-  const onglets=[['cours','🔴 En cours',enCours.length],['attente','⏳ Pas encore réglés',attente.length],['resolues','✅ Réglés',resolues.length]];
+  const onglets=[['cours','🔴 À régler',enCours.length],['resolues','✅ Réglés',resolues.length]];
   let h=filtres+`<div class="al-onglets">${onglets.map(([k,l,n])=>{ const [ico,...mots]=l.split(' '); return `<button class="${alOnglet===k?'on':''}" onclick="ongletAlertes('${k}')"><em>${ico}${n!==''&&n>0?`<span>${n}</span>`:''}</em>${mots.join(' ')}</button>`; }).join('')}</div>`;
-  if(alOnglet==='cours') h+= enCours.length ? enCours.map(carte).join('') : `<div class="info-vide">✅ Rien de récent${CATS[alCat]?' en '+CATS[alCat].nom.toLowerCase():''}.<br>${attente.length?`<a href="#" onclick="ongletAlertes('attente');return false">⏳ ${attente.length} pas encore réglé${attente.length>1?'s':''}</a>`:'Tout roule !'}</div>`;
-  if(alOnglet==='attente') h+= '<p class="sous al-expl">Signalements de plus de 3 jours toujours pas réglés. Ils s\'effacent au bout de 15 jours.</p>' + (attente.length ? attente.map(carte).join('') : '<div class="info-vide">Tout est réglé 👌</div>');
+  if(alOnglet==='cours') h+= enCours.length ? enCours.map(carte).join('') : '<div class="info-vide">✅ Rien à régler</div>';
   if(alOnglet==='resolues') h+= '<p class="sous al-expl">Les signalements réglés restent ici 15 jours.</p>' + (resolues.length ? resolues.map(carte).join('') : '<div class="info-vide">Rien de réglé ces 15 derniers jours.</div>');
   $('listeAlertes').innerHTML=h;
   if(!garderVues){ try{ (alCat==='tout'?Object.keys(CATS):[alCat]).forEach(k=>localStorage.setItem('alertesVuesLe_'+k, new Date().toISOString())); }catch(e){} }
