@@ -1247,6 +1247,8 @@ b,strong{font-weight:650}
 .feuille .boite p.sous{font-size:13.5px;color:var(--gris);text-align:left;line-height:1.4}
 .coche-urgent{border-radius:var(--r);border-width:1px;border-color:#bfcac4}.coche-urgent input{width:22px!important}
 .si-grille .si-cat:last-child:nth-child(odd){grid-column:1/-1}
+.fl-mois{margin:14px 0 0}.fl-mois>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 20px;font-weight:650;font-size:16px}.fl-mois>summary::-webkit-details-marker{display:none}
+.fl-mois>summary span{background:var(--bord);border-radius:20px;min-width:28px;padding:2px 9px;text-align:center;font-size:13px;color:var(--gris)}
 </style>
 </head>
 <body>
@@ -1808,7 +1810,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 42;
+const VERSION = 43;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4748,11 +4750,21 @@ function dessinerFiches(){
   } else {
     let dossier=null;
     if(plat){ liste.sort((a,b)=>triTexte(a.titre,b.titre)); h+='<div class="fi-groupe" style="margin-top:16px">'+liste.map(ficheHTML).join('')+'</div>'; }
+    else if(rubCourante==='securite' && liste.every(estFlash)){   // flashs : les 2 derniers ouverts, puis un tiroir par mois
+      const bloc=(l,o)=>`<div class="fi-groupe" style="margin-top:${o?16:0}px">${l.map(f=>o?ficheHTML(f).replace('<details','<details open'):ficheHTML(f)).join('')}</div>`;
+      if(q) h+=bloc(liste,false).replace('margin-top:0','margin-top:16px');
+      else {
+        h+=bloc(liste.slice(0,2),true);
+        const mois=new Map(); liste.slice(2).forEach(f=>{ const m=new Date(f.cree_le).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); mois.set(m,[...(mois.get(m)||[]),f]); });
+        mois.forEach((l,m)=>{ h+=`<details class="fl-mois"><summary>${m[0].toUpperCase()+m.slice(1)}<span>${l.length}</span></summary>${bloc(l,false)}</details>`; });
+      }
+      dossier='';
+    }
     else liste.forEach(f=>{
       if(f.dossier!==dossier){ if(dossier!==null) h+='</div>'; dossier=f.dossier; h+=(rubCourante==='securite'?'':`<h3 class="fi-dossier">${esc(dossier||'Divers')}</h3>`)+`<div class="fi-groupe"${rubCourante==='securite'?' style="margin-top:16px"':''}>`; }
       h+=ficheHTML(f);
     });
-    if(!plat) h+='</div>';
+    if(!plat && dossier) h+='</div>';
   }
   $('fiListe').innerHTML=h;
 }
