@@ -177,7 +177,7 @@ function montrer(id,suite){
   const puces=l=>l.length?l.map(x=>`<button onclick="montrer('${x}')">${court(x)}</button>`).join(''):'';
   $('bas').innerHTML=`<div id="fiche" aria-live="polite"><h2>${n.nom}<em>${n.code}</em></h2><p>${n.txt}</p></div><button id="x" aria-label="Fermer" onclick="fermer()">✕</button>`+
     (suite!=null?`<div class="nav"><button class="clair" aria-label="Précédent" ${suite?'':'disabled'} onclick="etape(${suite-1})">‹</button><button class="grand" onclick="${suite<SUITE.length-1?`etape(${suite+1})`:'fermer()'}">${suite<SUITE.length-1?'Suivant ›':'Terminé'}</button></div>`
-     :`<div class="lien"><div>${A.length?'<small>Avant</small>'+puces(A):''}</div><div>${B.length?'<small>Après</small>'+puces(B):''}</div></div>`);
+     :`<div class="lien"><div>${A.length?'<small>Avant</small>'+puces(A):''}</div><div>${B.length?'<small>Après</small>'+puces(B):/^L\d$/.test(id)?`<small>Après</small><button onclick="location.href='circuit.html#${id[1]}'">Voir la suite ›</button>`:''}</div></div>`);
   requestAnimationFrame(()=>{ const v=$('vue'), k=s.getBoundingClientRect().width/390; v.scrollTo({top:n.y*k-v.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); });
 }
 function etape(i){ montrer(SUITE[i],i); }

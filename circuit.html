@@ -86,10 +86,10 @@ const rouleaux=n=>D.cylindres({...n,l:''})+t(n.x-26,n.y+5,n.l,{a:'end'});
 D.emiet=rouleaux;
 // Repris des écrans de conduite « Ligne 1 à 3 », « Ligne 4 à 6 » (presses, puis tamis et cellules) et « Recyclage refus », 26/12/2026.
 const LIGNES={
- 1:{p:'P01 P02 P04',p3:1,tr:'RP1',al:'',tc:'TC50',el:'EL50',tam:'TAM50',em:1,liq:'L02|L14 L15',d:'D50'},
- 2:{p:'P06 P08',tr:'RP3',al:'',tc:'TC51',el:'EL51',tam:'TAM51',liq:'L00 L01 L02|L14 L15',d:'D51'},
- 3:{p:'P10 P12',tr:'RP4 · TRP4',al:'ALP4',ma:'MALP4',re:'RETP4',li:'L06 L16',va:1,tc:'TC52',el:'EL52',tam:'TAM52',em:1,liq:'L00|L14 L15',talc:1,d:'D52'},
- 4:{p:'P14 P16',tr:'TP6 · TRP6',al:'VAPL6',ma:'MALP6',li:'L06 L16',tc:'TC53',el:'EL53',tam:'TAM53',em:1,liq:'L01 L02|L14 L15',talc:1,d:'D53'},
+ 1:{p:'P01 P02 P04',p3:1,tr:'RP1',al:'',ma:' ',va:1,tc:'TC50',el:'EL50',tam:'TAM50',em:1,liq:'L02|L14 L15',d:'D50'},
+ 2:{p:'P06 P08',tr:'RP3',al:'',ma:' ',va:1,tc:'TC51',el:'EL51',tam:'TAM51',liq:'L00 L01 L02|L14 L15',d:'D51'},
+ 3:{p:'P10 P12',tr:'RP4 · TRP4',al:'ALP4',ma:'MALP4',re:'RETP4',li:'L06 L16',va:1,tc:'TC52',el:'EL52',tam:'TAM52',liq:'L00|L14 L15',talc:1,d:'D52'},
+ 4:{p:'P14 P16',tr:'TP6 · TRP6',al:'VAPL6',ma:'MALP6',li:'L06 L16',va:1,tc:'TC53',el:'EL53',tam:'TAM53',em:1,liq:'L01 L02|L14 L15',talc:1,d:'D53'},
  5:{p:'P11 P13 P15',tr:'TP5 · TRP5',al:'ALP5',ma:'MALP5',re:'RETP5',va:1,tc:'TC54',el:'EL54',tc2:'TC56',tam:'TAM54',liq:'L01 L02|L14 L15',d:'D54 bis'},
  6:{p:'P05 P07 P09',tr:'TP62 · TRP62',al:'ALP61',ma:'MALP61',re:'RETP61',li:'L06 L16',va:1,tc:'TC55',el:'EL55',tam:'TAM55',liq:'L00 L14',talc:1,direct:1,d:'D56'}};
 let N={}, T=[], ETAGES=[], HAUT=0, SUITE=[], onglet='1';
@@ -106,7 +106,7 @@ function ligne(k){
   m('TR','tremie',X,y+34,ME,L.tr,'La trémie',L.tr.replace(' · ',' et '),"Une petite réserve juste avant la presse, pour qu'elle ne manque jamais de farine.",{h:48}); suit('TR',y+10); bas=y+57;
   if(L.p3) p('P03','TR',RF,[310,N.P.y+29],[310,y-2-6],[X+14,y-2-6],[X+14,y+10]);
   y+=74; m('AL','vis',X,y+14,ME,L.al,'La vis d\'alimentation',L.al,"C'est elle qui règle la quantité de farine envoyée à la presse.",{w:100,h:24}); suit('AL',y+5); bas=y+24; y+=42;
-  if(L.ma){ m('MA','malaxeur',X,y+18,ME,L.ma,'Le malaxeur',L.ma,L.va?"Il mélange la farine avec la vapeur et les liquides.".replace(' et les liquides',L.li?' et les liquides':''):"Il mélange la farine avec les liquides.",{w:112,h:34}); suit('MA',y+4); bas=y+33;
+  if(L.ma){ m('MA','malaxeur',X,y+18,ME,L.ma.trim(),'Le malaxeur',L.ma.trim(),L.va?"Il mélange la farine avec la vapeur et les liquides.".replace(' et les liquides',L.li?' et les liquides':''):"Il mélange la farine avec les liquides.",{w:112,h:34}); suit('MA',y+4); bas=y+33;
     if(L.li){ m('LI','gouttes',330,y-38,LI,L.li,'Les liquides',L.li.replace(' ',' et '),"Des pompes les ajoutent à la farine, dans le malaxeur.",{w:46,h:40}); p('LI','MA',LI,[308,y-30],[X+72,y-30],[X+72,y+11],[X+53,y+11]); }
     if(L.va){ m('VA','vapeur',330,y+26,AI,'Vapeur','La vapeur','',"Elle chauffe et humidifie la farine. Les granulés tiennent mieux.",{w:46,h:36}); p('VA','MA',AI,[312,y+25],[X+53,y+25]); }
     y+=52; }

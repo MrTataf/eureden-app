@@ -1829,7 +1829,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 56;
+const VERSION = 57;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4705,7 +4705,7 @@ const SIMUS={
     {ico:'🏭',nom:"Le trajet de l'aliment",desc:'Des cellules aux presses, machine par machine.',url:'trajet.html'}]},
   presses:{ico:'⚙️',nom:'Presses',coul:'#14804f',liste:[
     {ico:'🎛️',nom:'Régulation des presses',desc:"Fais de bons granulés sans bourrer la presse. 3 niveaux.",url:'presse.html'},
-    {ico:'🏭',nom:'Le circuit des presses',desc:'Les 6 lignes et les refus, machine par machine.',url:'circuit.html',admin:true}]},   // admins seulement, le temps que François vérifie
+    {ico:'🏭',nom:'Le circuit des presses',desc:'Les 6 lignes et les refus, machine par machine.',url:'circuit.html'}]},
   chargement:{ico:'🚚',img:CAMION_SVG,nom:'Chargement',coul:'#c2187a',liste:[]}};
 let siCat=null;
 const simusVus=v=>v.liste.filter(x=>!x.admin||moi?.est_admin);
