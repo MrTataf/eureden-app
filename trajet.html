@@ -44,7 +44,7 @@ h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:v
 <script>
 const $=id=>document.getElementById(id);
 // Repris des 5 écrans de conduite (dosage BP1-BP2, dosage BP3-BP4, broyage, mélange, expédition farine), 26/12/2026.
-const GR='#c98a12', FA='#2f7fae', MI='#8a5aa8', ME='#1d7a50', AC='#d7dfdb', TR='#51625a';
+const GR='#c98a12', FA='#2f7fae', MI='#8a5aa8', ME='#1d7a50', CO='#8f8a00', AC='#d7dfdb', TR='#51625a';
 const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||12.5}" font-weight="${o.w||650}" text-anchor="${o.a||'middle'}" fill="${o.c||'#24332c'}">${s}</text>`;
 const F=`fill="${AC}" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"`;
 const silo=(x,y,w,h,c,n=.5)=>{ const b=y+h/2-9, H=y-h/2; return `<path d="M${x-w/2} ${H}h${w}V${b}l${-w/2+2.5} 9h-5L${x-w/2} ${b}Z" fill="#fff" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${x-w/2+2.5} ${b-(b-H)*n}h${w-5}V${b-1}l${-w/2+4.5} 7.500h-4l${-w/2+4.5} -7.500Z" fill="${c}" opacity=".85"/>`; };
@@ -52,11 +52,11 @@ const D={ // dessins, centrés sur (x,y)
   cellules:n=>{ let h=''; const k=n.k||4, w=n.w/k; for(let i=0;i<k;i++) h+=silo(n.x-n.w/2+w*(i+.5),n.y,w-1.5,n.h,n.ps?'#a9d3bc':n.c,[.72,.38,.58,.85,.45][i%5]); return h+t(n.x,n.y+n.h/2+15,n.l); },
   bascule:n=>`<path d="M${n.x-24} ${n.y-20}h48v20l-15 18h-18l-15-18Z" ${F}/><path d="M${n.x-34} ${n.y+2}h68" stroke="${TR}" stroke-width="2.500"/><path d="M${n.x-31} ${n.y+3}l-5 9h10ZM${n.x+31} ${n.y+3}l-5 9h10Z" fill="${TR}"/>`+t(n.x,n.y-4,n.l,{s:14}),
   tc:n=>{ const g=n.x-n.w/2; return `<rect x="${g}" y="${n.y-7}" width="${n.w}" height="14" rx="7" ${F}/><path class="g" d="M${g+8} ${n.y}h${n.w-16}" stroke="${n.c}" stroke-width="5" stroke-linecap="round" fill="none"/>`+(n.l?n.cote?t(g+n.w+5,n.y+4.5,n.l,{a:'start'}):t(n.x,n.y+20,n.l):''); },
-  elev:n=>`<path d="M${n.x-13} ${n.y-n.h/2+9}q0-9 9-9h8q9 0 9 9v${n.h-14}h-26Z" ${F}/><path class="monte" d="M${n.x} ${n.y+n.h/2-9}V${n.y-n.h/2+9}" stroke="${n.c}" stroke-width="8" fill="none"/>`+t(n.x+(n.g?-18:18),n.y+4,n.l,{a:n.g?'end':'start'}),
+  elev:n=>`<path d="M${n.x-13} ${n.y-n.h/2+9}q0-9 9-9h8q9 0 9 9v${n.h-14}h-26Z" ${F}/><path class="monte" d="M${n.x} ${n.y+n.h/2-9}V${n.y-n.h/2+9}" stroke="${n.c}" stroke-width="8" fill="none"/>`+(n.v?`<text transform="translate(${n.x+27} ${n.y}) rotate(-90)" font-size="13" font-weight="650" text-anchor="middle" fill="#24332c">${n.l}</text>`:t(n.x+(n.g?-18:18),n.y+4,n.l,{a:n.g?'end':'start'})),
   dist:n=>`<path d="M${n.x-n.w/2+9} ${n.y-10}h${n.w-18}l9 20h${-n.w}Z" ${F}/>`+t(n.x,n.y+5,n.l,{s:12}),
   broyeur:n=>`<rect x="${n.x-17}" y="${n.y-17}" width="34" height="34" rx="7" ${F}/><circle cx="${n.x}" cy="${n.y}" r="12.500" fill="#fff" stroke="${TR}"/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="11.500" fill="none"/><path d="M${n.x-9.5} ${n.y}h19M${n.x} ${n.y-9.5}v19" stroke="${n.c}" stroke-width="3.600" stroke-linecap="round"/></g>`+t(n.x,n.y-22,n.l),
   cylindres:n=>`<rect x="${n.x-19}" y="${n.y-17}" width="38" height="34" rx="7" ${F}/>`+[-8,8].map((d,i)=>`<g class="tour ${i?'inv':''}"><circle cx="${n.x+d}" cy="${n.y}" r="7.500" fill="#fff" stroke="${n.c}" stroke-width="2.600"/><path d="M${n.x+d} ${n.y-7}v5" stroke="${n.c}" stroke-width="2.500"/></g>`).join('')+t(n.x,n.y-22,n.l),
-  tamis:n=>`<path d="M${n.x-24} ${n.y-10}l48 7v12h-48Z" ${F}/><path d="M${n.x-19} ${n.y+3}l38 1" stroke="${n.c}" stroke-width="3" stroke-dasharray="3 3"/>`+t(n.x+29,n.y+5,n.l,{a:'start'}),
+  tamis:n=>`<path d="M${n.x-26} ${n.y-14}l52 5v19h-52Z" ${F}/><path d="M${n.x-21} ${n.y+6.5}h42" stroke="${n.c}" stroke-width="3" stroke-dasharray="3 3"/>`+t(n.x,n.y+2,n.l,{s:12}),
   melangeuse:n=>`<rect x="${n.x-50}" y="${n.y-28}" width="100" height="56" rx="11" ${F}/><rect x="${n.x-44}" y="${n.y-7}" width="88" height="29" rx="7" fill="#fff"/><path d="M${n.x-44} ${n.y+7.5}h88" stroke="${TR}" stroke-width="2.500"/>`+[-30,-10,10,30].map((d,i)=>`<g class="tour ${i%2?'inv':''}"><circle cx="${n.x+d}" cy="${n.y+7.5}" r="11" fill="none"/><path d="M${n.x+d} ${n.y-1.5}v18" stroke="${n.c}" stroke-width="5" stroke-linecap="round"/></g>`).join('')+t(n.x,n.y-13,n.l,{s:14}),
   melasse:n=>`<rect x="${n.x-30}" y="${n.y-10}" width="60" height="20" rx="10" ${F}/><path d="M${n.x} ${n.y-6.5}q5.500 6.500 5.500 9a5.500 5.500 0 0 1-11 0q0-2.500 5.500-9Z" fill="#7a4a1c"/>`+t(n.x+(n.g?-36:36),n.y+5,n.l,{a:n.g?'end':'start'}),
   liquides:n=>[-11,11].map((d,i)=>`<rect x="${n.x+d-9}" y="${n.y-15}" width="18" height="30" rx="4" fill="#fff" stroke="${TR}" stroke-width="1.400"/><rect x="${n.x+d-7}" y="${n.y-(i?1:6)}" width="14" height="${i?14:19}" rx="2.500" fill="#d9a514"/>`).join('')+t(n.x,n.y-21,n.l,{s:12}),
@@ -75,27 +75,30 @@ m('BP1','bascule',50,176,GR,'BP1','La bascule','BP1',"Elle pèse les matières u
 m('BP2','bascule',141,176,GR,'BP2','La bascule','BP2',"Elle pèse les matières une par une, en suivant la formule.");
 m('BP3','bascule',239,176,FA,'BP3','La bascule','BP3',"Elle pèse les matières qui ne passent pas au broyage.");
 m('BP4','bascule',338,176,MI,'BP4','La petite bascule','BP4',"Elle pèse les matières qu'on met en petite quantité.");
-m('TC20','tc',95,240,GR,'TC20','Le transporteur','TC20',"Il ramasse ce qui tombe de BP1 et BP2, et l'emmène vers les élévateurs.",{w:160,h:36});
-m('TC21','tc',239,240,FA,'TC21','Le transporteur','TC21',"Il emmène ce qui tombe de BP3, sans passer par le broyage.",{w:70,h:36});
+m('TC20','tc',109,240,GR,'TC20','Le transporteur','TC20',"Il ramasse ce qui tombe de BP1 et BP2, et l'emmène vers les élévateurs.",{w:186,h:36});
+m('TC21','tc',243,240,FA,'TC21','Le transporteur','TC21',"Il emmène ce qui tombe de BP3, sans passer par le broyage.",{w:62,h:36});
 // 3. on monte
 const EL="Des godets remontent la matière tout en haut de l'usine. Ensuite, elle redescend toute seule.";
-m('EL20','elev',30,346,GR,'EL20',"L'élévateur",'EL20',EL,{h:74});
-m('EL21','elev',92,346,GR,'EL21',"L'élévateur",'EL21',EL,{h:74});
-m('EL10','elev',154,346,GR,'EL10',"L'élévateur",'EL10',EL,{h:74});
+m('EL20','elev',28,346,GR,'EL20',"L'élévateur",'EL20',EL,{h:74,v:1});
+m('EL21','elev',82,346,GR,'EL21',"L'élévateur",'EL21',EL,{h:74,v:1});
+m('EL10','elev',136,346,GR,'EL10',"L'élévateur",'EL10',EL,{h:74,v:1});
+m('EL01','elev',190,346,GR,'EL01',"L'élévateur des fosses",'EL01',"C'est celui des fosses 01 et 02. En cas de besoin, on l'emprunte pour renvoyer la matière dans une cellule de dosage.",{h:74,v:1});
 m('DR','dist',95,416,GR,'DR21  DR22  DR23','Les distributeurs','DR21, DR22 et DR23',"Ils tournent pour envoyer la matière dans le bon boisseau.",{w:160,h:26});
 // 4. broyage
 m('BTa','cellules',46,494,GR,'BT01 02','Les boisseaux d\'attente','BT01 et BT02',"La matière attend ici que le broyeur soit libre.",{w:42,h:44,k:2});
 m('BTb','cellules',145,494,GR,'BT05 à 08','Les boisseaux d\'attente','BT05 à BT08',"La matière attend ici que le broyeur soit libre.",{w:80,h:44,k:4});
-m('TAMB2','tamis',152,556,GR,'TAMB2','Le tamis','TAMB2',"Il trie avant le broyage : ce qui est déjà assez fin n'a pas besoin d'être broyé.");
+m('TAMB2','tamis',154,558,GR,'TAMB2','Le tamis','TAMB2',"Il trie avant le broyage : ce qui est déjà assez fin n'a pas besoin d'être broyé.");
 m('BR1','broyeur',25,622,GR,'BR1','Le broyeur','BR1',"Des marteaux cassent le grain jusqu'à ce qu'il passe à travers la grille.");
 m('BR2','broyeur',69,622,GR,'BR2','Le broyeur','BR2',"Des marteaux cassent le grain jusqu'à ce qu'il passe à travers la grille.");
+m('CD31','cellules',212,494,CO,'CD31','La cellule de colza','CD31',"Le stock de graines de colza. Il a son propre broyeur.",{w:22,h:44,k:1});
+m('BR5','broyeur',212,622,CO,'BR5','Le broyeur à colza','BR5',"Il broie la graine de colza à part. Ensuite, elle rejoint le reste pour aller en mélangeuse.");
 m('BR3','broyeur',122,622,GR,'BR3','Le broyeur','BR3',"Des marteaux cassent le grain jusqu'à ce qu'il passe à travers la grille.");
 m('BR4','cylindres',172,622,GR,'BR4','Le broyeur à cylindres','BR4',"Il écrase le grain entre des rouleaux. Plus ils sont serrés, plus c'est fin.");
 m('V30','tc',47,674,GR,'V30  V31','Les vis','V30 et V31',"Elles sortent la farine de dessous les broyeurs BR1 et BR2.",{w:76,h:36});
-m('TCB3','tc',147,674,GR,'TCB3','Le transporteur','TCB3',"Il sort la farine de dessous les broyeurs BR3 et BR4.",{w:80,h:36});
-m('D7','dist',268,494,FA,'D7','Le distributeur','D7',"Il choisit dans quel petit boisseau envoyer la matière.",{w:60,h:26});
-m('V34','cellules',246,570,FA,'V34 35','Les boisseaux d\'attente','V34 et V35',"Ils attendent pour partir en même temps que la farine du circuit 1.",{w:38,h:44,k:2});
-m('V36','cellules',294,570,FA,'V36 37','Les boisseaux d\'attente','V36 et V37',"Ils attendent pour partir en même temps que la farine du circuit 2.",{w:38,h:44,k:2});
+m('TCB3','tc',166,674,GR,'TCB3','Le transporteur','TCB3',"Il sort la farine de dessous les broyeurs BR3 et BR4.",{w:118,h:36});
+m('D7','dist',281,494,FA,'D7','Le distributeur','D7',"Il choisit dans quel petit boisseau envoyer la matière.",{w:60,h:26});
+m('V34','cellules',258,570,FA,'V34 35','Les boisseaux d\'attente','V34 et V35',"Ils attendent pour partir en même temps que la farine du circuit 1.",{w:38,h:44,k:2});
+m('V36','cellules',305,570,FA,'V36 37','Les boisseaux d\'attente','V36 et V37',"Ils attendent pour partir en même temps que la farine du circuit 2.",{w:38,h:44,k:2});
 // 5. on remonte, on attend
 m('EL30','elev',70,798,GR,'EL30',"L'élévateur",'EL30',EL,{h:74});
 m('EL31','elev',248,798,GR,'EL31',"L'élévateur",'EL31',EL,{h:74,g:1});
@@ -123,6 +126,7 @@ const BL="Il tourne et laisse passer l'aliment. Les morceaux trop gros partent d
 m('BLT1','blutoir',132,1356,ME,'BLT1','Le tamis rotatif','BLT1',BL,{w:60,h:28,g:1});
 m('BLT2','blutoir',258,1356,ME,'BLT2','Le tamis rotatif','BLT2',BL,{w:60,h:28});
 m('D40','dist',195,1408,ME,'D40','Le grand distributeur','D40',"Il envoie l'aliment dans le bon boisseau de presse.",{w:130,h:26});
+m('FAR','tc',330,1400,ME,'Farine TC45 46',"L'expédition farine",'TC45 et TC46',"Pour l'aliment qui part en farine : il ne passe pas par les presses.",{w:92,h:36});
 // 8. boisseaux et presses
 [['P01 P02 P04',3],['P06 P08',2],['P10 P12',2],['P14 P16',2],['P11 P13 P15',3],['P05 P07 P09',3]].forEach(([p,k],i)=>{ const x=34+i*64.4, l=p.split(' ');
   m('P'+(i+1),'cellules',x,1508,ME,'',`Les boisseaux de la ligne ${i+1}`,l.join(', '),"L'aliment attend ici avant de passer à la presse. 30 tonnes par boisseau.",{w:k*17,h:54,k,ps:l});
@@ -131,22 +135,23 @@ m('D40','dist',195,1408,ME,'D40','Le grand distributeur','D40',"Il envoie l'alim
 const T=[]; const p=(a,b,c,...q)=>T.push([a,b,c,q]);
 p('c1','BP1',GR,[50,124],[50,156]);p('c2','BP2',GR,[141,124],[141,156]);p('c3','BP3',FA,[239,124],[239,156]);p('c4','BP4',MI,[338,124],[338,156]);
 p('BP1','TC20',GR,[50,194],[50,234]);p('BP2','TC20',GR,[141,194],[141,234]);p('BP3','TC21',FA,[239,194],[239,234]);
-p('TC20','EL20',GR,[30,247],[30,309]);p('TC20','EL21',GR,[92,266],[92,309]);p('TC20','EL10',GR,[154,247],[154,309]);
-p('EL20','DR',GR,[30,383],[30,406]);p('EL21','DR',GR,[92,383],[92,406]);p('EL10','DR',GR,[154,383],[154,406]);
+p('TC20','EL20',GR,[28,247],[28,309]);p('TC20','EL21',GR,[82,247],[82,309]);p('TC20','EL10',GR,[136,247],[136,309]);p('TC20','EL01',GR,[190,247],[190,309]);
+p('EL20','DR',GR,[28,383],[28,406]);p('EL21','DR',GR,[82,383],[82,406]);p('EL10','DR',GR,[136,383],[136,406]);
 p('DR','BTa',GR,[46,426],[46,472]);p('DR','BTb',GR,[145,426],[145,472]);
 p('BTa','BR1',GR,[38,538],[38,568],[25,568],[25,586]);p('BTa','BR2',GR,[54,538],[54,568],[69,568],[69,586]);
-p('BTb','TAMB2',GR,[145,538],[145,547]);p('BTb','BR3',GR,[116,538],[116,586]);p('TAMB2','BR4',GR,[172,566],[172,586]);p('TAMB2','BR3',GR,[134,566],[134,586]);
+p('BTb','TAMB2',GR,[145,538],[145,543]);p('BTb','BR3',GR,[116,538],[116,586]);p('TAMB2','BR4',GR,[172,566],[172,586]);p('TAMB2','BR3',GR,[134,566],[134,586]);
 p('BR1','V30',GR,[25,639],[25,667]);p('BR2','V30',GR,[69,639],[69,667]);p('BR3','TCB3',GR,[122,639],[122,667]);p('BR4','TCB3',GR,[172,639],[172,667]);
-p('TC21','D7',FA,[266,247],[266,484]);p('D7','V34',FA,[246,504],[246,548]);p('D7','V36',FA,[290,504],[290,548]);
-p('V34','EL30',FA,[246,616],[246,718],[78,718],[78,761]);p('V36','EL31',FA,[294,616],[294,744],[254,744],[254,761]);
-p('V30','EL30',GR,[62,702],[62,761]);p('TCB3','EL31',GR,[147,702],[147,744],[242,744],[242,761]);
+p('TC21','D7',FA,[266,247],[266,460],[281,460],[281,484]);p('D7','V34',FA,[258,504],[258,548]);p('D7','V36',FA,[304,504],[304,548]);
+p('V34','EL30',FA,[258,616],[258,718],[78,718],[78,761]);p('V36','EL31',FA,[305,616],[305,744],[254,744],[254,761]);
+p('V30','EL30',GR,[62,702],[62,761]);p('CD31','BR5',CO,[212,538],[212,586]);p('BR5','V30',CO,[206,639],[206,653],[79,653],[79,667]);p('BR5','TCB3',CO,[216,639],[216,667]);p('TCB3','EL31',GR,[198,681],[198,744],[242,744],[242,761]);
 p('EL30','RAM1',GR,[70,835],[70,867]);p('EL31','RAM2',GR,[248,835],[248,867]);
 p('BP4','RAM24',MI,[338,194],[338,850],[318,850],[318,867]);p('BP4','RAM14',MI,[338,194],[338,850],[140,850],[140,867]);
 p('RAM1','MEL1',GR,[70,937],[70,1002]);p('RAM14','MEL1',MI,[140,937],[140,978],[112,978],[112,1002]);p('RAM2','MEL2',GR,[248,937],[248,978],[278,978],[278,1002]);p('RAM24','MEL2',MI,[318,937],[318,1002]);
 p('LIQ','MEL1','#d9a514',[174,1010],[138,1010]);p('LIQ','MEL2','#d9a514',[216,1010],[252,1010]);p('VES','MEL1',MI,[175,1050],[138,1050]);p('VES','MEL2',MI,[215,1050],[252,1050]);
 for(const [a,x,s] of [[1,88,-1],[2,302,1]]){ const o=a===1?['MEL1','TC40','MELS1','EL40','TC42','BLT1']:['MEL2','TC41','MELS3','EL41','TC43','BLT2'], X=a===1?132:258;
   p(o[0],o[1],ME,[x,1058],[x,1083]);p(o[1],o[2],ME,[x+s*26,1097],[x+s*26,1134]);p(o[2],o[3],ME,[x,1154],[x,1209]);p(o[3],o[4],ME,[x,1283],[x,1307]);p(o[4],o[5],ME,[X,1321],[X,1345]);p(o[5],'D40',ME,[X+s*-12,1367],[X+s*-12,1398]); }
-for(let i=1;i<=6;i++){ const x=34+(i-1)*64.4, d=195+(i-3.5)*19, y=1430+Math.abs(i-3.5)*-3+8; p('D40','P'+i,ME,[d,1418],[d,y],[x,y],[x,1481]); p('P'+i,'L'+i,ME,[x,1534],[x,1575]); }
+p('D40','FAR',ME,[254,1402],[286,1402]);
+for(let i=1;i<=6;i++){ const x=34+(i-1)*64.4, d=195+(i-3.5)*19, y=1439+Math.abs(i-3.5)*-3+8; p('D40','P'+i,ME,[d,1418],[d,y],[x,y],[x,1481]); p('P'+i,'L'+i,ME,[x,1534],[x,1575]); }
 const ETAGES=[[0,'Le stock'],[126,'On pèse'],[276,'On monte tout en haut'],[444,'On broie'],[728,'On remonte, puis on attend'],[950,'On mélange'],[1174,'On remonte, puis on tamise'],[1442,'Boisseaux et presses']];
 const HAUT=1650;
 function chemin(q){ let d='M'+q[0].join(' '); for(let i=1;i<q.length;i++){ const [x,y]=q[i], n=q[i+1]; if(!n){ d+=`L${x} ${y}`; break; }
@@ -156,7 +161,7 @@ $('vue').innerHTML=`<svg viewBox="0 0 390 ${HAUT}" font-family="Archivo,sans-ser
  ${T.map(([a,b,c,q],i)=>`<g class="t" data-i="${i}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${chemin(q)}" stroke="#f7f9f8" stroke-width="10"/><path d="${chemin(q)}" stroke="${c}" stroke-width="6"/><path class="g" d="${chemin(q)}" stroke="#fff" stroke-width="2.600"/></g>`).join('')}
  ${ETAGES.map(([y,n],i)=>`<g><rect y="${y}" width="390" height="27" fill="#dfe8e3"/>${t(12,y+18.5,`${i+1}. ${n}`,{a:'start',s:14.5,w:700,c:'#1d5a3e'})}</g>`).join('')}
  ${Object.values(N).map(n=>{ const w=Math.max(n.w,44)+8, h=n.h+12; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${D[n.d]({...n})}${n.ps?n.ps.map((l,i)=>t(n.x-n.w/2+17*(i+.5),n.y+n.h/2-(n.h-4),'',{})+`<text transform="translate(${n.x-n.w/2+17*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="12" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}
- ${[['TC42',98-49,1319,'end'],['TC43',292+49,1319,'start']].map(([l,x,y,a])=>t(x,y,l,{a})).join('')}
+ ${[['TC42',98-49,1319,'end'],['TC43',292+49,1319,'start']].map(([l,x,y,a])=>t(x,y,l,{a})).join('')}${t(209,402,'retour en',{s:12,w:550,c:'#5d6b64'})}${t(209,416,'cellule',{s:12,w:550,c:'#5d6b64'})}
 </svg>`;
 const avant=id=>[...new Set(T.filter(x=>x[1]===id).map(x=>x[0]))], apres=id=>[...new Set(T.filter(x=>x[0]===id).map(x=>x[1]))];
 function tout(id,f,s=new Set()){ f(id).forEach(x=>{ if(!s.has(x)){ s.add(x); tout(x,f,s); } }); return s; }
