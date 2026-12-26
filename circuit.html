@@ -146,35 +146,36 @@ function ligne(k){
   suit('DI',y+14); bas=y+34; y+=52;
   m('CV','cellules',X,y+32,ME,'CV et CE','Les cellules','CV et CE',"L'aliment fini attend ici avant d'être chargé dans les camions.",{w:150,h:54,k:7}); suit('CV',y+6); y+=92; HAUT=y;
 }
-// Vue en largeur : 3 lignes l'une sous l'autre, les mêmes machines les unes sous les autres
-const COLS=[['P',88],['TR',66],['AL',60],['MA',72],['RE',60],['PR',86],['FR',66],['EM',56],['TC',62],['EL',50],['TA',76],['EN',70],['DI',60],['CV',90]], GX=44, GL=1006;
-const CX={}; COLS.reduce((x,[k,w])=>(CX[k]=x+w/2-(k==='PR'?9:0),x+w),GX);
-const BANDES=[['P','P','Boisseaux'],['TR','RE','On prépare la farine'],['PR','PR','On presse'],['FR','EM','On refroidit'],['TC','TA','On remonte et on tamise'],['EN','EN','On enrobe'],['DI','CV','Vers les cellules']];
-const PET={ // échelle, demi-largeur occupée, taille d'origine
-  AL:[1,24,{w:48}],MA:[.56,31],RE:[1,24,{w:48}],PR:[.74,23],FR:[.66,28],EM:[.9,17],TC:[1,25,{w:50}],EL:[1,13,{h:62}],TA:[.62,29],EN:[1,28,{w:56}],DI:[1,27,{w:54}],CV:[1,40,{w:80,h:46,k:6}],TR:[.8,20]};
+// Vue en largeur, comme sur les écrans : 3 lignes côte à côte. Ça descend à gauche, ça remonte par l'élévateur, ça redescend à droite.
+const GL=1006, LC=335, XA=122, XE=200, XB=264;
+const PET={ // x, y, échelle, demi-hauteur, options
+  TR:[XA,108,.72,17],AL:[XA,143,1,9,{w:46}],MA:[XA,171,.56,9],RE:[XA,199,1,9,{w:46}],PR:[XA,239,.74,23],FR:[XA,303,.64,27],EM:[XA,353,.9,15],TC:[138,389,1,7,{w:90}],
+  EL:[XE,224,1,0,{h:368}],TC2:[XB-6,46,1,7,{w:62}],TA:[XB,92,.62,9],EN:[XB,170,1,10,{w:58}],DI:[XB,254,1,10,{w:62}],CV:[XB+16,338,1,35,{w:84,h:70,k:5}]};
 let decor='';
 function trois(ls){
-  const NN={}, TT=[], H=125; decor=''; HAUT=26+H*3;
-  decor+=BANDES.map(([a,b,n],i)=>{ const w=k=>COLS.find(c=>c[0]===k)[1], d=k=>k==='PR'?9:0, x=CX[a]+d(a)-w(a)/2, x2=CX[b]+d(b)+w(b)/2; return `<rect x="${x}" y="0" width="${x2-x}" height="${HAUT}" fill="${i%2?'#eef3f0':'#f7f9f8'}"/><rect x="${x}" y="0" width="${x2-x}" height="24" fill="${i%2?'#d5e1da':'#dfe8e3'}"/>`+t((x+x2)/2,17,n,{s:13.5,w:700,c:'#1d5a3e'}); }).join('');
+  const NN={}, TT=[]; decor='';
   ls.forEach((k,i)=>{
-    N={};T=[];ETAGES=[];SUITE=[]; ligne(k); const O=N, y=26+H*i+66, id=x=>k+x, haut=y-55;
-    if(i) decor+=`<path d="M0 ${26+H*i}h${GL}" stroke="#c6d2cb" stroke-width="1.500"/>`;
-    decor+=`<rect x="6" y="${y-18}" width="30" height="36" rx="8" fill="#1d5a3e"/>`+t(21,y+7,k,{s:20,w:750,c:'#fff'});
-    const S=SUITE.filter(x=>x!=='TC2'), bord={};
-    const pose=(key,o)=>{ const n=O[key]; NN[id(key)]={...n,id:id(key),etq:null,mil:0,ps:null,l:'',...o}; };
-    S.forEach(key=>{ const n=O[key], x=CX[key];
-      if(key==='P'){ const np=n.ps.length, w=np*19; pose('P',{x:O.P03?x-10:x,y,w,h:62,ps:n.ps}); bord.P=(O.P03?x-10:x)+w/2; if(O.P03) pose('P03',{x:x+32,y,w:19,h:62,ps:['P03']}); if(O.P03) bord.P=x+42; return; }
-      const [e,b,o={}]=PET[key]; pose(key,{x,y,...o,ech:e}); bord[key]=b;
-      NN[id(key)].leg=key==='TA'?n.code:key==='PR'||key==='FR'||key==='EM'||key==='EN'?'':key==='TR'?n.code.split(' et ')[0]:key==='CV'?'CV et CE':n.code; });
-    if(O.LI) pose('LI',{x:CX.MA+16,y:y-32,ech:.62}); if(O.VA) pose('VA',{x:CX.MA-15,y:y-31,ech:.85});
-    if(O.LQ) pose('LQ',{x:O.EN?CX.EN+(O.TL?14:0):CX.EN+14,y:y-32,ech:.62}); if(O.TL) pose('TL',{x:CX.EN-16,y:y-32,h:30,w:16,ech:.9});
-    S.slice(1).forEach((b,j)=>{ const a=S[j], x1=a==='P'?bord.P:CX[a]+bord[a], x2=CX[b]-bord[b]; TT.push([id(a),id(b),ME,[[x1+3,y],[x2-3,y]]]); });
-    if(O.P03) TT.push([id('P03'),id('TR'),RF,[[0,0]]]);
-    for(const [a,b,c] of [['LI','MA',LI],['VA','MA',AI],['LQ',O.EN?'EN':'DI',LI],['TL','DI','#9aa7a0']]) if(O[a]) TT.push([id(a),id(b),c,[[0,0]]]);
-    TT.push([id('TA'),id('TR'),RF,[[CX.TA-14,y-12],[CX.TA-14,haut],[CX.TR,haut],[CX.TR,y-21]],1]);
-    if(O.EM) TT.push([id('TA'),id('EM'),RF,[[CX.TA-27,y+7],[CX.TA-27,y+52],[CX.EM,y+52],[CX.EM,y+18]],1]);
+    N={};T=[];ETAGES=[];SUITE=[]; ligne(k); const O=N, S=SUITE, X=i*(LC+.5), id=x=>k+x;
+    decor+=`<rect x="${X}" y="0" width="${LC}" height="430" fill="${i%2?'#eef3f0':'#f7f9f8'}"/><rect x="${X}" y="0" width="${LC}" height="25" fill="${i%2?'#d5e1da':'#dfe8e3'}"/>`+t(X+LC/2,18,'Ligne '+k,{s:16,w:750,c:'#1d5a3e'});
+    const pose=(key,x,y,o)=>{ const n=O[key]; NN[id(key)]={...n,id:id(key),etq:null,mil:0,ps:null,l:'',x:X+x,y,...o}; };
+    const pt=q=>q.map(([x,y])=>[X+x,y]), lie=(a,b,c,q,re)=>TT.push([id(a),id(b),c,pt(q),re]);
+    pose('P',XA,58,{w:O.P.ps.length*18,h:54,ps:O.P.ps}); if(O.P03){ pose('P03',XA+48,58,{w:18,h:54,ps:['P03']}); lie('P03','TR',RF,[[XA+48,85],[XA+48,99],[XA+20,99]]); }
+    S.slice(1).forEach(key=>{ const [x,y,e,,o={}]=PET[key], n=O[key], code=key==='TR'?n.code.split(' et ')[0]:key==='CV'?'CV et CE':n.code; pose(key,x,y,{...o,ech:e});
+      if(key==='DI') NN[id(key)].l=n.code; else if(!/PR|FR|EM|EN/.test(key)&&code) NN[id(key)].leg=[code,...(key==='EL'?[X+x,424,'middle']:key==='CV'?[X+x,y+51,'middle']:key==='TA'?[X+x+9,y+25,'start']:key==='TC'?[X+x-6,y+22,'middle']:key==='TC2'?[X+x+35,y+5,'start']:[X+x-37,y+5,'end'])]; });
+    if(O.LI) pose('LI',XA+46,146,{ech:.62}); if(O.VA) pose('VA',XA+46,175,{ech:.8});
+    if(O.LQ) pose('LQ',XB+52,170,{ech:.75}); if(O.TL) pose('TL',XB+46,212,{h:32,w:18,ech:.9});
+    const bas=q=>q==='P'?85:PET[q][1]+PET[q][3], haut=q=>PET[q][1]-PET[q][3];
+    S.slice(1).forEach((b,j)=>{ const a=S[j];
+      if(b==='EL') lie(a,b,ME,[[XE-20,395],[XE-20,402],[XE-12,402]]);
+      else if(a==='EL') b==='TC2'?lie(a,b,ME,[[XE+10,46],[XB-36,46]]):lie(a,b,ME,[[XE+10,46],[XB,46],[XB,haut(b)]]);
+      else { const x=/TA|EN|DI|CV/.test(b)?XB:XA; lie(a,b,ME,[[x,bas(a)],[x,haut(b)]]); } });
+    for(const [a,b,c] of [['LI','MA',LI],['VA','MA',AI]]) if(O[a]) lie(a,b,c,[[0,0]]);
+    if(O.LQ) O.EN?lie('LQ','EN',LI,[[XB+39,170],[XB+30,170]]):lie('LQ','DI',LI,[[XB+39,170],[XB+14,170],[XB+14,244]]);
+    if(O.TL) lie('TL','DI','#9aa7a0',[[XB+46,228],[XB+46,236],[XB+20,236],[XB+20,244]]);
+    lie('TA','TR',RF,[[XB-29,90],[224,90],[224,112],[XA+20,112]],1);
+    if(O.EM) lie('TA','EM',RF,[[XB-16,100],[XB-16,122],[228,122],[228,353],[XA+18,353]],1);
   });
-  N=NN; T=TT; ETAGES=[]; SUITE=[]; HAUT=26+H*3;
+  N=NN; T=TT; ETAGES=[]; SUITE=[]; HAUT=430;
 }
 function refus(){
   ETAGES=[[0,"D'où ils viennent"],[138,'Les vis les emmènent'],[262,'Ils attendent'],[392,'On les repasse']]; HAUT=560;
@@ -210,7 +211,7 @@ function ouvrir(o){
  ${ETAGES.map(([y],i)=>i%2?`<rect y="${y}" width="390" height="${(ETAGES[i+1]?.[0]||HAUT)-y}" fill="#eef3f0"/>`:'').join('')}
  ${[...T.keys()].sort((a,b)=>(T[b][4]||0)-(T[a][4]||0)).map(i=>{ const [,,c,q,re]=T[i]; if(q.length<2) return ''; const d=chemin(q); return `<g class="t" data-i="${i}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#f7f9f8" stroke-width="${re?7:10}"/><path d="${d}" stroke="${c}" stroke-width="${re?3.4:6}"/>${re?'':`<path class="g" d="${d}" stroke="#fff" stroke-width="2.600"/>`}${re?fleche(q,c):''}</g>`; }).join('')}
  ${ETAGES.map(([y,n],i)=>`<g><rect y="${y}" width="390" height="27" fill="#dfe8e3"/>${t(28,y+18.5,`${i+1}. ${n}`,{a:'start',s:14.5,w:700,c:'#1d5a3e'})}</g>`).join('')}
- ${Object.values(N).map(n=>{ const pt=n.ech, w=pt?(/VA|LI|LQ|TL/.test(n.id)?26:Math.max(n.w*pt,40)+6):Math.max(n.w,G?20:44)+(G?4:8), h=pt?(/VA|LI|LQ|TL/.test(n.id)?30:Math.max(n.h*pt,34)+8):Math.max(n.h,36)+8; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${pt&&pt!==1?`<g transform="translate(${n.x} ${n.y}) scale(${pt}) translate(${-n.x} ${-n.y})">${D[n.d]({...n})}</g>`:D[n.d]({...n})}${n.leg?t(n.x,n.y+44,n.leg,{s:13}):''}${n.etq?t(...n.etq,{a:n.mil?'middle':'start'}):''}${n.ps?n.ps.map((l,i)=>`<text transform="translate(${n.x-n.w/2+n.w/n.ps.length*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="13" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}</svg>`;
+ ${Object.values(N).map(n=>{ const pt=n.ech, w=pt?(/VA|LI|LQ|TL/.test(n.id)?26:Math.max(n.w*pt,40)+6):Math.max(n.w,G?20:44)+(G?4:8), h=pt?(/VA|LI|LQ|TL/.test(n.id)?30:Math.max(n.h*pt,34)+8):Math.max(n.h,36)+8; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${pt&&pt!==1?`<g transform="translate(${n.x} ${n.y}) scale(${pt}) translate(${-n.x} ${-n.y})">${D[n.d]({...n})}</g>`:D[n.d]({...n})}${n.leg?t(n.leg[1],n.leg[2],n.leg[0],{s:13.5,a:n.leg[3]}):''}${n.etq?t(...n.etq,{a:n.mil?'middle':'start'}):''}${n.ps?n.ps.map((l,i)=>`<text transform="translate(${n.x-n.w/2+n.w/n.ps.length*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="13" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}</svg>`;
   $('vue').scrollTop=0; const s=$('s');
   s.addEventListener('click',e=>{ const g=e.target.closest('.m'); if(g) montrer(g.dataset.id); else if(sel&&!suivi) fermer(); });
   s.addEventListener('keydown',e=>{ const g=e.target.closest('.m'); if(g&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); montrer(g.dataset.id); } });
