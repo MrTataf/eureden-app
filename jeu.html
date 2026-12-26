@@ -42,7 +42,7 @@
   </div>
   <button class="btn" id="jouer">▶ Jouer</button>
   <div class="record" id="recordAccueil"></div>
-  <button class="lien" onclick="location.href='./'">‹ Retour à l'appli</button>
+  <button class="lien" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'">‹ Retour à l'appli</button>
 </div>
 
 <div class="ecran cache" id="fin">
@@ -52,7 +52,7 @@
   <p class="sous" id="finDetail"></p>
   <div class="record" id="finRecord"></div>
   <button class="btn" id="rejouer">↻ Rejouer</button>
-  <button class="lien" onclick="location.href='./'">‹ Retour à l'appli</button>
+  <button class="lien" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'">‹ Retour à l'appli</button>
 </div>
 
 <script>

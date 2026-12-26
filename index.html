@@ -1346,7 +1346,7 @@ b,strong{font-weight:650}
     <li data-m="videos"><button onclick="aller('videos')"><span class="e">🎬</span>Vidéos</button></li>
     <li data-m="actus"><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
-    <li class="seulAdmin cache"><button onclick="location.href='jeu.html'"><span class="e">🎮</span>Jeu : Granulés Express</button></li>
+    <li class="seulAdmin cache"><button onclick="noterOu();location.href='jeu.html'"><span class="e">🎮</span>Jeu : Granulés Express</button></li>
 
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
@@ -1829,7 +1829,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 64;
+const VERSION = 65;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -1994,7 +1994,7 @@ async function chargerMoi(){
   if(vraiAdmin && vueClassique()){ moi.est_admin=false; moi.droit_formules=false; moi.droit_contenu=false; moi.droit_planning=false; }
   remplirProfil(); dernierSignal=0; presence(); majAlertes(); majAnnonces(); majHeuresAccueil(); dessinerTuilesAccueil(); chargerTuilesAccueil(); chargerOrdreMenu(); chargerRubriques(); envoyerResultatsSimus(); noterAppareil(); majEtatNotif(); setTimeout(verifNuitFerie,1500); if(location.hash) setTimeout(()=>ouvrirDepuisLien(location.hash),300);
   $('connexion').style.display='none'; $('app').classList.add('vu');
-  aller('accueil'); maj(); recevoirPartage();
+  aller('accueil'); maj(); recevoirPartage(); revenirOu();
   try{ if(sessionStorage.getItem('ouvrirAdmin')){ sessionStorage.removeItem('ouvrirAdmin'); aller('admin'); } }catch(e){}
 }
 
@@ -4585,7 +4585,21 @@ function noterAppareil(){
   const app=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
   noter('appareil', (app?'app':'nav')+':'+os);
 }
+// On quitte l'appli pour une de ses pages (schéma, simulateur, plan) : on note où on en était, pour y revenir au retour
+function noterOu(){ try{ sessionStorage.setItem('eu_ou',JSON.stringify({v:vueCourante, pile:pileVues, si:siCat, rub:rubCourante, th:fiTheme, y:window.scrollY, t:Date.now()})); }catch(e){} }
+function revenirOu(){
+  let m=null; try{ m=JSON.parse(sessionStorage.getItem('eu_ou')); sessionStorage.removeItem('eu_ou'); }catch(e){}
+  if(!m || Date.now()-m.t>432e5 || location.search || location.hash || !$(m.v)?.classList.contains('vue') || m.v==='accueil') return;
+  if(m.v==='fiches') ouvrirFiches(m.rub);
+  aller(m.v, true); pileVues=m.pile||[];
+  if(m.v==='simus' && m.si && SIMUS[m.si]){ siCat=m.si; afficherSimus(); }
+  if(m.v==='fiches' && m.th!==null) ouvrirTheme(m.th);
+  requestAnimationFrame(()=>window.scrollTo(0,m.y||0));
+}
+document.addEventListener('click',e=>{ if(e.target.closest('a[href$=".html"]')) noterOu(); });
+window.addEventListener('pageshow',e=>{ if(e.persisted) try{ sessionStorage.removeItem('eu_ou'); }catch(x){} });
 async function lancerSimu(url){
+  noterOu();
   await Promise.race([noter('simu', url.replace(/\.html.*$/,'')), new Promise(r=>setTimeout(r,800))]);
   location.href=url+'?v='+Date.now().toString(36);
 }
@@ -5514,13 +5528,13 @@ function retourApp(){
   if($('lecteurVideo')?.classList.contains('vu')){ fermerVideo(); return true; }
   if(vueCourante==='consignes' && csPile.length>1){ csRetour(); return true; }
   if(vueCourante==='fiches' && aBoutons() && fiTheme!==null){ ouvrirTheme(null); return true; }
+  if(vueCourante==='simus' && siCat){ siCat=null; afficherSimus(); window.scrollTo(0,0); return true; }
   if(pileVues.length){ aller(pileVues.pop(), true); return true; }
   if(vueCourante!=='accueil'){ aller('accueil', true); return true; }
   return false;
 }
 try{
-  history.replaceState({racine:1}, '');
-  history.pushState({garde:1}, '');
+  if(!history.state?.garde){ history.replaceState({racine:1}, ''); history.pushState({garde:1}, ''); }   // déjà là quand on revient d'un schéma
   window.addEventListener('popstate', ()=>{
     if(!$('app').classList.contains('vu')) return;          // écran de connexion : on laisse sortir
     if(retourApp()) history.pushState({garde:1}, '');

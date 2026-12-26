@@ -37,7 +37,7 @@ h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:v
 </head>
 <body>
 <div id="page">
-  <header><button aria-label="Retour à l'appli" onclick="location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le circuit de la réception</h1><small>Du camion à la cellule</small></div></header>
+  <header><button aria-label="Retour à l'appli" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le circuit de la réception</h1><small>Du camion à la cellule</small></div></header>
   <div id="vue"></div>
   <div id="bas"></div>
 </div>

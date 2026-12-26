@@ -49,7 +49,7 @@ header>div{flex:1;min-width:0}header #sens{width:auto;height:44px;display:flex;a
 </head>
 <body>
 <div id="page">
-  <header><button aria-label="Retour à l'appli" onclick="location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le circuit des presses</h1><small id="sous"></small></div><button id="sens" onclick="tourner()"></button></header>
+  <header><button aria-label="Retour à l'appli" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le circuit des presses</h1><small id="sous"></small></div><button id="sens" onclick="tourner()"></button></header>
   <div id="onglets"></div>
   <div id="vue"></div>
   <div id="bas"></div>
