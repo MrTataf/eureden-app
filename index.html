@@ -1815,7 +1815,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 45;
+const VERSION = 46;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4729,7 +4729,7 @@ function dessinerUrgence(l){
   $('fiCorps').dataset.vue='';
   $('fiCorps').innerHTML=`<h3 class="fi-dossier">1. Appelle les secours</h3>
     <div class="ur-gros">${gros('15','SAMU')}${gros('18','Pompiers')}${gros('112','Toutes urgences')}${gros('17','Gendarmerie')}</div>
-    <div class="ur-dire"><b>Ce que tu dis</b><ul><li>Où : usine Eureden, à Saint-Allouestre (56), et l'endroit exact dans l'usine</li><li>Ce qui s'est passé</li><li>Combien de blessés, et de quoi tu as besoin</li></ul>Ne raccroche pas avant qu'on te le dise.</div>
+    <div class="ur-dire"><b>Ce que tu dis</b><ul><li>Où : <b>usine Eureden, ZI de Port Louis, 56500 Saint-Allouestre</b>, et l'endroit exact dans l'usine</li><li>Ce qui s'est passé</li><li>Combien de blessés, et de quoi tu as besoin</li></ul>Ne raccroche pas avant qu'on te le dise.</div>
     <h3 class="fi-dossier">2. Préviens ton responsable</h3>
     <div class="fi-groupe">${ligne('02 52 37 01 24','Il ne répond pas ?','Numéro Eureden, jour et nuit')}</div>
     <h3 class="fi-dossier">Gaz et électricité</h3>
