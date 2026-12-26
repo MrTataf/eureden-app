@@ -69,79 +69,75 @@ const BL2='#4c9ac4';
 Object.assign(D,{
   camion:n=>`<rect x="${n.x-17}" y="${n.y-24}" width="34" height="33" rx="2.500" fill="#fff" stroke="${TR}" stroke-width="1.500"/><path d="M${n.x} ${n.y-24}v33M${n.x-4} ${n.y-9}v5M${n.x+4} ${n.y-9}v5" stroke="${TR}" stroke-width="1.500"/><rect x="${n.x-17}" y="${n.y+9}" width="34" height="5" rx="1" fill="${TR}"/><path d="M${n.x-15} ${n.y+11.500}h4M${n.x+11} ${n.y+11.500}h4" stroke="#e2574c" stroke-width="3"/><path d="M${n.x-14} ${n.y+14}v6M${n.x+14} ${n.y+14}v6" stroke="#15211b" stroke-width="6"/><path d="M${n.x-31} ${n.y+21}h62" stroke="${TR}" stroke-width="2.500"/><path d="M${n.x-24} ${n.y+22}h48l-9 15h-30Z" fill="${n.c}" stroke="${TR}" stroke-width="1.400"/>`+t(n.x,n.y-31,n.l),
   citerne:n=>`<rect x="${n.x-32}" y="${n.y-20}" width="50" height="27" rx="13" fill="#fff" stroke="${TR}" stroke-width="1.500"/><path d="M${n.x-18} ${n.y-19.500}v26M${n.x-6} ${n.y-19.500}v26M${n.x+6} ${n.y-19.500}v26" stroke="${TR}" stroke-width="1.100" opacity=".5"/><path d="M${n.x+20} ${n.y+10}v-24h8q6 0 7 10v14Z" fill="${n.c}" stroke="${TR}" stroke-width="1.400" stroke-linejoin="round"/><path d="M${n.x-33} ${n.y+10}h68" stroke="${TR}" stroke-width="3"/>${[-24,-12,27].map(d=>`<circle cx="${n.x+d}" cy="${n.y+14}" r="5.500" fill="#15211b"/><circle cx="${n.x+d}" cy="${n.y+14}" r="2" fill="#fff"/>`).join('')}`+t(n.x,n.y-31,n.l),
-  aimant:n=>`<path d="M${n.x-11} ${n.y-10}h8v9a3 3 0 0 0 6 0v-9h8v9a11 11 0 0 1-22 0Z" fill="#cf4a2c" stroke="${TR}" stroke-width="1.300"/><path d="M${n.x-11} ${n.y-10}h8v5h-8ZM${n.x+3} ${n.y-10}h8v5h-8Z" fill="#fff" stroke="${TR}" stroke-width="1.300"/>`+t(n.x+17,n.y+5,n.l,{a:'start'}),
-  nettoyeur:n=>`<path d="M${n.x-40} ${n.y-14}h80v12h-6l-6 14h-10l-6-14h-4l-6 14h-10l-6-14h-4l-6 14h-10l-6-14h-6Z" transform="translate(0 1)" ${F}/><path class="g" d="M${n.x-34} ${n.y-7}h68" stroke="${n.c}" stroke-width="4.500" stroke-linecap="round"/>`+t(n.x+46,n.y+3,n.l,{a:'start'}),
+  bigbag:n=>`<path d="M${n.x-13} ${n.y-13}q-3-9 2-12M${n.x+13} ${n.y-13}q3-9-2-12" fill="none" stroke="${TR}" stroke-width="2.400"/><path d="M${n.x-15} ${n.y-13}h30q3 17 0 33h-30q-3-16 0-33Z" fill="#fff" stroke="${TR}" stroke-width="1.500" stroke-linejoin="round"/><path d="M${n.x-15} ${n.y-1}h30" stroke="${n.c}" stroke-width="5"/>`+t(n.x,n.y-33,n.l),
+  usine:n=>`<path d="M${n.x-16} ${n.y+28}v-34l11 8v-8l11 8v-26h9v52Z" fill="${n.c}" stroke="${TR}" stroke-width="1.400" stroke-linejoin="round"/><path d="M${n.x-10} ${n.y+14}h5M${n.x-1} ${n.y+14}h5M${n.x-10} ${n.y+21}h5M${n.x-1} ${n.y+21}h5" stroke="#fff" stroke-width="3"/>`,
+  nettoyeur:n=>`<path d="M${n.x-40} ${n.y-14}h80v12h-6l-6 14h-10l-6-14h-4l-6 14h-10l-6-14h-4l-6 14h-10l-6-14h-6Z" transform="translate(0 1)" ${F}/><path class="g" d="M${n.x-34} ${n.y-7}h68" stroke="${n.c}" stroke-width="4.500" stroke-linecap="round"/>`+t(n.x-3,n.y+31,n.l),
 });
 const N={}, m=(id,d,x,y,c,l,nom,code,txt,o={})=>N[id]={id,d,x,y,c,l,nom,code,txt,w:50,h:50,...o};
 const EL="Des godets remontent la matière tout en haut. Ensuite, elle redescend toute seule.";
 // 1. les camions
-m('F3','camion',44,86,GR,'Fosse 3','La fosse','Fosse 3',"Le camion vide sa benne au-dessus de la fosse. Quand le feu est vert, il peut avancer.",{w:62,h:76});
-m('F1','camion',132,86,GR,'Fosse 1','La fosse','Fosse 1',"Le camion vide sa benne au-dessus de la fosse. Quand le feu est vert, il peut avancer.",{w:62,h:76});
-m('F2','camion',210,86,GR,'Fosse 2','La fosse','Fosse 2',"Le camion vide sa benne au-dessus de la fosse. Quand le feu est vert, il peut avancer.",{w:62,h:76});
-m('CI','citerne',338,86,MI,'Citerne','Le camion-citerne','',"Il ne vide pas en fosse. Il se branche sur un tuyau et souffle la matière jusque dans la cellule.",{w:72,h:46});
+const FO="Le camion vide sa benne au-dessus de la fosse.";
+m('F1','camion',88,86,GR,'Fosse 1','La fosse','Fosse 1',FO,{w:62,h:76});
+m('F2','camion',190,86,GR,'Fosse 2','La fosse','Fosse 2',FO,{w:62,h:76});
+m('CI','citerne',299,86,MI,'Camion pulvé','Le camion pulvé','',"Il ne vide pas en fosse. Il se branche sur un tuyau et souffle la matière jusque dans la cellule.",{w:72,h:46});
+m('BB','bigbag',368,88,'#8d9a93','Bigbag','Le bigbag','',"Le talc arrive en bigbag. Il est soufflé jusque dans sa cellule.",{w:34,h:44});
 // 2. sous les fosses
-m('TC3','tc',44,176,GR,'TC Cécable','Le transporteur','TC Cécable',"Il ramasse la matière sous la fosse 3.",{w:66,h:36});
-m('TC01','tc',132,176,GR,'TC01','Le transporteur','TC01',"Il ramasse la matière sous la fosse 1.",{w:62,h:36});
-m('TC02','tc',210,176,GR,'TC02','Le transporteur','TC02',"Il ramasse la matière sous la fosse 2.",{w:62,h:36});
-m('MG1','aimant',132,226,GR,'MG1',"L'aimant",'MG1',"Il retient les morceaux de fer, avant qu'ils abîment les machines.",{w:40,h:28});
-m('MG2','aimant',210,226,GR,'MG2',"L'aimant",'MG2',"Il retient les morceaux de fer, avant qu'ils abîment les machines.",{w:40,h:28});
+m('TC01','tc',88,176,GR,'TC01','Le transporteur','TC01',"Il ramasse la matière sous la fosse 1.",{w:70,h:36});
+m('TC02','tc',190,176,GR,'TC02','Le transporteur','TC02',"Il ramasse la matière sous la fosse 2.",{w:70,h:36});
 // 3. on monte
-m('E6','elev',44,328,GR,'E6',"L'élévateur",'E6',EL+" Il reprend aussi ce qui vient du silo Cécable.",{h:74});
-m('EL01','elev',132,328,GR,'EL01',"L'élévateur",'EL01',EL,{h:74});
-m('EL02','elev',210,328,GR,'EL02',"L'élévateur",'EL02',EL,{h:74});
+m('EL01','elev',88,290,GR,'EL01',"L'élévateur",'EL01',EL,{h:74});
+m('EL02','elev',190,290,GR,'EL02',"L'élévateur",'EL02',EL,{h:74});
 // 4. on choisit
-m('TC08','tc',44,426,GR,'TC08','Le transporteur','TC08',"Il emmène la matière de la fosse 3 vers les silos ou les cellules.",{w:62,h:36});
-m('D01','dist',132,426,GR,'D01','Le distributeur','D01',"Il tourne pour envoyer la matière au bon endroit.",{w:62,h:26});
-m('D02','dist',210,426,GR,'D02','Le distributeur','D02',"Il tourne pour envoyer la matière au bon endroit.",{w:62,h:26});
-m('NET','nettoyeur',246,500,BL2,'NET01','Le nettoyeur','NET01',"Il nettoie le grain si besoin. Les déchets partent dans un bac.",{w:84,h:36});
-const X=[36,100,165,230,295,356];
-m('A','dist',X[0],578,GR,'D07 D08','Les distributeurs','D07 et D08',"Ils remplissent les grands silos.",{w:62,h:26});
-m('B','dist',X[1],578,GR,'D03','Le distributeur','D03',"Il remplit CD01 à CD08, et aussi CD61 et CD62. TC03 et TC04 lui apportent la matière.",{w:52,h:26});
-m('C','dist',X[2],578,GR,'D04 D05','Les distributeurs','D04 et D05',"Ils remplissent les cellules du milieu.",{w:62,h:26});
-m('Q','dist',X[3],578,GR,'D15','Le distributeur','D15',"Il remplit les cellules CD25 à CD29.",{w:52,h:26});
-m('TC23','tc',X[4],574,ME,'TC23','Le transporteur','TC23',"Il emmène directement vers les cellules de produits finis, sans passer par la fabrication.",{w:54,h:36});
-m('G','dist',X[5],578,MI,'D16 à 19','Les distributeurs','D16 à D19',"Ils envoient dans la bonne cellule ce que la citerne souffle.",{w:62,h:26});
+const DD="Il tourne pour envoyer la matière au bon endroit.";
+m('D01','dist',88,388,GR,'D01','Le distributeur','D01',DD,{w:66,h:26}); m('D02','dist',190,388,GR,'D02','Le distributeur','D02',DD,{w:84,h:26});
+m('NET','nettoyeur',258,462,BL2,'NET01','Le nettoyeur','NET01',"Il nettoie certaines matières premières. Les déchets partent dans un bac.",{w:84,h:36});
+m('A','dist',32,540,GR,'D07 08','Les distributeurs','D07 et D08',"Ils remplissent les grands silos.",{w:54,h:26});
+m('B','dist',88,540,GR,'D03','Le distributeur','D03',"Il remplit CD01 à CD08, et aussi CD61 et CD62. TC03 et TC04 lui apportent la matière.",{w:50,h:26});
+m('C','dist',146,540,GR,'D04 05','Les distributeurs','D04 et D05',"Ils remplissent les cellules du milieu.",{w:56,h:26});
+m('Q','dist',203,540,GR,'D15','Le distributeur','D15',"Il remplit les cellules CD25 à CD29.",{w:46,h:26});
+m('TC23','tc',271,536,ME,'TC23','Le transporteur','TC23',"Il expédie vers les cellules CV, ou vers une autre usine : UMR. La matière ne passe pas par la fabrication.",{w:64,h:36});
+m('G','dist',334,540,MI,'D16 à 19','Les distributeurs','D16 à D19',"Ils envoient dans la bonne cellule ce que le camion souffle.",{w:56,h:26});
 // 5. on stocke
-const CD="La matière attend ici d'être pesée au dosage.";
-m('S','cellules',X[0],684,GR,'S01 à 08','Les grands silos','S01 à S08',"Le gros stock de matières premières.",{w:54,h:72,k:3});
-m('K1','cellules',X[1],684,GR,'CD01 à 08','Les cellules','CD01 à CD08',CD,{w:52,h:72,k:4,vers:1});
-m('K2','cellules',X[2],684,GR,'CD09 à 31','Les cellules','CD09 à CD24, 30 et 31',CD,{w:56,h:72,k:5,vers:1});
-m('K3','cellules',X[3],684,GR,'CD25 à 29','Les cellules','CD25 à CD29',CD,{w:52,h:72,k:4,vers:1});
-m('K5','cellules',X[4],684,ME,'CV et CE','Les produits finis','CV et CE',"Ce qui arrive ici est prêt à partir, en camion ou en sacs.",{w:52,h:72,k:4});
-m('K4','cellules',X[5],684,MI,'CD33 à 60','Les cellules','CD33 à CD60',CD+" CD53, 54, 59 et 60 ont leur propre tuyau.",{w:56,h:72,k:5,vers:1});
+const CD="La matière attend ici d'être pesée au dosage.", L2=(id,a,b)=>N[id].l2=[a,b];
+m('S','cellules',32,646,GR,'','Les grands silos','S01 à S08',"Le gros stock de matières premières.",{w:48,h:72,k:3}); L2('S','S01','à 08');
+m('K1','cellules',88,646,GR,'','Les cellules','CD01 à CD08',CD,{w:46,h:72,k:4,vers:1}); L2('K1','CD01','à 08');
+m('K2','cellules',146,646,GR,'','Les cellules','CD09 à CD24, 30 et 31',CD,{w:50,h:72,k:4,vers:1}); L2('K2','CD09','à 31');
+m('K3','cellules',203,646,GR,'','Les cellules','CD25 à CD29',CD,{w:46,h:72,k:4,vers:1}); L2('K3','CD25','à 29');
+m('K5','cellules',252,646,ME,'','Les cellules','CV',"Ce qui arrive ici est prêt à être chargé dans les camions.",{w:36,h:72,k:3}); L2('K5','CV','');
+m('UMR','usine',293,652,ME,'','Une autre usine','UMR',"TC23 peut aussi y envoyer de la matière.",{w:36,h:60}); L2('UMR','UMR','');
+m('K4','cellules',333,646,MI,'','Les cellules','CD33 à CD59',CD+" Elles sont remplies par les camions pulvés.",{w:34,h:72,k:3,vers:1}); L2('K4','CD33','à 59');
+m('K6','cellules',373,646,'#9aa7a0','','La cellule de talc','CD60',"Le talc sert aux presses, sur les lignes 3, 4 et 6.",{w:18,h:72,k:1}); L2('K6','CD60','');
 const T=[]; const p=(a,b,c,...q)=>T.push([a,b,c,q]);
-p('F3','TC3',GR,[44,123],[44,169]);p('F1','TC01',GR,[132,123],[132,169]);p('F2','TC02',GR,[210,123],[210,169]);
-p('TC3','E6',GR,[44,202],[44,291]);p('TC01','MG1',GR,[132,202],[132,216]);p('TC02','MG2',GR,[210,202],[210,216]);p('MG1','EL01',GR,[132,238],[132,291]);p('MG2','EL02',GR,[210,238],[210,291]);
-p('E6','TC08',GR,[44,365],[44,419]);p('EL01','D01',GR,[132,365],[132,416]);p('EL02','D02',GR,[210,365],[210,416]);
-p('TC08','A',GR,[22,433],[22,568]);p('TC08','B',GR,[66,433],[66,520],[88,520],[88,568]);
-const y1=455, y2=540, yv=474;
-p('D01','B',GR,[112,436],[112,568]);p('D02','B',GR,[190,436],[190,y1],[112,y1],[112,568]);
-p('D01','NET',GR,[144,436],[144,y1],[226,y1],[226,486]);p('D02','NET',GR,[226,436],[226,486]);
-p('D01','C',GR,[144,436],[144,y1],[165,y1],[165,568]);p('D02','C',GR,[190,436],[190,y1],[165,y1],[165,568]);
-p('NET','C',BL2,[218,512],[218,y2],[178,y2],[178,568]);p('NET','TC23',BL2,[274,512],[274,y2],[284,y2],[284,567]);
-p('D02','Q',GR,[210,436],[210,y1],[196,y1],[196,y2+12],[230,y2+12],[230,568]);
-p('D01','TC23',ME,[156,436],[156,yv],[340,yv],[340,y2],[306,y2],[306,567]);p('D02','TC23',ME,[237,436],[237,yv],[340,yv],[340,y2],[306,y2],[306,567]);
-p('CI','G',MI,[372,101],[372,568]);
-p('B','A',GR,[74,580],[70,580]);
-for(const [a,b,i,c] of [['A','S',0,GR],['B','K1',1,GR],['C','K2',2,GR],['Q','K3',3,GR],['G','K4',5,MI]]) p(a,b,c,[X[i],588],[X[i],650]);
-p('TC23','K5',ME,[X[4],600],[X[4],650]);
-const ETAGES=[[0,'Les camions arrivent'],[136,'On récupère sous la fosse'],[252,'On monte tout en haut'],[378,'On choisit où ça va'],[612,'On stocke']];
-const HAUT=752;
+p('F1','TC01',GR,[88,123],[88,169]);p('F2','TC02',GR,[190,123],[190,169]);p('TC01','EL01',GR,[88,202],[88,253]);p('TC02','EL02',GR,[190,202],[190,253]);
+p('EL01','D01',GR,[88,327],[88,378]);p('EL02','D02',GR,[190,327],[190,378]);
+const y1=417, y2=502, yv=436;
+p('D01','B',GR,[88,398],[88,530]);p('D02','B',GR,[160,398],[160,y1],[88,y1],[88,530]);
+p('D01','NET',GR,[102,398],[102,y1],[238,y1],[238,448]);p('D02','NET',GR,[207,398],[207,y1],[238,y1],[238,448]);
+p('D01','C',GR,[102,398],[102,y1],[146,y1],[146,530]);p('D02','C',GR,[160,398],[160,y1],[146,y1],[146,530]);
+p('NET','C',BL2,[230,474],[230,y2],[158,y2],[158,530]);p('NET','TC23',BL2,[280,474],[280,529]);
+p('D02','Q',GR,[185,398],[185,448],[203,448],[203,530]);
+p('D01','TC23',ME,[114,398],[114,yv],[314,yv],[314,y2],[296,y2],[296,529]);p('D02','TC23',ME,[224,398],[224,yv],[314,yv],[314,y2],[296,y2],[296,529]);
+p('CI','G',MI,[334,101],[334,530]); p('BB','K6','#9aa7a0',[373,112],[373,612]);
+p('B','A',GR,[64,542],[60,542]);
+for(const [a,b,x,c] of [['A','S',32,GR],['B','K1',88,GR],['C','K2',146,GR],['Q','K3',203,GR],['G','K4',333,MI]]) p(a,b,c,[x,550],[x,612]);
+p('TC23','K5',ME,[252,543],[252,612]); p('TC23','UMR',ME,[293,543],[293,622]);
+const ETAGES=[[0,'Les camions arrivent'],[136,'On récupère sous la fosse'],[214,'On monte tout en haut'],[340,'On choisit où ça va'],[574,'On stocke ou on expédie']];
+const HAUT=728;
 function chemin(q){ let d='M'+q[0].join(' '); for(let i=1;i<q.length;i++){ const [x,y]=q[i], n=q[i+1]; if(!n){ d+=`L${x} ${y}`; break; }
   const [a,b]=q[i-1], r=Math.min(9,Math.hypot(x-a,y-b)/2,Math.hypot(n[0]-x,n[1]-y)/2), s=Math.sign; d+=`L${x-s(x-a)*r} ${y-s(y-b)*r}Q${x} ${y} ${x+s(n[0]-x)*r} ${y+s(n[1]-y)*r}`; } return d; }
 $('vue').innerHTML=`<svg viewBox="0 0 390 ${HAUT}" font-family="Archivo,sans-serif" id="s">
  ${ETAGES.map(([y],i)=>i%2?`<rect y="${y}" width="390" height="${(ETAGES[i+1]?.[0]||HAUT)-y}" fill="#eef3f0"/>`:'').join('')}
  ${T.map(([a,b,c,q],i)=>`<g class="t" data-i="${i}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${chemin(q)}" stroke="#f7f9f8" stroke-width="10"/><path d="${chemin(q)}" stroke="${c}" stroke-width="6"/><path class="g" d="${chemin(q)}" stroke="#fff" stroke-width="2.600"/></g>`).join('')}
  ${ETAGES.map(([y,n],i)=>`<g><rect y="${y}" width="390" height="27" fill="#dfe8e3"/>${t(12,y+18.5,`${i+1}. ${n}`,{a:'start',s:14.5,w:700,c:'#1d5a3e'})}</g>`).join('')}
- ${Object.values(N).map(n=>{ const w=Math.max(n.w,44)+8, h=n.h+12; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${D[n.d]({...n})}${n.ps?n.ps.map((l,i)=>t(n.x-n.w/2+17*(i+.5),n.y+n.h/2-(n.h-4),'',{})+`<text transform="translate(${n.x-n.w/2+17*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="12" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}
+ ${Object.values(N).map(n=>{ const w=Math.max(n.w,44)+8, h=n.h+12; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${D[n.d]({...n})}${n.l2?t(n.x,700,n.l2[0])+t(n.x,715,n.l2[1]):''}${n.ps?n.ps.map((l,i)=>t(n.x-n.w/2+17*(i+.5),n.y+n.h/2-(n.h-4),'',{})+`<text transform="translate(${n.x-n.w/2+17*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="12" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}
  
 </svg>`;
 const avant=id=>[...new Set(T.filter(x=>x[1]===id).map(x=>x[0]))], apres=id=>[...new Set(T.filter(x=>x[0]===id).map(x=>x[1]))];
 function tout(id,f,s=new Set()){ f(id).forEach(x=>{ if(!s.has(x)){ s.add(x); tout(x,f,s); } }); return s; }
 // un trajet complet, pas à pas
-const SUITE=['F1','TC01','MG1','EL01','D01','B','K1'];
+const SUITE=['F1','TC01','EL01','D01','B','K1'];
 let pas=-1, sel=null;
-function court(id){ const n=N[id]; return n.code||'Citerne'; }
+function court(id){ const n=N[id]; return n.code||n.l; }
 function montrer(id,suite){
   sel=id; pas=suite??-1; const n=N[id], A=avant(id), B=apres(id), S=new Set(suite!=null?SUITE:[id,...tout(id,avant),...tout(id,apres)]), s=$('s');
   s.classList.add('flou');
