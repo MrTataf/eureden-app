@@ -1829,7 +1829,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 50;
+const VERSION = 51;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3466,10 +3466,10 @@ function choisirPhoto(){
 function voirPhoto(url){
   const v=$('visionneuse'); v.querySelector('img').src=url; v.classList.remove('cache','zoom'); v.scrollTo(0,0);
 }
-async function purgerPhotos(){
+async function purgerPhotos(gardees){   // jamais la photo d'un signalement encore affiché
   try{
-    const {data}=await sb.storage.from('alertes').list('',{limit:100, sortBy:{column:'created_at', order:'asc'}});
-    const vieux=(data||[]).filter(f=>f.created_at && Date.now()-new Date(f.created_at)>(2*JOURS_VISIBLES+1)*864e5).map(f=>f.name);
+    const {data}=await sb.storage.from('alertes').list('',{limit:1000, sortBy:{column:'created_at', order:'asc'}});
+    const vieux=(data||[]).filter(f=>f.created_at && Date.now()-new Date(f.created_at)>(2*JOURS_VISIBLES+1)*864e5 && !gardees.has(f.name)).map(f=>f.name);
     if(vieux.length) await sb.storage.from('alertes').remove(vieux);
   }catch(e){}
 }
@@ -3514,21 +3514,21 @@ function ilYa(iso){
 }
 const JOURS_VISIBLES=15, JOURS_FRAIS=3;
 async function chargerAlertes(){
-  const depuis=new Date(Date.now()-2*JOURS_VISIBLES*864e5).toISOString();   // 2 × 15 j : une alerte réglée tard reste visible 15 j après
+  const depuis=new Date(Date.now()-2*JOURS_VISIBLES*864e5).toISOString();
   const [a,b,c]=await Promise.all([
-    sb.from('app_relais').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
-    sb.from('app_alertes').select('*').gte('cree_le',depuis).order('cree_le',{ascending:false}),
-    sb.from('app_alertes_reponses').select('*').gte('cree_le',new Date(Date.now()-2*JOURS_VISIBLES*864e5).toISOString()).order('cree_le')]);
-  if(a.error) return false;
+    sb.from('app_relais').select('*').or(`cree_le.gte.${depuis},donnees->>secu_situations.eq.oui,donnees->>secu_accidents.eq.oui`).order('cree_le',{ascending:false}),
+    sb.from('app_alertes_vue').select('*').order('cree_le',{ascending:false}),
+    sb.from('app_alertes_reponses_vue').select('*').order('cree_le')]);
+  if(a.error||b.error||c.error) return false;
   alRelais=a.data; alManuelles=b.error?[]:b.data; alReponses={};
   (c.error?[]:c.data).forEach(r=>(alReponses[r.cible]=alReponses[r.cible]||[]).push(r));
   // Liste unifiée des alertes
   alListe=[];
   alManuelles.forEach(m=>alListe.push({cible:'a:'+m.id, manuelle:m, cat:m.categorie||'alerte', n:m.niveau, t:m.titre, texte:m.texte, photo:m.photo, date:m.cree_le, auteur:m}));
   alRelais.forEach(r=>alertesDuRelais(r.donnees||{}).forEach(x=>alListe.push({cible:`r:${r.id}:${x.id}`, relais:r, cat:x.cat, n:x.n, t:x.t, r:x.r, date:r.cree_le, auteur:r})));
-  alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); x.age=(Date.now()-new Date(x.date))/864e5; });
-  // une alerte réglée reste visible 15 jours après sa résolution ; une non réglée, 15 jours après sa création
-  alListe=alListe.filter(x=>x.reglee ? (Date.now()-new Date(x.reglee.cree_le))/864e5 < JOURS_VISIBLES : x.age < JOURS_VISIBLES);
+  alListe.forEach(x=>{ x.reponses=alReponses[x.cible]||[]; x.reglee=x.reponses.find(r=>r.regle); x.age=(Date.now()-new Date(x.date))/864e5; x.reste=!!x.manuelle||x.cat==='alerte'&&/:secu_/.test(x.cible); });
+  // réglé : visible encore 15 jours. Pas réglé : un signalement ou un danger reste jusqu'à ce qu'il soit réglé ; un autre point de relais, 15 jours.
+  alListe=alListe.filter(x=>x.reglee ? (Date.now()-new Date(x.reglee.cree_le))/864e5 < JOURS_VISIBLES : x.reste || x.age < JOURS_VISIBLES);
   return true;
 }
 async function majAlertes(){
@@ -3550,7 +3550,7 @@ function carteAlerte(x, v){
   let h=`<div class="al-carte ${x.n==='orange'?'orange':''} ${x.reglee?'reglee':''}" data-cible="${x.cible}">
     ${alCat==='tout'?`<div class="al-type" style="color:${CATS[x.cat].coul}">${CATS[x.cat].ico} ${CATS[x.cat].nom}</div>`:''}
     <div class="al-haut"><b>${x.reglee?'✅':x.n==='rouge'?'🔴':'🟠'} ${esc(x.t)}</b>${neuf?'<span class="al-nouveau">NOUVEAU</span>':''}</div>`;
-  if(!x.reglee && x.age>=JOURS_FRAIS) h+=`<div class="al-age">⏳ Ouverte depuis ${Math.floor(x.age)} jours · s'effacera dans ${Math.max(1,Math.ceil(JOURS_VISIBLES-x.age))} j</div>`;
+  if(!x.reglee && x.age>=JOURS_FRAIS) h+=`<div class="al-age">⏳ Ouverte depuis ${Math.floor(x.age)} jours${x.reste?'':` · s'effacera dans ${Math.max(1,Math.ceil(JOURS_VISIBLES-x.age))} j`}</div>`;
   if(x.reglee){ const dur=(new Date(x.reglee.cree_le)-new Date(x.date))/36e5; h+=`<div class="al-age ok">✅ Réglée en ${dureeTxt(dur)} par ${esc(x.reglee.auteur_nom)}</div>`; }
   if(x.manuelle && x.texte) h+=`<div class="al-texte">${esc(x.texte)}</div>`;
   if(x.photo && urlsPhotos[x.photo]) h+=`<img class="al-photo" src="${urlsPhotos[x.photo]}" alt="Photo" onclick="voirPhoto(this.src)">`;
@@ -3586,10 +3586,12 @@ function filtreAlertes(c){ alCat=c; alOnglet='cours'; afficherAlertes(); }
 async function afficherAlertes(garderVues){
   enteteAlertes();
   if(!alListe.length) $('listeAlertes').innerHTML='<p class="sous" style="padding:16px">Chargement…</p>';
-  sb.rpc('app_purger_alertes').then(()=>{}); purgerPhotos();
+  sb.rpc('app_purger_alertes').then(()=>{});
   const vs={}; Object.keys(CATS).forEach(k=>vs[k]=vuesLe(k));
   if(!await chargerAlertes()){ $('listeAlertes').innerHTML='<div class="info-vide">Erreur de chargement.</div>'; return; }
-  await chargerUrlsPhotos([...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))]);
+  const photosVues=[...alListe.map(x=>x.photo), ...alListe.flatMap(x=>x.reponses.map(r=>r.photo))];
+  purgerPhotos(new Set(photosVues));
+  await chargerUrlsPhotos(photosVues);
   const ouvertes=c=>alListe.filter(x=>!x.reglee && (c==='tout'||x.cat===c)).length;
   const filtres=`<div class="al-filtres">${Object.entries(CATS).map(([k,c])=>{ const n=ouvertes(k);
     return `<button class="${alCat===k?'on':''}" style="${alCat===k?`background:${c.coul};border-color:${c.coul}`:''}" onclick="filtreAlertes(alCat==='${k}'?'tout':'${k}')"><em>${c.ico}${n?`<span>${n}</span>`:''}</em>${c.nom}</button>`; }).join('')}</div>`;
