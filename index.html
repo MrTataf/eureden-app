@@ -1254,6 +1254,7 @@ b,strong{font-weight:650}
 .ur-gros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}.ur-gros a{background:#b5372b;color:#fff;border-radius:var(--r);min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none}.ur-gros a:active{background:#8f2a20}.ur-gros b{font-size:34px;font-weight:750;line-height:1.1}.ur-gros span{font-size:15px;font-weight:600}
 .ur-dire{margin:12px 16px 4px;background:#fff;border:1px solid var(--bord);border-radius:var(--r);padding:13px 15px;font-size:15.5px;line-height:1.4;text-align:left}.ur-dire ul{margin:5px 0 8px;padding-left:19px}.ur-dire li{margin-bottom:3px}
 .ur-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;padding:9px 15px;text-decoration:none;color:var(--texte);border-top:1px solid var(--bord);font-weight:600;text-align:left}.ur-ligne:first-child{border:0}.ur-ligne small{display:block;font-weight:500;font-size:13.5px;color:var(--gris)}.ur-ligne b{color:#b5372b;font-size:17px;white-space:nowrap}
+.si-danger{padding:16px 16px 0}.si-danger .btn{margin:0;background:#c9382b;min-height:56px;font-size:17px}
 @font-face{font-family:Craie;src:url(fonts/craie.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:Craie;src:url(fonts/craie-gras.woff2) format("woff2");font-weight:700;font-display:swap}@font-face{font-family:CraieTitre;src:url(fonts/craie-titre.woff2) format("woff2");font-display:swap}
 .ardoise{margin:16px;padding:13px;border-radius:7px;background:repeating-linear-gradient(91deg,rgba(60,30,8,.16) 0 1px,transparent 1px 5px,rgba(255,225,170,.09) 5px 6px,transparent 6px 11px),linear-gradient(135deg,#b07a45,#8d5a2c 45%,#a56f3b);box-shadow:0 10px 26px rgba(40,25,10,.3),inset 0 1px 0 rgba(255,235,200,.5),inset 0 -2px 3px rgba(50,25,5,.45)}
 .ar-in{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='1200'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='900' height='1200' filter='url(%23a)' opacity='.34'/%3E%3C/svg%3E"),radial-gradient(120% 60% at 30% 12%,#3a4340,#262d2b 70%);color:#f4f1e6;border-radius:3px;padding:26px 16px 24px;box-shadow:inset 0 3px 12px rgba(0,0,0,.65),0 0 0 1px #4f2f14;font-family:Craie,cursive}
@@ -1828,7 +1829,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 49;
+const VERSION = 50;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3644,6 +3645,22 @@ function nouvelleAlerte(){
     }, null, '🚨 Envoyer');
   setTimeout(()=>$('fgTexte').focus(),200);
 }
+// Depuis Sécurité : une photo, une phrase. Ça part dans Signalements (Alertes), avec la notification habituelle.
+function signalerDanger(){
+  photoAlerteBlob=null;
+  ouvrirFeuille('⚠️ Signaler un danger', `
+    <button type="button" class="btn clair" onclick="photoAlerte()">📷 Prendre une photo</button><div class="al-apercu" id="apercuAlerte"></div>
+    <label for="fgTexte">C'est où, et c'est quoi ?</label><textarea id="fgTexte" data-ortho rows="3" maxlength="600" class="champ-texte" placeholder="ex. Sol glissant devant la Ligne 2"></textarea>
+    <label class="coche coche-urgent"><input type="checkbox" id="fgUrgent"> C'est urgent</label>`,
+    async ()=>{
+      const [titre,texte]=couperTexte($('fgTexte').value); if(!titre){ toast("Écris où c'est, en quelques mots"); return false; }
+      let photo='';
+      if(photoAlerteBlob){ try{ photo=await envoyerPhoto(photoAlerteBlob); }catch(e){ toast('Photo non envoyée : '+e.message); return false; } }
+      const {error}=await sb.from('app_alertes').insert({...signature(), categorie:'alerte', niveau:$('fgUrgent').checked?'rouge':'orange', titre, texte, photo});
+      if(error){ toast('Pas envoyé : '+error.message); return false; }
+      toast('Danger signalé, merci ✅'); setTimeout(()=>ouvrirAlertes('alerte'),0);
+    }, null, 'Envoyer');
+}
 function zoneRep(cible){ return $('listeAlertes').querySelector(`.al-carte[data-cible="${cible}"] .al-zone-rep`); }
 function ouvrirReponse(cible){ const z=zoneRep(cible); z.classList.toggle('cache'); if(!z.classList.contains('cache')) z.querySelector('textarea').focus(); }
 async function envoyerReponse(cible){
@@ -4783,7 +4800,7 @@ function dessinerFiches(){
     if(fiTheme===null){
       const bouton=(ico,nom,clic)=>`<button class="si-cat" ${clic}><span class="e">${ico}</span><b>${esc(nom)}</b></button>`;
       $('fiCorps').dataset.vue='';
-      $('fiCorps').innerHTML='<div class="si-grille">'+bouton('📞',URGENCE,'id="siUrg" onclick="ouvrirTheme(URGENCE)"')+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':/flash/i.test(t)?'🚨':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
+      $('fiCorps').innerHTML='<div class="si-danger"><button class="btn" id="siDanger" onclick="signalerDanger()">⚠️ Signaler un danger</button></div><div class="si-grille">'+bouton('📞',URGENCE,'id="siUrg" onclick="ouvrirTheme(URGENCE)"')+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':/flash/i.test(t)?'🚨':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
         (peutContenu()?'<div style="padding:16px"><button class="btn" onclick="editerFiche()">➕ Ajouter</button></div>':'');
       return;
     }
