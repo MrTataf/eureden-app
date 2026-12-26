@@ -1254,6 +1254,7 @@ b,strong{font-weight:650}
 .ur-gros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}.ur-gros a{background:#b5372b;color:#fff;border-radius:var(--r);min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none}.ur-gros a:active{background:#8f2a20}.ur-gros b{font-size:34px;font-weight:750;line-height:1.1}.ur-gros span{font-size:15px;font-weight:600}
 .ur-dire{margin:12px 16px 4px;background:#fff;border:1px solid var(--bord);border-radius:var(--r);padding:13px 15px;font-size:15.5px;line-height:1.4;text-align:left}.ur-dire ul{margin:5px 0 8px;padding-left:19px}.ur-dire li{margin-bottom:3px}
 .ur-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;padding:9px 15px;text-decoration:none;color:var(--texte);border-top:1px solid var(--bord);font-weight:600;text-align:left}.ur-ligne:first-child{border:0}.ur-ligne small{display:block;font-weight:500;font-size:13.5px;color:var(--gris)}.ur-ligne b{color:#b5372b;font-size:17px;white-space:nowrap}
+.lien-pdf{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 15px;margin:6px 0 4px;border:1px solid var(--bord);border-radius:10px;background:#fff;color:var(--vert)!important;font-weight:650;text-decoration:none!important}
 .si-danger{padding:16px 16px 0}.si-danger .btn{margin:0;background:#c9382b;min-height:56px;font-size:17px}
 @font-face{font-family:Craie;src:url(fonts/craie.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:Craie;src:url(fonts/craie-gras.woff2) format("woff2");font-weight:700;font-display:swap}@font-face{font-family:CraieTitre;src:url(fonts/craie-titre.woff2) format("woff2");font-display:swap}
 .ardoise{margin:16px;padding:13px;border-radius:7px;background:repeating-linear-gradient(91deg,rgba(60,30,8,.16) 0 1px,transparent 1px 5px,rgba(255,225,170,.09) 5px 6px,transparent 6px 11px),linear-gradient(135deg,#b07a45,#8d5a2c 45%,#a56f3b);box-shadow:0 10px 26px rgba(40,25,10,.3),inset 0 1px 0 rgba(255,235,200,.5),inset 0 -2px 3px rgba(50,25,5,.45)}
@@ -1829,7 +1830,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 65;
+const VERSION = 66;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3721,7 +3722,8 @@ let anListe=[], photoAnnonceBlob=null;
 const anVuesLe = () => derniereVue('annonces','annoncesVuesLe');
 const peutAnnoncer = () => moi && (moi.est_admin || moi.peut_annoncer!==false);
 const anVisible = a => !a.expire_le || new Date(a.expire_le) > new Date();
-function texteAvecLiens(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function texteAvecLiens(t){ return esc(t).replace(/(https?:\/\/[^\s<]+)/g,u=>/^https:\/\/drive\.google\.com\//.test(u)
+  ? `<a class="lien-pdf" href="${u}" target="_blank" rel="noopener">📄 Voir le PDF</a>` : `<a href="${u}" target="_blank" rel="noopener">${u}</a>`); }
 async function chargerAnnonces(){
   const {data,error}=await sb.from('app_annonces').select('*').order('cree_le',{ascending:false}).limit(60);
   if(error) return false;
