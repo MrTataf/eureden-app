@@ -1829,7 +1829,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 51;
+const VERSION = 52;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3651,7 +3651,7 @@ function nouvelleAlerte(){
 function signalerDanger(){
   photoAlerteBlob=null;
   ouvrirFeuille('⚠️ Signaler un danger', `
-    <button type="button" class="btn clair" onclick="photoAlerte()">📷 Prendre une photo</button><div class="al-apercu" id="apercuAlerte"></div>
+    <button type="button" class="btn clair" onclick="photoAlerte()">📷 Prendre une photo (facultatif)</button><div class="al-apercu" id="apercuAlerte"></div>
     <label for="fgTexte">C'est où, et c'est quoi ?</label><textarea id="fgTexte" data-ortho rows="3" maxlength="600" class="champ-texte" placeholder="ex. Sol glissant devant la Ligne 2"></textarea>
     <label class="coche coche-urgent"><input type="checkbox" id="fgUrgent"> C'est urgent</label>`,
     async ()=>{
