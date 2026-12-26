@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Plan de l'usine · Eureden</title>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--vert:#1d5a3e;--fond:#eff2f0;--texte:#15211b;--gris:#5d6b64;--bord:#dbe2de;--rouge:#c0342a;--sortie:#1a8a50}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fond);color:var(--texte);font:15px/1.35 Archivo,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffd76a;outline-offset:2px}
+#page{max-width:620px;margin:auto;height:100dvh;display:flex;flex-direction:column}
+header{background:#fff;border-bottom:1px solid var(--bord);display:flex;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 12px 8px 4px;flex:none}
+header button{width:46px;height:46px;display:grid;place-items:center;flex:none}header svg{width:25px;height:25px}
+h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:var(--gris);font-size:13.5px}
+#dit{flex:none;padding:10px 16px 4px;font-weight:650;font-size:16px;height:56px;line-height:1.25;text-align:center;display:grid;place-items:center}
+#plan{flex:1;min-height:0;padding:0 8px}#plan svg{width:100%;height:100%;display:block}
+#choix{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--bord)}
+#choix button{min-height:62px;border:1px solid var(--bord);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:600;line-height:1.1;padding:5px 2px}
+#choix svg{width:26px;height:26px}#choix button[aria-pressed=true]{background:var(--vert);border-color:var(--vert);color:#fff}
+.pt{transition:opacity .2s;cursor:pointer}.pt .c{transition:transform .2s;transform-box:fill-box;transform-origin:center}
+.pt.non{opacity:0;pointer-events:none}.pt.oui .c{transform:scale(1.5)}.pt.sel .c{transform:scale(1.9)}
+.onde{opacity:0}.pt.oui .onde{animation:onde 1.6s ease-out infinite}.pt.sel .onde{animation-duration:.9s}
+@keyframes onde{0%{opacity:.75;r:18px}100%{opacity:0;r:52px}}
+#sorties{opacity:0;transition:opacity .2s;pointer-events:none}#sorties.vu{opacity:1}#sorties path.f{animation:file 1s linear infinite}@keyframes file{to{stroke-dashoffset:-30}}
+@media (max-height:640px){#choix button{min-height:50px;font-size:11.5px;gap:2px}#choix svg{width:21px;height:21px}#dit{height:44px;font-size:14.5px;padding-top:6px}h1{font-size:18px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.pt.oui .onde{opacity:.6}}
+</style>
+</head>
+<body>
+<div id="page">
+  <header><button aria-label="Retour" onclick="location.href='./?urgence'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Plan de l'usine</h1><small>Niveau 1 : presses et pupitre</small></div></header>
+  <div id="dit" role="status"></div>
+  <div id="plan"></div>
+  <div id="choix"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+// Repris du plan d'évacuation affiché (06/2017, U1 niveau 1). Les coordonnées sont celles de la photo ;
+// m() tourne le plan en hauteur pour le téléphone, et resserre un peu les longues zones (ce n'est pas à l'échelle).
+const pas=(v,t)=>{ let s=0; for(const [a,b,k] of t){ if(v<=a) break; s+=(Math.min(v,b)-a)*k; } return s; };
+const m=(X,Y)=>[+(533-pas(Y,[[565,955,.9],[955,1070,1.55]])).toFixed(1), +(12+pas(X,[[345,598,.6],[598,1027,1],[1027,1700,.56]])).toFixed(1)];
+const li=(...p)=>'M'+p.map(q=>m(...q).join(' ')).join('L'), piece=(p,f)=>`<path d="${li(...p)}Z" fill="${f}"/>`, mur=(e,...p)=>`<path d="${li(...p)}" stroke-width="${e}"/>`;
+const mot=(X,Y,t,s=19)=>{ const [x,y]=m(X,Y); return t.split('|').map((l,i,a)=>`<text x="${x}" y="${y+i*s*1.1-(a.length-1)*s*.55+s*.35}" font-size="${s}" font-weight="600" text-anchor="middle" fill="#4c5a53">${l}</text>`).join(''); };
+const R='#c0342a', TYPES={
+  ext:{nom:'Extincteur',c:R,g:'<path d="M8.500 9.500q0-2.500 3-2.500t3 2.500v9.500h-6z" fill="#fff"/><path d="M11.500 7v-2.500M11.500 4.500h-4M14 5.500q3 0 3 3.500v3" fill="none" stroke="#fff" stroke-width="1.700" stroke-linecap="round"/>'},
+  ala:{nom:'Alarme',c:R,g:'<rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="12" cy="12" r="3.600" fill="#fff"/>'},
+  ria:{nom:'Lance à incendie',court:'Lance',c:R,g:'<circle cx="11" cy="11" r="6" fill="none" stroke="#fff" stroke-width="1.800"/><circle cx="11" cy="11" r="2.200" fill="#fff"/><path d="M17 11v6l2.500 2" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>'},
+  arr:{nom:"Arrêt d'urgence",c:'#e3a008',g:'<circle cx="12" cy="12" r="7" fill="#c0342a" stroke="#fff" stroke-width="1.800"/>'},
+  ele:{nom:'Électricité',c:'#d9860f',g:'<path d="M13.500 4l-7 9.500h4.500l-1.500 6.500l7.500-10h-4.500z" fill="#fff"/>'},
+  pom:{nom:'Pour les pompiers',court:'Pompiers',c:'#2f6da8',g:'<path d="M5 17h14v-3h-1.500q0-6-5.500-7q-5.500 1-5.500 7h-1.500zM12 7v5" fill="none" stroke="#fff" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round"/>'}};
+const PTS=[ // type, X, Y, où c'est, [décalage à l'affichage « Tout »]
+  ['ext',624,716,'Broyage, à côté de la porte'],['ext',800,820,"Près de l'escalier en colimaçon"],['ext',812,884,"À côté de l'ascenseur, côté presses",[-6,30]],
+  ['ext',893,975,'Poste de conduite, contre le mur des presses'],['ext',1006,975,'Poste de conduite, vers le couloir'],['ext',913,1040,'Poste de conduite, côté fenêtres'],
+  ['ext',1106,972,'Couloir, entre les deux premiers bureaux'],['ext',1522,972,'Bout du couloir, avant les vestiaires'],
+  ['ala',812,884,"À côté de l'ascenseur, côté presses",[29,30]],['ala',1392,968,"Couloir, en haut de l'escalier"],
+  ['ria',622,924,"En sortant des cellules, en bas des marches"],['arr',812,884,"À côté de l'ascenseur, côté presses",[29,65]],
+  ['ele',616,626,'Broyage'],['ele',578,699,'Bas des cellules'],['ele',842,770,'Presses, contre le mur du broyage'],['ele',812,884,"À côté de l'ascenseur, côté presses",[-6,65]],['ele',890,936,'Presses, contre le mur du poste de conduite'],['ele',839,1036,'Poste de conduite, dans le coin'],['ele',963,1043,'Poste de conduite, côté fenêtres'],['ele',1400,1002,"Couloir, près de l'escalier"],
+  ['pom',800,756,"Colonne sèche, dans l'escalier en colimaçon"],['pom',1212,972,'Commande de désenfumage, dans le couloir'],['pom',934,950,"Déclencheur d'extinction automatique, petit local derrière le poste de conduite"],['pom',1046,972,"Déclencheur d'extinction automatique, début du couloir"],['pom',1000,1008,"Report de l'alarme incendie, poste de conduite"]];
+const N='#22332b';
+function dessin(){
+  let s=piece([[345,657],[598,657],[598,955],[345,955]],'#fff')+piece([[598,565],[820,565],[820,697],[997,697],[997,955],[598,955]],'#fff')+piece([[853,955],[1694,955],[1694,1064],[816,1064],[816,993],[842,993],[853,982]],'#fff');
+  s+=piece([[1027,955],[1522,955],[1522,987],[1408,987],[1408,1000],[1242,1000],[1242,987],[1027,987]],'#dff0e6');
+  s+=`<g fill="none" stroke="${N}" stroke-linecap="round" stroke-linejoin="round">`
+   +mur(6,[598,880],[598,657],[345,657],[345,955],[836,955])+mur(6,[598,905],[598,955])+mur(6,[598,657],[598,565],[820,565],[820,795],[793,795])+mur(4,[598,742],[634,742])+mur(4,[664,742],[820,742])
+   +mur(6,[820,697],[997,697],[997,955])+mur(6,[853,955],[916,955])+mur(6,[952,955],[1694,955],[1694,1064],[816,1064],[816,993],[842,993],[853,982],[853,955])
+   +mur(3,[916,955],[916,935],[922,935])+mur(3,[930,935],[952,935],[952,955])+mur(3,[916,955],[916,974],[925,980],[952,980])
+   +mur(3,[860,1064],[860,1015],[866,1015])+mur(3,[878,1015],[893,1015],[893,1064])
+   +mur(4,[1027,987],[1027,1064])+mur(3,[1027,987],[1062,987])+mur(3,[1080,987],[1126,987])+mur(3,[1142,987],[1242,987],[1242,1000],[1295,1000])+mur(3,[1310,1000],[1364,1000])+mur(3,[1382,1000],[1408,1000])
+   +mur(3,[1102,987],[1102,1040])+mur(3,[1173,987],[1173,1015])+mur(3,[1173,1034],[1173,1064])+mur(3,[1338,1000],[1338,1025])+mur(3,[1338,1042],[1338,1064])+mur(5,[1408,990],[1408,1064])+mur(3,[1430,990],[1494,990])+mur(3,[1475,990],[1475,1064])
+   +mur(3,[1508,990],[1546,990])+mur(3,[1510,990],[1510,1050],[1546,1050],[1546,1064])+mur(2.500,[1510,1010],[1546,1010])+mur(2.500,[1510,1030],[1546,1030])+mur(3,[1577,955],[1577,1045])+'</g>';
+  // ascenseur
+  const [ax,ay]=m(764,952),[bx,by]=m(810,897); s+=`<g stroke="${N}" stroke-width="4" fill="none"><rect x="${ax}" y="${ay}" width="${bx-ax}" height="${by-ay}" fill="#e3e8e5" stroke="none"/><path d="M${bx} ${ay}H${ax}M${bx} ${by}H${ax}"/></g>`+mot(787,925,'Asc.',15);
+  // escalier en colimaçon
+  const [cx,cy]=m(791,768); s+=`<g stroke="${N}" stroke-width="2" fill="#dff0e6"><circle cx="${cx}" cy="${cy}" r="22"/>${[...Array(8)].map((_,i)=>`<path d="M${cx} ${cy}l${(22*Math.cos(i*Math.PI/4)).toFixed(1)} ${(22*Math.sin(i*Math.PI/4)).toFixed(1)}"/>`).join('')}</g>`;
+  // escalier du couloir, marches des cellules
+  s+=`<g stroke="${N}" stroke-width="1.800" fill="none">${[...Array(12)].map((_,i)=>`<path d="${li([1258+i*9,958],[1258+i*9,980])}"/>`).join('')}<path d="${li([1258,980],[1360,980])}"/>${[0,1,2,3].map(i=>`<path d="${li([584+i*5,881],[584+i*5,904])}"/>`).join('')}</g>`;
+  s+=mot(470,800,'Bas des cellules|de stockage',20)+mot(712,650,'Broyage',22)+mot(910,850,'Presses',24)+mot(937,1012,'Poste de|conduite',18)+mot(1065,1030,'Bureau',16)+mot(1138,1030,'Bureau',16)+mot(1255,1033,'Local|planning',17)+mot(1373,1036,'Bureau',16)+mot(1442,1032,'Bureau',16)+mot(1636,1010,'Vestiaire|hommes',17);
+  // chemins de sortie
+  const f=(p)=>`<path class="f" d="${li(...p)}" fill="none" stroke="#1a8a50" stroke-width="7" stroke-dasharray="17 13" stroke-linejoin="round" marker-end="url(#fl)"/>`, eti=(X,Y,t,dx,w)=>{ const [x,y]=m(X,Y); return `<g transform="translate(${x+dx} ${y})"><rect x="${-w/2}" y="-15" width="${w}" height="30" rx="8" fill="#1a8a50"/><text y="6.500" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></g>`; };
+  s+=`<g id="sorties"><defs><marker id="fl" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.600" markerHeight="3.600" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1a8a50"/></marker></defs>`+f([[470,893],[650,893],[745,800],[772,782]])+f([[1000,972],[1225,972],[1248,990],[1374,990],[1376,970],[1325,970]])+f([[1500,972],[1400,972],[1330,968]])+eti(791,768,'Escalier',70,88)+eti(1300,969,'Escalier',78,88)+'</g>';
+  return s;
+}
+const pion=(t,i)=>{ const [k,X,Y,,d]=t,[x,y]=m(X,Y); return `<g class="pt" data-i="${i}" transform="translate(${x} ${y})"><circle class="onde" r="18" fill="none" stroke="${TYPES[k].c}" stroke-width="5"/><g class="d"><g class="c"><rect x="-15" y="-15" width="30" height="30" rx="7" fill="${TYPES[k].c}" stroke="#fff" stroke-width="2"/><g transform="translate(-12 -12)">${TYPES[k].g}</g></g></g><circle r="24" fill="transparent"/></g>`; };
+$('plan').innerHTML=`<svg viewBox="0 0 545 ${m(1700,955)[1]+14}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan du niveau 1">${dessin()}${PTS.map(pion).join('')}</svg>`;
+const ico=k=>`<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="${TYPES[k].c}"/>${TYPES[k].g}</svg>`;
+$('choix').innerHTML=`<button data-k="sor"><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1a8a50"/><path d="M5 12h12M12 7l5 5l-5 5" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>Sortir</button>`+Object.entries(TYPES).map(([k,t])=>`<button data-k="${k}">${ico(k)}${t.court||t.nom}</button>`).join('')+`<button data-k="tout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Tout voir</button>`;
+const TXT={sor:"Prends l'escalier, puis va au parking",ext:'8 extincteurs. Touche-en un pour savoir où il est.',ala:"2 boîtiers d'alarme",ria:'1 lance à incendie, en sortant des cellules',arr:"1 arrêt d'urgence, à côté de l'ascenseur",ele:"8 armoires électriques. On n'y touche pas sans habilitation.",pom:'Utile aux pompiers. Touche un point.',tout:'Que cherches-tu ?'};
+let choix='tout';
+function montrer(k){ choix=k; $('dit').textContent=TXT[k]; $('sorties').classList.toggle('vu',k==='sor');
+  document.querySelectorAll('.pt').forEach(e=>{ const p=PTS[+e.dataset.i], o=p[0]===k; e.classList.toggle('oui',o); e.classList.toggle('non',k!=='tout'&&!o); e.classList.remove('sel'); const [,X,Y,,d]=p,[x,y]=m(X,Y); e.setAttribute('transform',`translate(${x+(k==='tout'&&d?d[0]:0)} ${y+(k==='tout'&&d?d[1]:0)})`); });
+  document.querySelectorAll('#choix button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k)); }
+$('choix').onclick=e=>{ const b=e.target.closest('button'); if(b) montrer(b.dataset.k===choix?'tout':b.dataset.k); };
+$('plan').onclick=e=>{ const g=e.target.closest('.pt'); if(!g) return; const p=PTS[+g.dataset.i]; document.querySelectorAll('.pt.sel').forEach(x=>x.classList.remove('sel')); g.classList.add('sel'); g.parentNode.insertBefore(g,null); $('dit').textContent=(p[0]==='pom'?'':TYPES[p[0]].nom+' : ')+(p[0]==='pom'?p[3]:p[3][0].toLowerCase()+p[3].slice(1)); };
+montrer('tout');
+</script>
+</body>
+</html>
