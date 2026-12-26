@@ -1248,6 +1248,10 @@ b,strong{font-weight:650}
 .coche-urgent{border-radius:var(--r);border-width:1px;border-color:#bfcac4}.coche-urgent input{width:22px!important}
 .si-grille .si-cat:last-child:nth-child(odd){grid-column:1/-1}
 .fl-annees{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px 16px}.fl-annees button{min-height:52px;border:1px solid var(--bord);border-radius:var(--r);background:#fff;color:var(--vert);font:inherit;font-size:17px;font-weight:650;cursor:pointer}
+#siUrg .ic{color:#b5372b}
+.ur-gros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}.ur-gros a{background:#b5372b;color:#fff;border-radius:var(--r);min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none}.ur-gros a:active{background:#8f2a20}.ur-gros b{font-size:34px;font-weight:750;line-height:1.1}.ur-gros span{font-size:15px;font-weight:600}
+.ur-dire{margin:12px 16px 4px;background:#fff;border:1px solid var(--bord);border-radius:var(--r);padding:13px 15px;font-size:15.5px;line-height:1.4;text-align:left}.ur-dire ul{margin:5px 0 8px;padding-left:19px}.ur-dire li{margin-bottom:3px}
+.ur-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:62px;padding:9px 15px;text-decoration:none;color:var(--texte);border-top:1px solid var(--bord);font-weight:600;text-align:left}.ur-ligne:first-child{border:0}.ur-ligne small{display:block;font-weight:500;font-size:13.5px;color:var(--gris)}.ur-ligne b{color:#b5372b;font-size:17px;white-space:nowrap}
 #fgCorps #fiX{display:block;width:100%;box-sizing:border-box;border:1px solid var(--bord);border-radius:var(--r);padding:12px 14px;font:inherit;font-size:16px;line-height:1.4;background:#fff;color:var(--texte)}
 .fl-archives{max-height:56vh;overflow:auto;border:1px solid var(--bord);border-radius:var(--r);text-align:left}
 </style>
@@ -1811,7 +1815,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 44;
+const VERSION = 45;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4718,20 +4722,36 @@ async function afficherFiches(){
 const triTexte=(a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'});
 function iconeFichier(f){ return /\.pdf$/i.test(f.nom_fichier||f.fichier) ? '📄' : '🖼️'; }
 function ouvrirTheme(t){ fiTheme=t; fiCherche=''; $('fiCorps').dataset.vue=''; window.scrollTo(0,0); dessinerFiches(); }
+// En cas d'urgence : numéros de l'affiche de l'usine. Les fiches ajoutées dans ce thème s'affichent dessous.
+const URGENCE="En cas d'urgence";
+function dessinerUrgence(l){
+  const gros=(n,t)=>`<a href="tel:${n}"><b>${n}</b><span>${t}</span></a>`, ligne=(n,t,d)=>`<a class="ur-ligne" href="tel:${n.replace(/ /g,'')}"><span>${t}<small>${d}</small></span><b>${n}</b></a>`;
+  $('fiCorps').dataset.vue='';
+  $('fiCorps').innerHTML=`<h3 class="fi-dossier">1. Appelle les secours</h3>
+    <div class="ur-gros">${gros('15','SAMU')}${gros('18','Pompiers')}${gros('112','Toutes urgences')}${gros('17','Gendarmerie')}</div>
+    <div class="ur-dire"><b>Ce que tu dis</b><ul><li>Où : usine Eureden, à Saint-Allouestre (56), et l'endroit exact dans l'usine</li><li>Ce qui s'est passé</li><li>Combien de blessés, et de quoi tu as besoin</li></ul>Ne raccroche pas avant qu'on te le dise.</div>
+    <h3 class="fi-dossier">2. Préviens ton responsable</h3>
+    <div class="fi-groupe">${ligne('02 52 37 01 24','Il ne répond pas ?','Numéro Eureden, jour et nuit')}</div>
+    <h3 class="fi-dossier">Gaz et électricité</h3>
+    <div class="fi-groupe">${ligne('0 800 47 33 33','Odeur de gaz','Sors d\'abord, appelle dehors')}${ligne('09 72 67 50 56','Panne de courant','Enedis, jour et nuit')}</div>
+    ${l.length?`<h3 class="fi-dossier">À savoir</h3><div class="fi-groupe">${l.sort((a,b)=>triTexte(a.titre,b.titre)).map(ficheHTML).join('')}</div>`:''}
+    ${peutContenu()?'<div style="padding:16px"><button class="btn clair" onclick="editerFiche()">➕ Ajouter</button></div>':''}`;
+}
 function dessinerFiches(){
   const R=RUBRIQUES[rubCourante]; let toutes=fichesCache[rubCourante]||[];
   if(rubCourante==='securite'){
-    const themes=[...new Set(toutes.map(f=>f.dossier||'Divers'))].sort(triTexte);
-    if(fiTheme!==null && !themes.includes(fiTheme)) fiTheme=null;
+    const themes=[...new Set(toutes.map(f=>f.dossier||'Divers'))].filter(t=>t!==URGENCE).sort(triTexte);
+    if(fiTheme!==null && fiTheme!==URGENCE && !themes.includes(fiTheme)) fiTheme=null;
     $('fiTitre').textContent=fiTheme===null?R.ico+' '+R.nom:fiTheme; $('fiSous').textContent=fiTheme===null?R.sous:R.nom;
     if(fiTheme===null){
       const bouton=(ico,nom,clic)=>`<button class="si-cat" ${clic}><span class="e">${ico}</span><b>${esc(nom)}</b></button>`;
       $('fiCorps').dataset.vue='';
-      $('fiCorps').innerHTML='<div class="si-grille">'+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':/flash/i.test(t)?'🚨':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
+      $('fiCorps').innerHTML='<div class="si-grille">'+bouton('📞',URGENCE,'id="siUrg" onclick="ouvrirTheme(URGENCE)"')+bouton('🔍','Chasse aux dangers',`onclick="lancerSimu('chasse.html')"`)+themes.map(t=>bouton(/epi/i.test(t)?'🦺':/flash/i.test(t)?'🚨':'📋',t,`data-t="${esc(t)}" onclick="ouvrirTheme(this.dataset.t)"`)).join('')+'</div>'+
         (peutContenu()?'<div style="padding:16px"><button class="btn" onclick="editerFiche()">➕ Ajouter</button></div>':'');
       return;
     }
     toutes=toutes.filter(f=>(f.dossier||'Divers')===fiTheme);
+    if(fiTheme===URGENCE) return dessinerUrgence(toutes);
   }
   const q=sansAccent(fiCherche.trim().toLowerCase());
   const liste=toutes.filter(f=>!q || (sansAccent([f.dossier,f.titre,f.texte,f.tel].join(' ').toLowerCase()).includes(q) || (q.replace(/\D/g,'').length>1 && (f.tel||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')))))
