@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Le circuit des presses · Eureden</title>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--vert:#1d5a3e;--fond:#eff2f0;--texte:#15211b;--gris:#5d6b64;--bord:#dbe2de}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fond);color:var(--texte);font:15px/1.4 Archivo,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#page{max-width:560px;margin:auto;height:100dvh;display:flex;flex-direction:column;background:#fff}
+header{border-bottom:1px solid var(--bord);display:flex;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 14px 8px 4px;flex:none}
+header button{width:46px;height:46px;display:grid;place-items:center;flex:none}header svg{width:25px;height:25px}
+h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:var(--gris);font-size:13.5px}
+#vue{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#f7f9f8}
+#vue svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#bas{flex:none;background:#fff;border-top:1px solid var(--bord);box-shadow:0 -6px 20px rgba(20,40,30,.09);padding:12px 14px calc(12px + env(safe-area-inset-bottom));position:relative}
+.grand{width:100%;min-height:52px;border-radius:12px;background:var(--vert);color:#fff;font-weight:650;font-size:17px}
+#fiche h2{margin:0;font-size:20px;line-height:1.2;padding-right:44px}#fiche h2 em{font-style:normal;color:var(--gris);font-weight:600;font-size:15px;margin-left:7px;white-space:nowrap}
+#fiche p{margin:5px 0 10px;font-size:16px}
+#x{position:absolute;top:6px;right:6px;width:46px;height:46px;font-size:21px;color:var(--gris)}
+.lien{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}.lien div{min-width:0}.lien small{display:block;color:var(--gris);font-size:13px;margin-bottom:4px}
+.lien button{border:1px solid var(--bord);border-radius:9px;padding:7px 10px;margin:0 5px 5px 0;font-weight:600;font-size:14px;min-height:38px;background:#fff}
+.nav{display:grid;grid-template-columns:auto 1fr;gap:9px}.nav .clair{min-height:52px;min-width:56px;border:1px solid var(--bord);border-radius:12px;font-size:22px}
+.clair:disabled{opacity:.35}
+.m{cursor:pointer;outline:none}.m:focus-visible .cib{opacity:.55}.m,.t{transition:opacity .25s}.flou .m:not(.on),.flou .t:not(.on){opacity:.2}
+.m .cib{fill:#ffc93c;opacity:0}.m.sel .cib{opacity:.55}
+.g{stroke-dasharray:.1 11;animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11.1}}
+.tour{transform-box:fill-box;transform-origin:center;animation:to 2.4s linear infinite}.tour.inv{animation-direction:reverse}@keyframes to{to{transform:rotate(360deg)}}
+.monte{stroke-dasharray:6 8;animation:mo .9s linear infinite}@keyframes mo{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.g,.tour,.monte{animation:none}}
+#onglets{flex:none;display:grid;grid-template-columns:repeat(6,1fr) 1.7fr;gap:6px;padding:9px 10px;border-bottom:1px solid var(--bord)}
+#onglets button{min-height:44px;border:1px solid var(--bord);border-radius:10px;font-weight:700;font-size:16px}#onglets button[aria-pressed=true]{background:var(--vert);border-color:var(--vert);color:#fff}
+.gran{animation:gr 1.6s linear infinite}@keyframes gr{to{transform:translateY(9px)}}.vapeur path{animation:va 1.8s ease-in-out infinite}.vapeur path:nth-child(2){animation-delay:.5s}@keyframes va{50%{transform:translateY(-4px);opacity:.45}}
+@media (prefers-reduced-motion:reduce){.gran,.vapeur path{animation:none}}
+</style>
+</head>
+<body>
+<div id="page">
+  <header><button aria-label="Retour à l'appli" onclick="location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le circuit des presses</h1><small id="sous"></small></div></header>
+  <div id="onglets"></div>
+  <div id="vue"></div>
+  <div id="bas"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const GR='#c98a12', FA='#2f7fae', MI='#8a5aa8', ME='#1d7a50', CO='#8f8a00', AC='#d7dfdb', TR='#51625a';
+const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||12.5}" font-weight="${o.w||650}" text-anchor="${o.a||'middle'}" fill="${o.c||'#24332c'}">${s}</text>`;
+const F=`fill="${AC}" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"`;
+const silo=(x,y,w,h,c,n=.5)=>{ const b=y+h/2-9, H=y-h/2; return `<path d="M${x-w/2} ${H}h${w}V${b}l${-w/2+2.5} 9h-5L${x-w/2} ${b}Z" fill="#fff" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${x-w/2+2.5} ${b-(b-H)*n}h${w-5}V${b-1}l${-w/2+4.5} 7.500h-4l${-w/2+4.5} -7.500Z" fill="${c}" opacity=".85"/>`; };
+const D={ // dessins, centrés sur (x,y)
+  cellules:n=>{ let h=''; const k=n.k||4, w=n.w/k; for(let i=0;i<k;i++) h+=silo(n.x-n.w/2+w*(i+.5),n.y,w-1.5,n.h,n.ps?'#a9d3bc':n.c,[.72,.38,.58,.85,.45][i%5]); return h+t(n.x,n.y+n.h/2+15,n.l); },
+  bascule:n=>`<path d="M${n.x-24} ${n.y-20}h48v20l-15 18h-18l-15-18Z" ${F}/><path d="M${n.x-34} ${n.y+2}h68" stroke="${TR}" stroke-width="2.500"/><path d="M${n.x-31} ${n.y+3}l-5 9h10ZM${n.x+31} ${n.y+3}l-5 9h10Z" fill="${TR}"/>`+t(n.x,n.y-4,n.l,{s:14}),
+  tc:n=>{ const g=n.x-n.w/2; return `<rect x="${g}" y="${n.y-7}" width="${n.w}" height="14" rx="7" ${F}/><path class="g" d="M${g+8} ${n.y}h${n.w-16}" stroke="${n.c}" stroke-width="5" stroke-linecap="round" fill="none"/>`+(n.l?n.cote?t(g+n.w+5,n.y+4.5,n.l,{a:'start'}):t(n.x,n.y+20,n.l):''); },
+  elev:n=>`<path d="M${n.x-13} ${n.y-n.h/2+9}q0-9 9-9h8q9 0 9 9v${n.h-14}h-26Z" ${F}/><path class="monte" d="M${n.x} ${n.y+n.h/2-9}V${n.y-n.h/2+9}" stroke="${n.c}" stroke-width="8" fill="none"/>`+(n.v?`<text transform="translate(${n.x+27} ${n.y}) rotate(-90)" font-size="13" font-weight="650" text-anchor="middle" fill="#24332c">${n.l}</text>`:t(n.x+(n.g?-18:18),n.y+4,n.l,{a:n.g?'end':'start'})),
+  dist:n=>`<path d="M${n.x-n.w/2+9} ${n.y-10}h${n.w-18}l9 20h${-n.w}Z" ${F}/>`+t(n.x,n.y+5,n.l,{s:12}),
+  broyeur:n=>`<rect x="${n.x-17}" y="${n.y-17}" width="34" height="34" rx="7" ${F}/><circle cx="${n.x}" cy="${n.y}" r="12.500" fill="#fff" stroke="${TR}"/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="11.500" fill="none"/><path d="M${n.x-9.5} ${n.y}h19M${n.x} ${n.y-9.5}v19" stroke="${n.c}" stroke-width="3.600" stroke-linecap="round"/></g>`+t(n.x,n.y-22,n.l),
+  cylindres:n=>`<rect x="${n.x-19}" y="${n.y-17}" width="38" height="34" rx="7" ${F}/>`+[-8,8].map((d,i)=>`<g class="tour ${i?'inv':''}"><circle cx="${n.x+d}" cy="${n.y}" r="7.500" fill="#fff" stroke="${n.c}" stroke-width="2.600"/><path d="M${n.x+d} ${n.y-7}v5" stroke="${n.c}" stroke-width="2.500"/></g>`).join('')+t(n.x,n.y-22,n.l),
+  tamis:n=>`<path d="M${n.x-26} ${n.y-14}l52 5v19h-52Z" ${F}/><path d="M${n.x-21} ${n.y+6.5}h42" stroke="${n.c}" stroke-width="3" stroke-dasharray="3 3"/>`+t(n.x,n.y+2,n.l,{s:12}),
+  melangeuse:n=>`<rect x="${n.x-50}" y="${n.y-28}" width="100" height="56" rx="11" ${F}/><rect x="${n.x-44}" y="${n.y-7}" width="88" height="29" rx="7" fill="#fff"/><path d="M${n.x-44} ${n.y+7.5}h88" stroke="${TR}" stroke-width="2.500"/>`+[-30,-10,10,30].map((d,i)=>`<g class="tour ${i%2?'inv':''}"><circle cx="${n.x+d}" cy="${n.y+7.5}" r="11" fill="none"/><path d="M${n.x+d} ${n.y-1.5}v18" stroke="${n.c}" stroke-width="5" stroke-linecap="round"/></g>`).join('')+t(n.x,n.y-13,n.l,{s:14}),
+  melasse:n=>`<rect x="${n.x-30}" y="${n.y-10}" width="60" height="20" rx="10" ${F}/><path d="M${n.x} ${n.y-6.5}q5.500 6.500 5.500 9a5.500 5.500 0 0 1-11 0q0-2.500 5.500-9Z" fill="#7a4a1c"/>`+t(n.x+(n.g?-36:36),n.y+5,n.l,{a:n.g?'end':'start'}),
+  liquides:n=>[-11,11].map((d,i)=>`<rect x="${n.x+d-9}" y="${n.y-15}" width="18" height="30" rx="4" fill="#fff" stroke="${TR}" stroke-width="1.400"/><rect x="${n.x+d-7}" y="${n.y-(i?1:6)}" width="14" height="${i?14:19}" rx="2.500" fill="#d9a514"/>`).join('')+t(n.x,n.y-21,n.l,{s:12}),
+  vesta:n=>[-11,11].map(d=>silo(n.x+d,n.y,18,32,'#8a5aa8',.45)).join('')+t(n.x,n.y+30,n.l,{s:12}),
+  blutoir:n=>`<rect x="${n.x-29}" y="${n.y-11}" width="58" height="22" rx="6" ${F}/><path d="M${n.x-21} ${n.y-5}h42v10h-42Z" fill="#fff"/><path d="M${n.x-19} ${n.y-3}l5 6m4-6l5 6m4-6l5 6m4-6l5 6" stroke="${n.c}" stroke-width="2"/>`+t(n.x+(n.g?-35:35),n.y+5,n.l,{a:n.g?'end':'start'}),
+  presse:n=>`<circle cx="${n.x}" cy="${n.y}" r="15" ${F}/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="11.500" fill="#fff" stroke="${n.c}" stroke-width="2.500" stroke-dasharray="2.600 2"/></g><circle cx="${n.x-5}" cy="${n.y}" r="4" fill="${TR}"/><circle cx="${n.x+5}" cy="${n.y}" r="4" fill="${TR}"/><path d="M${n.x-6} ${n.y+20}h4M${n.x+1} ${n.y+22}h4M${n.x-3} ${n.y+25}h4" stroke="${n.c}" stroke-width="3" stroke-linecap="round"/>`+t(n.x,n.y+42,n.l),
+};
+
+const RF='#cf4a2c', AI='#4c9ac4', LI='#d9a514';
+Object.assign(D,{
+  tremie:n=>silo(n.x,n.y,50,n.h,n.c,.6)+t(n.x+33,n.y,n.l,{a:'start'}),
+  malaxeur:n=>`<rect x="${n.x-55}" y="${n.y-15}" width="110" height="30" rx="15" ${F}/><path d="M${n.x-46} ${n.y}h92" stroke="${TR}" stroke-width="2.500"/>`+[-34,-12,10,32].map((d,i)=>`<g class="tour ${i%2?'inv':''}"><circle cx="${n.x+d}" cy="${n.y}" r="9.500" fill="none"/><path d="M${n.x+d} ${n.y-8}v16" stroke="${n.c}" stroke-width="4.500" stroke-linecap="round"/></g>`).join('')+t(n.x-61,n.y+5,n.l,{a:'end'}),
+  vis:n=>{ const g=n.x-n.w/2; return `<rect x="${g}" y="${n.y-10}" width="${n.w}" height="20" rx="10" ${F}/><path class="g" d="M${g+11} ${n.y}h${n.w-22}" stroke="${n.c}" stroke-width="6.500" stroke-linecap="round" fill="none"/>`+(n.l?t(g-6,n.y+5,n.l,{a:'end'}):''); },
+  vapeur:n=>`<g class="vapeur" fill="none" stroke="${AI}" stroke-width="3" stroke-linecap="round">${[-9,0,9].map(d=>`<path d="M${n.x+d} ${n.y+9}q-5-5 0-9t0-9"/>`).join('')}</g>`+t(n.x,n.y+25,n.l),
+  gouttes:n=>[-11,11].map((d,i)=>`<rect x="${n.x+d-9}" y="${n.y-15}" width="18" height="30" rx="4" fill="#fff" stroke="${TR}" stroke-width="1.400"/><rect x="${n.x+d-7}" y="${n.y-(i?1:6)}" width="14" height="${i?14:19}" rx="2.500" fill="${LI}"/>`).join('')+n.l.split('|').map((l,i)=>t(n.x,n.y+30+i*15,l)).join(''),
+  gpresse:n=>`<path d="M${n.x+20} ${n.y-22}h44q7 0 7 7v37h-51Z" ${F}/><rect x="${n.x+34}" y="${n.y-9}" width="27" height="18" rx="4" fill="#fff" stroke="${TR}"/><path d="M${n.x+40} ${n.y-5}v10M${n.x+47} ${n.y-5}v10M${n.x+54} ${n.y-5}v10" stroke="${TR}" stroke-width="1.600"/><circle cx="${n.x}" cy="${n.y}" r="31" ${F}/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="24" fill="#fff" stroke="${n.c}" stroke-width="5" stroke-dasharray="4.500 3.040"/></g>${[-10.5,10.5].map(d=>`<g class="tour"><circle cx="${n.x+d}" cy="${n.y}" r="9" fill="${TR}"/><path d="M${n.x+d-5} ${n.y}h10" stroke="#fff" stroke-width="2"/></g>`).join('')}`+t(n.x+80,n.y+5,n.l,{a:'start',s:15,w:700}),
+  froid:n=>`<path d="M${n.x-42} ${n.y-42}h84v62l-26 22h-32l-26-22Z" fill="#fff" stroke="${TR}" stroke-width="1.400" stroke-linejoin="round"/><clipPath id="cf"><path d="M${n.x-39} ${n.y-22}h78v41l-24 20h-30l-24-20Z"/></clipPath><g clip-path="url(#cf)"><g class="gran" stroke="${n.c}" stroke-width="4" stroke-linecap="round">${[...Array(8)].map((_,r)=>[-32,-19,-6,7,20,33].map((d,i)=>`<path d="M${n.x+d+(r%2?6:0)} ${n.y-33+r*9+(i%2)*3}l3.500 2"/>`).join('')).join('')}</g></g><path d="M${n.x-42} ${n.y-26}h84" stroke="${AI}" stroke-width="3"/>`+t(n.x-49,n.y,n.l,{a:'end'}),
+  ventilo:n=>`<circle cx="${n.x}" cy="${n.y}" r="15" ${F}/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="12" fill="none"/>${[0,120,240].map(a=>`<path transform="rotate(${a} ${n.x} ${n.y})" d="M${n.x} ${n.y}q-6-5-2-11q7 2 2 11" fill="${AI}"/>`).join('')}</g>`+t(n.x,n.y+31,n.l),
+  tamisl:n=>`<g transform="rotate(6 ${n.x} ${n.y})"><rect x="${n.x-46}" y="${n.y-12}" width="92" height="24" rx="6" ${F}/><path d="M${n.x-39} ${n.y+5}h78" stroke="${n.c}" stroke-width="3" stroke-dasharray="4 3"/><path class="g" d="M${n.x-36} ${n.y-3}h72" stroke="${n.c}" stroke-width="4" stroke-linecap="round"/></g>`+t(n.x,n.y-21,n.l),
+  bac:n=>`<path d="M${n.x-24} ${n.y-19}h48l-5 34h-38Z" ${F}/><path d="M${n.x-20} ${n.y-8}h40l-3.500 20h-33Z" fill="${n.c}" opacity=".8"/>`+t(n.x,n.y+33,n.l),
+});
+const rouleaux=n=>D.cylindres({...n,l:''})+t(n.x-26,n.y+5,n.l,{a:'end'});
+D.emiet=rouleaux;
+// Repris des écrans de conduite « Ligne 1 à 3 », « Ligne 4 à 6 » (presses, puis tamis et cellules) et « Recyclage refus », 26/12/2026.
+const LIGNES={
+ 1:{p:'P01 P02 P04',p3:1,tr:'RP1',al:'',tc:'TC50',el:'EL50',tam:'TAM50',em:1,liq:'L02|L14 L15',d:'D50'},
+ 2:{p:'P06 P08',tr:'RP3',al:'',tc:'TC51',el:'EL51',tam:'TAM51',liq:'L00 L01 L02|L14 L15',d:'D51'},
+ 3:{p:'P10 P12',tr:'RP4 · TRP4',al:'ALP4',ma:'MALP4',re:'RETP4',li:'L06 L16',va:1,tc:'TC52',el:'EL52',tam:'TAM52',em:1,liq:'L00|L14 L15',talc:1,d:'D52'},
+ 4:{p:'P14 P16',tr:'TP6 · TRP6',al:'VAPL6',ma:'MALP6',li:'L06 L16',tc:'TC53',el:'EL53',tam:'TAM53',em:1,liq:'L01 L02|L14 L15',talc:1,d:'D53'},
+ 5:{p:'P11 P13 P15',tr:'TP5 · TRP5',al:'ALP5',ma:'MALP5',re:'RETP5',va:1,tc:'TC54',el:'EL54',tc2:'TC56',tam:'TAM54',liq:'L01 L02|L14 L15',d:'D54 bis'},
+ 6:{p:'P05 P07 P09',tr:'TP62 · TRP62',al:'ALP61',ma:'MALP61',re:'RETP61',li:'L06 L16',va:1,tc:'TC55',el:'EL55',tam:'TAM55',liq:'L00 L14',talc:1,direct:1,d:'D56'}};
+let N={}, T=[], ETAGES=[], HAUT=0, SUITE=[], onglet='1';
+const m=(id,d,x,y,c,l,nom,code,txt,o={})=>N[id]={id,d,x,y,c,l,nom,code,txt,w:50,h:50,...o};
+const p=(a,b,c,...q)=>T.push([a,b,c,q]), r=(a,b,...q)=>T.push([a,b,RF,q,1]);   // r : un retour (refus)
+function ligne(k){
+  const L=LIGNES[k], X=165; let y=0, av=null, bas=0;
+  const etage=n=>{ ETAGES.push([y,n]); y+=27; };
+  const suit=(id,haut,c=ME)=>{ if(av) p(av,id,c,[X,bas],[X,haut]); av=id; SUITE.push(id); };
+  etage('Les boisseaux'); const ps=L.p.split(' ');
+  m('P','cellules',X,y+44,ME,'','Les boisseaux',ps.join(', '),"L'aliment en farine attend ici son tour. 30 tonnes par boisseau.",{w:ps.length*20,h:60,k:ps.length,ps}); av='P'; SUITE.push('P'); bas=y+73;
+  if(L.p3) m('P03','cellules',310,y+44,RF,'','Le boisseau du réengrainement','P03',"Il ne reçoit pas ce qu'on dose. Il sert à repasser l'anticox des presses.",{w:20,h:60,k:1,ps:['P03']});
+  y+=88; etage('On prépare la farine');
+  m('TR','tremie',X,y+34,ME,L.tr,'La trémie',L.tr.replace(' · ',' et '),"Une petite réserve juste avant la presse, pour qu'elle ne manque jamais de farine.",{h:48}); suit('TR',y+10); bas=y+57;
+  if(L.p3) p('P03','TR',RF,[310,N.P.y+29],[310,y-2-6],[X+14,y-2-6],[X+14,y+10]);
+  y+=74; m('AL','vis',X,y+14,ME,L.al,'La vis d\'alimentation',L.al,"C'est elle qui règle la quantité de farine envoyée à la presse.",{w:100,h:24}); suit('AL',y+5); bas=y+24; y+=42;
+  if(L.ma){ m('MA','malaxeur',X,y+18,ME,L.ma,'Le malaxeur',L.ma,L.va?"Il mélange la farine avec la vapeur et les liquides.".replace(' et les liquides',L.li?' et les liquides':''):"Il mélange la farine avec les liquides.",{w:112,h:34}); suit('MA',y+4); bas=y+33;
+    if(L.li){ m('LI','gouttes',330,y-38,LI,L.li,'Les liquides',L.li.replace(' ',' et '),"Des pompes les ajoutent à la farine, dans le malaxeur.",{w:46,h:40}); p('LI','MA',LI,[308,y-30],[X+72,y-30],[X+72,y+11],[X+53,y+11]); }
+    if(L.va){ m('VA','vapeur',330,y+26,AI,'Vapeur','La vapeur','',"Elle chauffe et humidifie la farine. Les granulés tiennent mieux.",{w:46,h:36}); p('VA','MA',AI,[312,y+25],[X+53,y+25]); }
+    y+=52; }
+  if(L.re){ m('RE','vis',X,y+14,ME,L.re,'Le rétenteur',L.re,"La farine y reste un moment au chaud avant d'aller à la presse.",{w:100,h:24}); suit('RE',y+5); bas=y+24; y+=42; }
+  y+=6; etage('On presse');
+  m('PR','gpresse',X,y+46,ME,'Ligne '+k,'La presse','Ligne '+k,"Les galets poussent la farine à travers la filière. Elle ressort en granulés.",{w:70,h:66}); suit('PR',y+16); bas=y+77;
+  m('RF','bac',52,y+46,RF,'Refus','Les refus de presse','',"Ce qui n'est pas bon à la sortie de la presse peut partir ici, au lieu d'aller au refroidisseur.",{w:50,h:44}); r('PR','RF',[X-31,y+46],[78,y+46]);
+  y+=92; etage('On refroidit');
+  m('FR','froid',X,y+56,ME,'','Le refroidisseur','',"Les granulés sortent chauds et mous de la presse. L'air les refroidit et les durcit.",{w:86,h:86}); suit('FR',y+14); bas=y+98;
+  m('VE','ventilo',318,y+44,AI,'Ventilateur','Le ventilateur','',"Il aspire l'air à travers les granulés.",{h:34}); p('FR','VE',AI,[X+42,y+44],[303,y+44]);
+  y+=112;
+  if(L.em){ m('EM','emiet',X,y+20,ME,'Émietteur','L\'émietteur','',"Deux rouleaux cassent les granulés, quand on veut des miettes. Sinon, ils passent tout droit.",{w:46,h:36}); suit('EM',y+4); bas=y+37; y+=54; }
+  m('TC','tc',X,y+10,ME,L.tc,'Le transporteur',L.tc,"Il emmène les granulés jusqu'à l'élévateur.",{w:110,h:20,cote:1}); suit('TC',y+3); bas=y+17;
+  y+=32; etage('On remonte et on tamise');
+  m('EL','elev',X,y+46,ME,L.el,"L'élévateur",L.el,"Des godets remontent les granulés tout en haut de l'usine.",{h:74}); suit('EL',y+9); bas=y+83; y+=100;
+  if(L.tc2){ m('TC2','tc',X,y+10,ME,L.tc2,'Le transporteur',L.tc2,"Il emmène les granulés jusqu'au tamis.",{w:110,h:20,cote:1}); suit('TC2',y+3); bas=y+17; y+=34; }
+  y+=20; m('TA','tamisl',X,y+16,ME,'','Le tamis',L.tam,"Il trie les granulés. Les fines retournent à la presse, ou partent en refus."+(L.em?" Les trop gros repassent à l'émietteur.":''),{w:98,h:34}); suit('TA',y+4); bas=y+29;
+  N.TA.etq=[X+54,y+4,L.tam];
+  r('TA','TR',[X-46,y+14],[16,y+14],[16,N.TR.y-6],[X-25,N.TR.y-6]);
+  if(L.em) r('TA','EM',[X+46,y+20],[372,y+20],[372,N.EM.y],[X+19,N.EM.y]);
+  y+=46;
+  etage(L.direct?'Les ajouts':"On enrobe"); const yl=y+36, lt=L.liq.replace('|',' ');
+  if(!L.direct){ m('EN','vis',X,y+36,ME,'',"L'enrobeuse",'',"Elle remue les granulés pendant qu'on pulvérise les liquides dessus.",{w:116,h:26}); suit('EN',y+27); bas=y+46; }
+  m('LQ','gouttes',330,yl-(L.direct?6:0),LI,L.liq,'Les liquides',lt.split(' ').join(', ').replace(/, (?=\S+$)/,' et '),"On les pulvérise sur les granulés, une fois refroidis.",{w:46,h:48});
+  if(L.talc) m('TL','cellules',50,yl-6,'#9aa7a0','CD60','Le talc','CD60',"La cellule de talc. On peut en ajouter sur les granulés.",{w:24,h:42,k:1});
+  y+=88; etage('Vers les cellules');
+  m('DI','dist',X,y+24,ME,L.d,'Le distributeur',L.d,"Il envoie les granulés dans la bonne cellule. D'autres chemins existent si besoin.",{w:100,h:26});
+  if(!L.direct) p('LQ','EN',LI,[308,yl],[X+58,yl]); else p('LQ','DI',LI,[308,yl-6],[X+22,yl-6],[X+22,y+14]);
+  if(L.talc) p('TL','DI','#9aa7a0',[50,yl+33],[50,y-36],[X-22,y-36],[X-22,y+14]);
+  suit('DI',y+14); bas=y+34; y+=52;
+  m('CV','cellules',X,y+32,ME,'CV et CE','Les cellules','CV et CE',"L'aliment fini attend ici avant d'être chargé dans les camions.",{w:150,h:54,k:7}); suit('CV',y+6); y+=92; HAUT=y;
+}
+function refus(){
+  ETAGES=[[0,"D'où ils viennent"],[138,'Les vis les emmènent'],[262,'Ils attendent'],[392,'On les repasse']]; HAUT=560;
+  m('S1','bac',110,70,RF,'Sortie de presse','Sous les presses','',"Ce qui n'est pas bon à la sortie de la presse.",{w:50,h:44}); m('S2','tamisl',280,72,RF,'','Après les tamis','TAM50 à 55',"Ce que les tamis ont retiré.",{w:98,h:34}); N.S2.etq=[280,108,'Tamis']; N.S2.mil=1;
+  const V="Des vis poussent les refus jusqu'";
+  m('V1','vis',66,206,'#8a7a5c','','Les vis','VRT1, VRP2, VRP3, VRP1',V+"au conteneur.",{w:104,h:26}); m('V2','vis',195,206,RF,'','Les vis','VRT2, VRP7, VRP8, VRP9',V+"au boisseau BF1.",{w:104,h:26}); m('V3','vis',324,206,ME,'','Les vis','VRT3, VRP10',V+"au boisseau BF2.",{w:104,h:26});
+  N.V1.etq=[66,234,'VRT1 VRP1 à 3'];N.V2.etq=[195,234,'VRT2 VRP7 à 9'];N.V3.etq=[324,234,'VRT3 VRP10']; for(const i of [1,2,3]) N['V'+i].mil=1;
+  const bus=152; [[1,66],[2,195],[3,324]].forEach(([i,x])=>{ p('S1','V'+i,RF,[110,108],[110,bus],[x,bus],[x,196]); p('S2','V'+i,RF,[280,114],[280,bus],[x,bus],[x,196]); });
+  m('CO','bac',66,322,'#8a7a5c','Conteneur','Le conteneur','',"Ce qui part ici ne repasse pas tout seul dans l'usine.",{w:50,h:44}); m('B1','cellules',195,322,RF,'BF1','Le boisseau','BF1',"Les refus attendent ici d'être soufflés vers P03.",{w:42,h:50,k:1}); m('B2','cellules',324,322,ME,'BF2','Le boisseau','BF2',"Les refus attendent ici d'être soufflés vers CD25B.",{w:42,h:50,k:1});
+  p('V1','CO','#8a7a5c',[66,240],[66,303]); p('V2','B1',RF,[195,240],[195,297]); p('V3','B2',ME,[324,240],[324,297]);
+  m('P03','cellules',195,464,RF,'P03','Le boisseau du réengrainement','P03',"Il sert à repasser l'anticox, sur la ligne 1.",{w:42,h:56,k:1}); m('C25','cellules',324,464,ME,'CD25B','La cellule de dosage','CD25B',"Les refus repartent au dosage : ils sont pesés dans BP3, puis remélangés.",{w:42,h:56,k:1});
+  p('B1','P03',RF,[195,370],[195,436]); p('B2','C25',ME,[324,370],[324,436]);
+}
+function chemin(q){ let d='M'+q[0].join(' '); for(let i=1;i<q.length;i++){ const [x,y]=q[i], n=q[i+1]; if(!n){ d+=`L${x} ${y}`; break; }
+  const [a,b]=q[i-1], r=Math.min(9,Math.hypot(x-a,y-b)/2,Math.hypot(n[0]-x,n[1]-y)/2), s=Math.sign; d+=`L${x-s(x-a)*r} ${y-s(y-b)*r}Q${x} ${y} ${x+s(n[0]-x)*r} ${y+s(n[1]-y)*r}`; } return d; }
+
+const avant=id=>[...new Set(T.filter(x=>x[1]===id&&!x[4]).map(x=>x[0]))], apres=id=>[...new Set(T.filter(x=>x[0]===id&&!x[4]).map(x=>x[1]))];
+const ret=(id,i)=>T.filter(x=>x[i]===id&&x[4]).map(x=>x[1-i]);
+function tout(id,f,s=new Set()){ f(id).forEach(x=>{ if(!s.has(x)){ s.add(x); tout(x,f,s); } }); return s; }
+let sel=null;
+function ouvrir(o){
+  onglet=o; sel=null; N={}; T=[]; ETAGES=[]; SUITE=[]; o==='R'?refus():ligne(o);
+  $('onglets').innerHTML=[1,2,3,4,5,6].map(i=>`<button aria-pressed="${o==i}" aria-label="Ligne ${i}" onclick="ouvrir('${i}')">${i}</button>`).join('')+`<button aria-pressed="${o==='R'}" onclick="ouvrir('R')">Refus</button>`;
+  $('sous').textContent=o==='R'?'Les refus et le réengrainement':'Ligne '+o+', du boisseau à la cellule';
+  $('vue').innerHTML=`<svg viewBox="0 0 390 ${HAUT}" font-family="Archivo,sans-serif" id="s">
+ ${ETAGES.map(([y],i)=>i%2?`<rect y="${y}" width="390" height="${(ETAGES[i+1]?.[0]||HAUT)-y}" fill="#eef3f0"/>`:'').join('')}
+ ${[...T.keys()].sort((a,b)=>(T[b][4]||0)-(T[a][4]||0)).map(i=>{ const [,,c,q,re]=T[i], d=chemin(q); return `<g class="t" data-i="${i}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#f7f9f8" stroke-width="${re?7:10}"/><path d="${d}" stroke="${c}" stroke-width="${re?3.4:6}"/>${re?'':`<path class="g" d="${d}" stroke="#fff" stroke-width="2.600"/>`}${re?fleche(q,c):''}</g>`; }).join('')}
+ ${ETAGES.map(([y,n],i)=>`<g><rect y="${y}" width="390" height="27" fill="#dfe8e3"/>${t(28,y+18.5,`${i+1}. ${n}`,{a:'start',s:14.5,w:700,c:'#1d5a3e'})}</g>`).join('')}
+ ${Object.values(N).map(n=>{ const w=Math.max(n.w,44)+8, h=Math.max(n.h,36)+8; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${D[n.d]({...n})}${n.etq?t(...n.etq,{a:n.mil?'middle':'start'}):''}${n.ps?n.ps.map((l,i)=>`<text transform="translate(${n.x-n.w/2+n.w/n.ps.length*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="13" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}</svg>`;
+  $('vue').scrollTop=0; const s=$('s');
+  s.addEventListener('click',e=>{ const g=e.target.closest('.m'); if(g) montrer(g.dataset.id); else if(sel&&!suivi) fermer(); });
+  s.addEventListener('keydown',e=>{ const g=e.target.closest('.m'); if(g&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); montrer(g.dataset.id); } });
+  fermer();
+}
+function fleche(q,c){ const [a,b]=q.at(-2), [x,y]=q.at(-1), an=Math.atan2(y-b,x-a)*180/Math.PI; return `<path transform="translate(${x} ${y}) rotate(${an})" d="M2 0l-10-5.500v11Z" fill="${c}"/>`; }
+let suivi=false;
+const court=id=>{ const n=N[id]; return id==='P'?'Boisseaux':n.code&&n.code.length<16&&!/^V\d/.test(id)?n.code:n.nom.replace(/^(La|Le|Les) |^L'/,'').replace(/^./,x=>x.toUpperCase()); };
+function montrer(id,suite){
+  sel=id; suivi=suite!=null; const n=N[id], A=[...avant(id),...ret(id,1)], B=[...apres(id),...ret(id,0)], H=tout(id,avant), G=tout(id,apres), S=new Set(suivi?SUITE:[id,...H,...G,...ret(id,0),...ret(id,1)]), s=$('s');
+  s.classList.add('flou');
+  s.querySelectorAll('.m').forEach(e=>{ e.classList.toggle('on',S.has(e.dataset.id)); e.classList.toggle('sel',e.dataset.id===id); });
+  s.querySelectorAll('.t').forEach(e=>{ const [a,b,,,re]=T[e.dataset.i]; e.classList.toggle('on', re?(a===id||b===id):suivi?S.has(a)&&S.has(b):a===id||b===id||H.has(b)||G.has(a)); });
+  const puces=l=>l.map(x=>`<button onclick="montrer('${x}')">${court(x)}</button>`).join('');
+  $('bas').style.display=''; $('bas').innerHTML=`<div id="fiche" aria-live="polite"><h2>${n.nom}${n.code?`<em>${n.code}</em>`:''}</h2><p>${n.txt}</p></div><button id="x" aria-label="Fermer" onclick="fermer()">✕</button>`+
+    (suivi?`<div class="nav"><button class="clair" aria-label="Précédent" ${suite?'':'disabled'} onclick="etape(${suite-1})">‹</button><button class="grand" onclick="${suite<SUITE.length-1?`etape(${suite+1})`:'fermer()'}">${suite<SUITE.length-1?'Suivant ›':'Terminé'}</button></div>`
+     :`<div class="lien"><div>${A.length?'<small>Avant</small>'+puces(A):''}</div><div>${B.length?'<small>Après</small>'+puces(B):''}</div></div>`);
+  requestAnimationFrame(()=>{ const v=$('vue'), k=s.getBoundingClientRect().width/390; v.scrollTo({top:n.y*k-v.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); });
+}
+function etape(i){ montrer(SUITE[i],i); }
+function fermer(){ sel=null; suivi=false; const s=$('s'); s.classList.remove('flou'); s.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel')); $('bas').innerHTML=onglet==='R'?'':'<button class="grand" onclick="etape(0)">Suivre un aliment ›</button>'; $('bas').style.display=onglet==='R'?'none':''; }
+ouvrir(/^#[1-6R]$/.test(location.hash)?location.hash[1]:'1');
+</script>
+</body>
+</html>
