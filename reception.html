@@ -86,7 +86,7 @@ m('TC01','tc',88,176,GR,'TC01','Le transporteur','TC01',"Il ramasse la matière 
 m('TC02','tc',190,176,GR,'TC02','Le transporteur','TC02',"Il ramasse la matière sous la fosse 2.",{w:70,h:36});
 // 3. on monte
 m('EL01','elev',88,290,GR,'EL01',"L'élévateur",'EL01',EL,{h:74});
-m('EL02','elev',190,290,GR,'EL02',"L'élévateur",'EL02',EL+" Il sert aussi aux silos S01 à S08, pour aller au chargement principal ou à l'UMR.",{h:74});
+m('EL02','elev',190,290,GR,'EL02',"L'élévateur",'EL02',EL+" Il sert aussi aux silos S01 à S08, pour aller aux cellules CD, au chargement principal ou à l'UMR.",{h:74});
 // 4. on choisit
 const DD="Il tourne pour envoyer la matière au bon endroit.";
 m('D01','dist',88,388,GR,'D01','Le distributeur','D01',DD,{w:66,h:26}); m('D02','dist',190,388,GR,'D02','Le distributeur','D02',DD,{w:84,h:26});
@@ -99,7 +99,7 @@ m('TC23','tc',271,536,ME,'TC23','Le transporteur','TC23',"Il expédie vers les c
 m('G','dist',334,540,MI,'D16 à 19','Les distributeurs','D16 à D19',"Ils envoient dans la bonne cellule ce que le camion souffle.",{w:56,h:26});
 // 5. on stocke
 const CD="La matière attend ici d'être pesée au dosage.", L2=(id,a,b)=>N[id].l2=[a,b];
-m('S','cellules',32,646,GR,'','Les grands silos','S01 à S08',"Le gros stock de matières premières. Il peut partir :<br>• par EL20 ou EL21 : vers les BT des broyeurs, ou les cellules CD du dosage<br>• par EL02 : vers les cellules farine du chargement principal (pont 2), ou l'UMR (ponts 3 et 4)",{w:48,h:72,k:3,vers:1}); L2('S','S01','à 08');
+m('S','cellules',32,646,GR,'','Les grands silos','S01 à S08',"Le gros stock de matières premières. Il peut partir :<br>• par EL20 ou EL21 : vers les BT des broyeurs<br>• par EL02 : vers les cellules CD du dosage, les cellules farine du chargement principal (pont 2), ou l'UMR (ponts 3 et 4)",{w:48,h:72,k:3,vers:1}); L2('S','S01','à 08');
 m('K1','cellules',88,646,GR,'','Les cellules','CD01 à CD08',CD,{w:46,h:72,k:4,vers:1}); L2('K1','CD01','à 08');
 m('K2','cellules',146,646,GR,'','Les cellules','CD09 à CD24, 30 et 31',CD,{w:50,h:72,k:4,vers:1}); L2('K2','CD09','à 31');
 m('K3','cellules',203,646,GR,'','Les cellules','CD25 à CD29',CD,{w:46,h:72,k:4,vers:1}); L2('K3','CD25','à 29');
