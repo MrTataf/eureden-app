@@ -1449,8 +1449,8 @@ b,strong{font-weight:650}
 </main>
 <main id="jeux" class="vue">
   <div class="entete-vue" style="background:linear-gradient(135deg,#0f1f18,#1f6a47)"><h1>🎮 Jeux</h1><p class="sous-entete">Visible par toi seul</p></div>
-  <button class="jx-g" onclick="lancerJeu('tournee.html')"><img src="jeux/tournee.jpg?v=72" alt="" loading="lazy"><b>La Tournée</b><span id="jxScore">Livre les fermes au volant du camion</span></button>
-  <div class="fi-groupe" style="margin-top:14px"><div class="fi-item" style="cursor:pointer" onclick="lancerJeu('jeu.html')"><div class="fi-ico">🚚</div><div class="fi-txt"><b>Granulés Express</b><span>Le premier petit jeu</span></div><span style="font-size:22px;color:var(--gris)">›</span></div></div>
+  <button class="jx-g" onclick="lancerJeu('panne.html')"><img src="jeux/panne.jpg?v=76" alt="" loading="lazy"><b>Panne de nuit</b><span id="jx-panne">Répare l'usine jusqu'à la relève</span></button>
+  <button class="jx-g" onclick="lancerJeu('tournee.html')"><img src="jeux/tournee.jpg?v=76" alt="" loading="lazy"><b>La Tournée</b><span id="jx-tournee">Livre les fermes au volant du camion</span></button>
 </main>
 <main id="fiches" class="vue">
   <div class="entete-vue" id="fiEntete"><h1 id="fiTitre"></h1><p class="sous-entete" id="fiSous"></p></div>
@@ -1839,7 +1839,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 75;
+const VERSION = 76;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4612,32 +4612,38 @@ document.addEventListener('click',e=>{ if(e.target.closest('a[href$=".html"]')) 
 window.addEventListener('pageshow',e=>{ if(e.persisted) try{ sessionStorage.removeItem('eu_ou'); }catch(x){} });
 // Scores des jeux : chacun retrouve les siens sur tous ses téléphones. Le jeu écrit dans le téléphone, l'appli range dans le compte.
 let jeuxEnCours=null;
-function syncJeux(){ return jeuxEnCours ||= (async()=>{ try{
+// cle : dans le téléphone ; mieux : garder le plus petit (temps) ou le plus grand (tonnes)
+const JEUX={ tournee:{cle:'tournee1',mieux:Math.min}, panne:{cle:'panne1',mieux:Math.max} };
+function syncJeux(){ return jeuxEnCours ||= Promise.all(Object.entries(JEUX).map(([jeu,j])=>syncJeu(jeu,j))).finally(()=>{ jeuxEnCours=null; }); }
+async function syncJeu(jeu,j){ try{
   if(!moi?.id) return;
-  let l={}; try{ l=JSON.parse(localStorage.getItem('tournee1')||'{}')||{}; }catch(e){}
+  let l={}; try{ l=JSON.parse(localStorage.getItem(j.cle)||'{}')||{}; }catch(e){}
   if(l.u && l.u!==moi.id) l={};                              // téléphone partagé : on ne mélange pas les comptes
-  const {data,error}=await sb.from('app_jeux').select('donnees').eq('compte_id',moi.id).eq('jeu','tournee').maybeSingle();
+  const {data,error}=await sb.from('app_jeux').select('donnees').eq('compte_id',moi.id).eq('jeu',jeu).maybeSingle();
   if(error) return;
   const b=data?.donnees||{}, m={u:moi.id,e:{...b.e},t:{...b.t},c:{...b.c},d:{},maj:l.maj||0};
   for(const k in l.e||{}) m.e[k]=Math.max(m.e[k]||0,l.e[k]);
-  for(const k in l.t||{}) m.t[k]=m.t[k]?Math.min(m.t[k],l.t[k]):l.t[k];
+  for(const k in l.t||{}) m.t[k]=m.t[k]?j.mieux(m.t[k],l.t[k]):l.t[k];
   for(const k in l.d||{}) m.c[k]=Math.round(((m.c[k]||0)+l.d[k])*10)/10;
   const change=Object.keys(l.d||{}).length || Object.keys(m.e).some(k=>m.e[k]!==(b.e||{})[k]) || Object.keys(m.t).some(k=>m.t[k]!==(b.t||{})[k]);
   if(change){
-    const x=await sb.from('app_jeux').upsert({compte_id:moi.id,jeu:'tournee',donnees:{e:m.e,t:m.t,c:m.c},maj:new Date().toISOString()},{onConflict:'compte_id,jeu'});
+    const x=await sb.from('app_jeux').upsert({compte_id:moi.id,jeu,donnees:{e:m.e,t:m.t,c:m.c},maj:new Date().toISOString()},{onConflict:'compte_id,jeu'});
     if(x.error) return;                                      // pas de réseau : tout reste dans le téléphone pour la prochaine fois
   }
-  localStorage.setItem('tournee1',JSON.stringify(m)); carteJeu(m);
- }catch(e){} finally{ jeuxEnCours=null; } })(); }
-function carteJeu(m){ const c=$('jxScore'); if(!c) return; const n=Object.values(m.e||{}).reduce((a,b)=>a+b,0); c.textContent=n?`⭐ ${n} / 24 · ${Math.round(m.c?.t||0)} t livrées · ${Math.round(m.c?.km||0)} km`:'Livre les fermes au volant du camion'; }
+  localStorage.setItem(j.cle,JSON.stringify(m));
+  const c=$('jx-'+jeu), n=Object.values(m.e).reduce((a,b)=>a+b,0);
+  if(c && n) c.textContent=jeu==='tournee'?`⭐ ${n} / 24 · ${Math.round(m.c.t||0)} t livrées`:`⭐ ${n} / 15 · ${m.c.p||0} pannes réparées`;
+ }catch(e){} }
 window.addEventListener('pageshow',e=>{ if(e.persisted) syncJeux().then(()=>{ if(vueCourante==='jeux') classementJeu(); }); });
 // Les temps de chacun, donnés au jeu : le classement s'affiche dans le jeu, « Nom : temps »
 async function classementJeu(){
   if(!moi?.est_admin) return;                                // la section Jeux est encore réservée à l'admin
-  const {data,error}=await sb.rpc('app_classement_jeu',{p_jeu:'tournee'}); if(error||!Array.isArray(data)) return;
-  const l={}; data.forEach(x=>{ for(const k in x.temps||{}){ const s=+x.temps[k]; if(s>0) (l[k]||=[]).push([x.moi?moi.libelle:x.libelle,s,x.moi?1:0]); } });
-  for(const k in l) l[k].sort((a,b)=>a[1]-b[1]);
-  try{ localStorage.setItem('tournee1_cls',JSON.stringify({n:moi.libelle||moi.login,l})); localStorage.removeItem('tournee1_rec'); }catch(e){}
+  await Promise.all(Object.entries(JEUX).map(async([jeu,j])=>{
+    const {data,error}=await sb.rpc('app_classement_jeu',{p_jeu:jeu}); if(error||!Array.isArray(data)) return;
+    const l={}; data.forEach(x=>{ for(const k in x.temps||{}){ const s=+x.temps[k]; if(s>0) (l[k]||=[]).push([x.moi?moi.libelle:x.libelle,s,x.moi?1:0]); } });
+    for(const k in l) l[k].sort((a,b)=>j.mieux===Math.min?a[1]-b[1]:b[1]-a[1]);
+    try{ localStorage.setItem(j.cle+'_cls',JSON.stringify({n:moi.libelle||moi.login,l})); }catch(e){}
+  }));
 }
 async function lancerJeu(url){ noterOu(); await Promise.race([syncJeux().then(classementJeu),new Promise(r=>setTimeout(r,2000))]); location.href=url+'?v='+VERSION; }
 async function lancerSimu(url){

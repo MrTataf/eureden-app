@@ -31,8 +31,10 @@ for(const r of ROUTES)for(let i=1;i<r.pts.length;i++){const[a,b]=r.pts[i-1],[c,d
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x*PAS-D,pz=y*PAS-D,t=clamp(((px-a)*ux+(pz-b)*uz)/l,0,1),e=Math.hypot(px-a-ux*t,pz-b-uz*t)-r.w/2,k=y*(N+1)+x;if(e<DR[k])DR[k]=e;}}
 const L=Object.values(LIEUX);
 const brut=(x,z)=>(fbm(x/430+7.3,z/430+2.1,2)-.5)*60+Math.sin(x/310+1)*5;
-L.forEach(l=>l.h=brut(l.c[0],l.c[1])); const hE=brut(...ETANG.c)-5; ETANG.y=hE-.6;
+L.forEach(l=>l.h=brut(l.c[0],l.c[1]));
+export const SITE=(()=>{const l=LIEUX.usine,a=Math.atan2(l.dir[0],l.dir[1]);return[l.c[0]+Math.cos(a)*84+Math.sin(a)*36,l.c[1]-Math.sin(a)*84+Math.cos(a)*36];})(); const hE=brut(...ETANG.c)-5; ETANG.y=hE-.6;
 function base(x,z){let h=brut(x,z);for(const l of L){const d=Math.hypot(x-l.c[0],z-l.c[1]);if(d<l.R+135)h=lerp(l.h,h,ss(l.R+3,l.R+135,d));}
+  {const d=Math.hypot(x-SITE[0],z-SITE[1]);if(d<170)h=lerp(LIEUX.usine.h,h,ss(72,170,d));}
   const d=Math.hypot(x-ETANG.c[0],z-ETANG.c[1]);if(d<130)h=lerp(hE,h,ss(48,130,d));return h;}
 export const yard=(x,z)=>{let m=99;for(const l of L){const d=Math.hypot(x-l.c[0],z-l.c[1])-l.R;if(d<m)m=d;}return m;};
 export const HA=new Float32Array((N+1)*(N+1));

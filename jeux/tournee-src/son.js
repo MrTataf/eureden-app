@@ -1,6 +1,6 @@
 // Tout le son est fabriqué ici, sans fichier.
 let C,S={},ok=false;const bruit=(s=2)=>{const b=C.createBuffer(1,C.sampleRate*s,C.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){d[i]=Math.random()*2-1;}return b;};
-export const Son={muet:false,
+export const Son={muet:false,noeuds(){return ok?{C,S}:null;},
   demarrer(){if(ok){C.resume();return;}try{C=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}ok=true;S.m=C.createGain();S.m.gain.value=this.muet?0:.75;const co=C.createDynamicsCompressor();S.m.connect(co).connect(C.destination);S.b=bruit();
     const f=(t,fr,q=.7)=>{const x=C.createBiquadFilter();x.type=t;x.frequency.value=fr;x.Q.value=q;return x;},g=v=>{const x=C.createGain();x.gain.value=v;return x;};
     // moteur : 3 voix + bruit cadencé

@@ -1,5 +1,7 @@
-import {THREE,clamp,lerp,ss,rng,bruit,fbm,mat,toile,pixels,normale,Tas,U,mergeGeometries} from './util.js';
+import {THREE,clamp,lerp,ss,rng,bruit,fbm,mat,toile,pixels,normale,Tas,U,mergeGeometries,texte} from './util.js';
+export {texte};
 import * as C from './carte.js';
+import {usineExt} from './usine.js';
 const {T,D,N,PAS,haut,dRoute,yard,LIEUX,ROUTES,ETANG}=C, r=rng(7);
 export const obstacles=[]; // cercles {x,z,r} et boîtes {x,z,w,d,a}
 export const animes=[];
@@ -11,7 +13,7 @@ export async function creerMonde(scene,rend,Q,avance){
   await pause(.08);
   // ---------- lieux d'abord (pour réserver la place)
   const maisons=[];
-  for(const k in LIEUX)bloque.push([...LIEUX[k].c,LIEUX[k].R+(k==='usine'?46:32)]); bloque.push([...ETANG.c,54]);
+  for(const k in LIEUX)bloque.push([...LIEUX[k].c,LIEUX[k].R+(k==='usine'?46:32)]); bloque.push([...ETANG.c,54],[...C.SITE,92]);
   for(const e of ROUTES){if(e.terre)continue;for(let i=5;i<e.pts.length-5;i+=5){const[x,z]=e.pts[i],db=Math.hypot(x-C.BOURG[0],z-C.BOURG[1]);const nb=db<125&&db>38, isole=!nb&&r()<.035;if(!nb&&!isole)continue;
     const[a,b]=e.pts[i+1],dx=a-x,dz=b-z,l=Math.hypot(dx,dz);for(const s of nb?[-1,1]:[r()<.5?-1:1]){const o=e.w/2+(nb?6.5:14)+r()*2,px=x-dz/l*o*s,pz=z+dx/l*o*s;if(dRoute(px,pz)<4.6||!libre(px,pz,8))continue;bloque.push([px,pz,nb?8:13]);maisons.push([px,pz,Math.atan2(dz/l*s,-dx/l*s),r()]);}}}
   const egl=[-34,58];bloque.push([...egl,20]);
@@ -154,21 +156,16 @@ export async function creerMonde(scene,rend,Q,avance){
       for(const x of[-10.6,-3.4,3.8])t.box('beton','#fff',1.4,6.4,26,x,3.2,14);t.box('tole',B,17,9,26,-3.4,10.8,14);t.box('tole',V,17.1,1.1,26.1,-3.4,14.6,14);t.box('tole',V,17.1,.7,26.1,-3.4,6.7,14);
       for(const x of[-7,.2])for(const z of[7,11,15,19]){t.cyl('metal','#c5cac7',.55,.3,1.3,x,5.8,z,14);}
       for(const x of[-7,.2])for(const z of[4,14,24])t.box('lampe','#fff2d8',.3,.08,1.4,x+2.2,6.33,z);
-      // tour de fabrication
-      t.box('beton','#fff',20,34,18,17,17,9.5);t.box('tole',B,20.3,14,18.3,17,27,9.5);t.box('tole',V,20.4,1.6,18.4,17,34,9.5);t.box('beton','#fff',7,6,7,21,37,11);
-      for(let i=0;i<5;i++)for(const x of[10.5,17,23.5])t.box('fen','#4a545a',1.7,1.2,.1,x,5+i*4.6,.46);
-      // silos béton
-      for(let i=0;i<2;i++)for(let j=0;j<3;j++){t.cyl('beton','#fff',4.4,4.4,27,13+i*9,13.5,24+j*9,28);t.cyl('mat','#c9c6bb',4.55,4.55,.6,13+i*9,27.2,24+j*9,28);}
-      t.box('tole',B,5,3,28,17.5,29.6,32);t.box('metal','#9fa6a3',9,1.4,1.4,3,16,20,0,0,-.35);t.cyl('metal','#b5bab7',.4,.4,33,6.2,16.5,5,10);t.cyl('metal','#b5bab7',.4,.4,33,6.2,16.5,6.4,10);
+      t.dans(76,0,22,0,()=>usineExt(t));
       // silos métal
       for(let i=0;i<4;i++){const x=-35-i*7.4,z=36;t.cyl('metal','#d3d8d5',3.3,3.3,12,x,7.4,z,26);t.cyl('metal','#c4c9c6',.3,3.3,1.9,x,14.3,z,26);for(let q=0;q<8;q++)t.cyl('metal','#a9afac',3.34,3.34,.08,x,2.4+q*1.5,z,26,0,0,0,true);t.cyl('beton','#fff',3.5,3.5,1.5,x,.75,z,20);}
       t.box('metal','#a9afac',30,.5,1,-46,15.8,36);
       // atelier et bureaux
       t.box('tole',B,24,7,16,-45,3.5,6);t.box('tole',V,24.1,.9,16.1,-45,6.9,6);for(const x of[-53,-45,-37])t.box('mat','#c9cfcb',4.6,4.6,.1,x,2.3,-2.05);
-      t.box('beton','#fff',16,5,8,30,2.5,-18);t.box('vitre','#33464f',15,1.5,.1,30,3.1,-13.95);t.box('tole',V,16.3,.7,8.3,30,5.2,-18);});
-    const bo=(x,z,w,d)=>{const p=loc(x,z);obstacles.push({x:p[0],z:p[1],w,d,a:a0});};bo(-10.6,14,1.4,26);bo(-3.4,14,1.4,26);bo(3.8,14,1.4,26);bo(17,9.5,20,18);bo(17.5,33,18,27);bo(-46,36,30,8);bo(-45,6,24,16);bo(30,-18,16,8);
+      t.box('beton','#fff',16,5,8,-38,2.5,-24);t.box('vitre','#33464f',15,1.5,.1,-38,3.1,-28.05);t.box('tole',V,16.3,.7,8.3,-38,5.2,-24);});
+    const bo=(x,z,w,d)=>{const p=loc(x,z);obstacles.push({x:p[0],z:p[1],w,d,a:a0});};bo(-10.6,14,1.4,26);bo(-3.4,14,1.4,26);bo(3.8,14,1.4,26);bo(76,35,68,26);bo(41,58,26,16);bo(30,35,26,20);bo(126,38,28,16);bo(-46,36,30,8);bo(-45,6,24,16);bo(-38,-24,16,8);
     const e=texte('EUREDEN',{w:1024,h:200,f:'800 150px Archivo,sans-serif',c:'#1f6a47'});const s=new THREE.Mesh(new THREE.PlaneGeometry(15,2.93),mat(new THREE.MeshStandardMaterial({map:e,transparent:true,roughness:.5,emissive:'#fff',emissiveMap:e,emissiveIntensity:0})));M.enseigne=s.material;const q=loc(-3.4,.93);s.position.set(q[0],l.h+10.7,q[1]);s.rotation.y=a0+Math.PI;scene.add(s);
-    const s2=s.clone();const q2=loc(17,.2);s2.position.set(q2[0],l.h+29,q2[1]);scene.add(s2);
+    const s2=s.clone();const q2=loc(76,21.85);s2.position.set(q2[0],l.h+35.4,q2[1]);scene.add(s2);
     l.pont=loc(-7,14);l.ponts=[loc(-7,14),loc(.2,14)];}
   // éoliennes
   for(const[x,z]of[[-330,-330],[-250,-390],[430,560],[340,610],[-690,-210]]){const y=haut(x,z);t.cyl('lisse','#eef0ee',.7,1.7,52,x,y+26,z,16);t.box('lisse','#eef0ee',2,2,5,x,y+53,z);const b=new Tas();for(let i=0;i<3;i++)b.add('lisse',new THREE.BoxGeometry(1.1,24,.24).translate(0,12.6,0),'#f4f5f3',0,0,0,0,0,i*2.094);b.cyl('lisse','#e8eae8',.9,.9,1.6,0,0,0,14,Math.PI/2);const g=b.fin(M);g.position.set(x,y+53,z+3.4);scene.add(g);animes.push(q=>g.rotation.z=q*.9+x);obstacles.push({x,z,r:2,dur:1});}
@@ -208,7 +205,6 @@ export async function creerMonde(scene,rend,Q,avance){
   const hg={};for(const h of semis.haie){(hg[Math.floor(h[0]/8)+','+Math.floor(h[2]/8)]||=[]).push(h);}M.haieA=(x,z)=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const h of hg[(Math.floor(x/8)+a)+','+(Math.floor(z/8)+b)]||[])if(Math.hypot(h[0]-x,h[2]-z)<1.3)return true;return false;};
 }
 const bet2=()=>{const t=pixels(256,(x,y)=>{const j=x%64<2||y%64<2?-36:0,v=176+34*(bruit(x/2,y/2)-.5)+26*(fbm(x/30,y/30,3)-.5)+j+(((x>>6)*7+(y>>6)*13)%5)*4;return[v,v*.975,v*.93];},{an:8});return t;};
-export function texte(s,o){return toile(o.w,(g,w,h)=>{if(o.b){g.fillStyle=o.b;g.beginPath();g.roundRect(4,4,w-8,h-8,o.r??24);g.fill();if(o.l){g.lineWidth=12;g.strokeStyle=o.l;g.stroke();}}g.fillStyle=o.c;g.textAlign='center';g.textBaseline='middle';let f=o.f;g.font=f;while(g.measureText(s).width>w-50){const z=parseInt(f.match(/(\d+)px/)[1])-4;f=f.replace(/\d+px/,z+'px');g.font=f;}g.fillText(s,w/2,h/2+4);},{h:o.h,fixe:1,an:8});}
 function panneau(scene,s,x,z,a,b,c,w,bord){const y=haut(x,z),g=new THREE.Group(),t=texte(s,{w:512,h:128,b,c,l:bord||c,r:18,f:'700 66px Archivo,sans-serif'}),m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),mat(new THREE.MeshStandardMaterial({map:t,roughness:.45,transparent:true})));m.position.set(0,1.9,.06);g.add(m);const f=new THREE.Mesh(new THREE.BoxGeometry(w*.94,w/4*.8,.05),mat(new THREE.MeshStandardMaterial({color:'#8d9391',roughness:.5,metalness:.4})));f.position.y=1.9;g.add(f);for(const q of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.09,2,.07),f.material);p.position.set(q*w*.36,.95,-.02);g.add(p);}g.position.set(x,y-.1,z);g.rotation.y=a;g.traverse(o=>{o.castShadow=true;});scene.add(g);}
 function herbe(scene,Q){
   const h=new Uint16Array((N+1)*(N+1)),f=new Uint8Array((N+1)*(N+1)*4),DU=THREE.DataUtils;

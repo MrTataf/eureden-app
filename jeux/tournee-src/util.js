@@ -42,4 +42,5 @@ export class Tas{constructor(){this.g={};this.pile=[new THREE.Matrix4()];}
       const M=new THREE.Matrix4().makeRotationY(ry).multiply(new THREE.Matrix4().makeTranslation(s*(Math.cos(a)*(l/2)),h-Math.sin(a)*(l/2)+ep/2,0)).multiply(new THREE.Matrix4().makeRotationZ(-s*a));g.applyMatrix4(M);this.add(k,g,c,x,y,z);}return this;}
   fin(mats,ombre=true){const G=new THREE.Group();for(const k in this.g){const m=new THREE.Mesh(mergeGeometries(this.g[k]),mats[k]);m.castShadow=ombre&&!mats[k].transparent;m.receiveShadow=true;G.add(m);}return G;}
 }
+export function texte(s,o){return toile(o.w,(g,w,h)=>{if(o.b){g.fillStyle=o.b;g.beginPath();g.roundRect(4,4,w-8,h-8,o.r??24);g.fill();if(o.l){g.lineWidth=12;g.strokeStyle=o.l;g.stroke();}}g.fillStyle=o.c;g.textAlign='center';g.textBaseline='middle';let f=o.f;g.font=f;while(g.measureText(s).width>w-50){const z=parseInt(f.match(/(\d+)px/)[1])-4;f=f.replace(/\d+px/,z+'px');g.font=f;}g.fillText(s,w/2,h/2+4);},{h:o.h,fixe:1,an:8});}
 export {THREE,mergeGeometries};
