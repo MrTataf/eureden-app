@@ -7,13 +7,13 @@ const P={
   est:[[-520,-40],[-350,24],[-180,-20],[0,20],[180,72],[340,-20],[520,-40]]};
 export const LIEUX={
   usine:{nom:"L'usine",c:[-575,430],R:62,o:[-430,330],via:[[-486,392]]},
-  chene:{nom:'Ferme du Grand Chêne',c:[-190,530],R:35,o:[-120,400],via:[[-140,466]],an:'vache'},
-  puits:{nom:'Ferme du Vieux Puits',c:[330,214],R:35,o:[340,-20],via:[[372,80],[352,160]],an:'cochon'},
-  lande:{nom:'Ferme de la Lande',c:[690,220],R:35,o:[600,140],via:[[650,168]],an:'vache'},
-  genets:{nom:'Ferme des Genêts',c:[668,-330],R:35,o:[560,-240],via:[[612,-296]],an:'poule'},
-  ruisseau:{nom:'Ferme du Ruisseau',c:[190,-655],R:35,o:[280,-520],via:[[262,-600]],an:'cochon'},
-  moulin:{nom:'Ferme du Moulin',c:[-590,-520],R:35,o:[-430,-400],via:[[-508,-440]],an:'vache'},
-  hortensias:{nom:'Ferme des Hortensias',c:[-250,-190],R:35,o:[-180,-20],via:[[-196,-104]],an:'poule'}};
+  chene:{nom:'Ferme du Grand Chêne',c:[-190,530],R:37,o:[-120,400],via:[[-140,466]],an:'vache'},
+  puits:{nom:'Ferme du Vieux Puits',c:[330,214],R:37,o:[340,-20],via:[[372,80],[352,160]],an:'cochon'},
+  lande:{nom:'Ferme de la Lande',c:[690,220],R:37,o:[600,140],via:[[650,168]],an:'vache'},
+  genets:{nom:'Ferme des Genêts',c:[668,-330],R:37,o:[560,-240],via:[[612,-296]],an:'poule'},
+  ruisseau:{nom:'Ferme du Ruisseau',c:[190,-655],R:37,o:[280,-520],via:[[262,-600]],an:'cochon'},
+  moulin:{nom:'Ferme du Moulin',c:[-590,-520],R:37,o:[-430,-400],via:[[-508,-440]],an:'vache'},
+  hortensias:{nom:'Ferme des Hortensias',c:[-250,-190],R:37,o:[-180,-20],via:[[-196,-104]],an:'poule'}};
 export const ETANG={c:[205,-105],r:52}, BOURG=[0,20];
 const cle=p=>p[0]+','+p[1];
 function lisse(p){const c=new THREE.CatmullRomCurve3(p.map(q=>new THREE.Vector3(q[0],0,q[1])),false,'centripetal'),r=[],b=p.length-1;for(let i=0;i<b;i++){const n=Math.max(2,Math.round(Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1])/4));for(let j=0;j<n;j++){const v=c.getPoint((i+j/n)/b);r.push([v.x,v.z,j?null:cle(p[i])]);}}r.push([p[b][0],p[b][1],cle(p[b])]);return r;}

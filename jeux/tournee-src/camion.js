@@ -60,7 +60,8 @@ export function creerCamion(scene){
     t.box('noir','#23282a',.12,.2,L-1,s*.45,1.08,z0-L/2-.3);for(let i=0;i<=8;i++)t.box('jante','#b9bfbc',.03,.42,.03,s*.5,4.06,z0-.8-i*1.1);t.box('jante','#b9bfbc',.035,.035,8.9,s*.5,4.27,z0-5.2);t.box('noir','#33393b',.1,.7,.1,s*.75,.72,-.55);}
   t.box('jante','#8d9592',.86,.04,9.2,0,3.9,z0-5.2);for(let i=0;i<6;i++)t.cyl('jante','#d5dad7',.3,.34,.13,0,3.98,z0-1.2-i*1.62,18);
   // bras de vidange replié sur le toit
-  t.cyl('jante','#c6ccc9',.13,.13,7.6,-.86,4.08,z0-6.2,14,Math.PI/2);t.cyl('noir','#24292b',.2,.2,.7,-.86,4,z0-L+.35,16);t.cyl('jante','#c6ccc9',.15,.15,2.7,-.86,2.8,z0-L-.2,14);t.cyl('noir','#24292b',.17,.17,.5,-.86,1.4,z0-L-.2,14);
+  t.box('noir','#24292b',.3,.5,.1,-.86,3.78,z0-3.4);
+  t.cyl('noir','#24292b',.2,.2,.7,-.86,4,z0-L+.35,16);t.cyl('jante','#c6ccc9',.15,.15,2.7,-.86,2.8,z0-L-.2,14);t.cyl('noir','#24292b',.17,.17,.5,-.86,1.4,z0-L-.2,14);
   // arrière
   t.box('noir','#1f2426',2.45,.16,.14,0,.62,z0-L-.1);for(const s of[-1,1]){t.box('noir','#16191b',.62,.2,.1,s*.88,1,z0-L-.12);t.box('rouge','#fff',.26,.15,.05,s*1.02,1,z0-L-.18);t.box('orange','#fff',.12,.15,.05,s*.8,1,z0-L-.18);t.box('rouge','#fff',.1,.1,.04,s*1.12,3.72,z0-L-.1);t.box('noir','#1f2426',.1,.5,.1,s*.6,.82,z0-L+.1);
     for(let i=0;i<3;i++)t.add('noir',new THREE.TorusGeometry(.62,.06,6,16,Math.PI).rotateY(Math.PI/2),'#1d2123',s*.98,.52,-REM+(1-i)*1.32,0,0,0,[3.6,1,1]);}
@@ -69,6 +70,17 @@ export function creerCamion(scene){
   t.box('bande','#fff',2.36,.52,.03,0,2.35,z0-L-.075);for(const x of[-1.18,1.18])t.box('jante','#c9cecb',.07,2.1,.06,x,2.6,z0-L-.08);t.box('jante','#c9cecb',2.4,.07,.06,0,3.5,z0-L-.08);t.box('jante','#c9cecb',2.4,.07,.06,0,1.78,z0-L-.08);
   for(const x of[.45,.85])t.box('jante','#aab1ae',.04,2.6,.04,x,2.75,z0-L-.2);for(let i=0;i<8;i++)t.box('jante','#aab1ae',.44,.035,.035,.65,1.6+i*.32,z0-L-.2);
   const rem=new THREE.Group(),bac=t.fin(TM);rem.add(bac);
+  // la vis : un tube qui pivote, se lève et s'allonge
+  const bras=new THREE.Group(),coul=new THREE.Group(),bec=new THREE.Group();{const a=new Tas(),b=new Tas(),d=new Tas();
+    a.cyl('jante','#d3d8d5',.15,.15,6.3,0,0,3.05,16,Math.PI/2);for(const z of[.35,3.2,6.1])a.cyl('noir','#24292b',.175,.175,.16,0,0,z,16,Math.PI/2);a.cyl('noir','#24292b',.21,.21,.42,0,-.05,0,16);a.cyl('jante','#9aa29f',.05,.05,1.9,0,-.26,1.1,10,1.32);
+    b.cyl('jante','#e8ebe9',.112,.112,6.2,0,0,3.1,16,Math.PI/2);b.cyl('bande','#fff',.13,.13,.5,0,0,5.8,16,Math.PI/2);d.cyl('noir','#1d2224',.17,.15,.62,0,-.24,0,16);d.cyl('noir','#24292b',.19,.19,.1,0,.08,0,16);
+    bras.add(a.fin(TM));coul.add(b.fin(TM));bec.add(d.fin(TM));bec.position.z=6.2;coul.add(bec);coul.position.z=2.05;bras.add(coul);bras.position.set(-.86,4.14,z0-L-.2);bac.add(bras);}
+  const vP=new THREE.Vector3();
+  // k : 0 = repliée, 1 = au-dessus du point visé
+  const vis=(k,but)=>{if(!but||k<=0){bras.rotation.set(0,0,0);bec.rotation.x=0;coul.position.z=2.05;return;}
+    bac.updateWorldMatrix(true,false);vP.set(...but);bac.worldToLocal(vP).sub(bras.position);const ho=Math.hypot(vP.x,vP.z),p=Math.atan2(vP.y,ho),y=Math.atan2(vP.x,vP.z),l=Math.hypot(ho,vP.y);
+    const up=ss(0,.42,k),to=ss(.22,.8,k),al=ss(.55,1,k);bras.rotation.set(-p*up,y*to,0,'YXZ');bec.rotation.x=p*up;coul.position.z=lerp(2.05,clamp(l-6.2,.3,5.6),al);};
+  const bout=o=>{bec.updateWorldMatrix(true,false);return o.set(0,-.6,0).applyMatrix4(bec.matrixWorld);};
   const deco=toile(2048,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#e23b8a';g.beginPath();g.moveTo(0,h*.66);g.lineTo(w,h*.5);g.lineTo(w,h*.76);g.lineTo(0,h*.92);g.fill();g.fillStyle='#f58fbd';g.beginPath();g.moveTo(0,h*.945);g.lineTo(w,h*.785);g.lineTo(w,h*.82);g.lineTo(0,h*.98);g.fill();g.fillStyle='#22282a';g.font='900 190px Archivo,sans-serif';g.textAlign='center';g.textBaseline='middle';g.letterSpacing='18px';g.fillText('ALIMENT',w/2,h*.3);},{h:356,fixe:1,an:16});
   const deM=mat(new THREE.MeshPhysicalMaterial({map:deco,transparent:true,roughness:.35,clearcoat:.8,clearcoatRoughness:.1,polygonOffset:true,polygonOffsetFactor:-2}));for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(9.9,1.72),deM);m.position.set(s*1.296,2.64,z0-L/2);m.rotation.y=s*Math.PI/2;m.receiveShadow=true;bac.add(m);}
   // roues
@@ -80,7 +92,7 @@ export function creerCamion(scene){
   const lum=(p,c,x,y,z,s)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));m.position.set(x,y,z);m.scale.setScalar(s);p.add(m);return m;};
   const hp=[-1,1].map(s=>lum(caisse,'#fff0cf',s*.88,1.2,E+1.6,1.7)),hr=[-1,1].map(s=>lum(bac,'#ff2418',s*1.02,1,z0-L-.3,1.1));
   const spot=new THREE.SpotLight('#ffeccb',0,95,.44,.7,1.25);spot.position.set(0,1.5,E+1.2);spot.target.position.set(0,-1.6,E+22);tract.add(spot,spot.target);
-  return {cab,volI,balais,tableau,tract,rem,caisse,bac,roues,hp,hr,spot,TM,halo,z0,L};
+  return {vis,bout,cab,volI,balais,tableau,tract,rem,caisse,bac,roues,hp,hr,spot,TM,halo,z0,L};
 }
 // ---------------- conduite
 export class Conduite{
