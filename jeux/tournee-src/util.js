@@ -7,12 +7,13 @@ export function bruit(x,y,p=0){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j
   return lerp(lerp(h2(w(i),w(j)),h2(w(i+1),w(j)),u),lerp(h2(w(i),w(j+1)),h2(w(i+1),w(j+1)),u),v);}
 export const fbm=(x,y,o=4,p=0)=>{let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*bruit(x,y,p);t+=a;x*=2;y*=2;p*=2;a*=.5;}return s/t;};
 // --- uniformes communs : brume teintée par le soleil, vent
-export const U={sd:{value:new THREE.Vector3(0,1,0)},sc:{value:new THREE.Color()},fk:{value:0},t:{value:0},vent:{value:1},mouille:{value:0}};
+export const U={sd:{value:new THREE.Vector3(0,1,0)},sc:{value:new THREE.Color()},fk:{value:0},t:{value:0},vent:{value:1},mouille:{value:0},nua:{value:null},om:{value:0}};
 let nm=0;
 export function mat(m,f,cle){const id=cle||('m'+nm++);
-  m.onBeforeCompile=s=>{s.uniforms.uSD=U.sd;s.uniforms.uSC=U.sc;s.uniforms.uFK=U.fk;s.uniforms.uT=U.t;s.uniforms.uV=U.vent;s.uniforms.uM=U.mouille;
+  m.onBeforeCompile=s=>{s.uniforms.uSD=U.sd;s.uniforms.uSC=U.sc;s.uniforms.uFK=U.fk;s.uniforms.uT=U.t;s.uniforms.uTf=U.t;s.uniforms.uV=U.vent;s.uniforms.uM=U.mouille;s.uniforms.uNua=U.nua;s.uniforms.uOm=U.om;
     s.vertexShader='varying vec3 vVue;uniform float uT,uV;\n'+s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nvVue=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;');
-    s.fragmentShader='varying vec3 vVue;uniform vec3 uSD,uSC;uniform float uFK,uM;\n'+s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+    s.fragmentShader='varying vec3 vVue;uniform float uTf;uniform vec3 uSD,uSC;uniform float uFK,uM,uOm;uniform sampler2D uNua;\n'+s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+      if(uOm>.01){vec2 pN=(cameraPosition+vVue).xz*.00125+uSD.xz*.1;gl_FragColor.rgb*=1.-uOm*smoothstep(.47,.6,texture2D(uNua,pN+uTf*.0011).r);}
       float fF=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth); float sF=pow(max(dot(normalize(vVue),uSD),0.),6.);
       gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uSC*sF*uFK,fF);
     #endif`).replace('#include <tonemapping_fragment>','').replace('#include <colorspace_fragment>','').replace(/\}\s*$/,'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}');

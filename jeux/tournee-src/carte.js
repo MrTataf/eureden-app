@@ -43,7 +43,7 @@ export const haut=(x,z)=>bil(HA,x,z), dRoute=(x,z)=>bil(DR,x,z), loin=(x,z)=>bas
 // parcelles : grille tordue, un numéro et une culture par parcelle
 const G=112, r0=rng(42), NG=16; const S=[];for(let j=0;j<=NG;j++){S.push([]);for(let i=0;i<=NG;i++)S[j].push([(i-NG/2)*G+(r0()-.5)*58,(j-NG/2)*G+(r0()-.5)*58]);}
 export const SOMMETS=S,NGR=NG;
-export const CULT=[]; for(let j=0;j<NG;j++)for(let i=0;i<NG;i++){const v=r0();CULT.push({q:[S[j][i],S[j][i+1],S[j+1][i+1],S[j+1][i]],t:v<.40?'herbe':v<.58?'ble':v<.72?'mais':v<.84?'colza':v<.93?'labour':'bois',a:r0()*3.14,v:r0(),i,j});}
+export const CULT=[]; for(let j=0;j<NG;j++)for(let i=0;i<NG;i++){const v=r0();CULT.push({q:[S[j][i],S[j][i+1],S[j+1][i+1],S[j+1][i]],t:v<.40?'herbe':v<.52?'ble':v<.59?'chaume':v<.72?'mais':v<.84?'colza':v<.93?'labour':'bois',a:r0()*3.14,v:r0(),i,j});}
 export function dedans(q,x,z){let s=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0]);if(c>0)s++;}return s===4||s===0;}
 export const parcelle=(x,z)=>{const i=clamp(Math.floor(x/G+NG/2),0,NG-1),j=clamp(Math.floor(z/G+NG/2),0,NG-1);for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const c=CULT[(j+b)*NG+i+a];if(c&&i+a>=0&&i+a<NG&&dedans(c.q,x,z))return c;}return CULT[j*NG+i];};
 // itinéraire le plus court entre un point quelconque et un lieu

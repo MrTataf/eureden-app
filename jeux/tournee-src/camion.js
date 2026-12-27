@@ -39,6 +39,19 @@ export function creerCamion(scene){
   c.cyl('jante','#cfd4d2',.075,.075,2.5,.98,2.5,E-1.12,14);c.cyl('noir','#202425',.55,.6,.08,0,1.08,.1,22);c.box('noir','#202425',1.05,.1,1.1,0,1,.1);
   const tract=new THREE.Group(),caisse=c.fin(TM);tract.add(caisse);
   const eA=texte('EUREDEN',{w:512,h:96,f:'800 78px Archivo,sans-serif',c:'#f3f6f2'});for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.98,.184),mat(new THREE.MeshStandardMaterial({map:eA,transparent:true,roughness:.4})));m.position.set(s*1.232,1.42,E+.5);m.rotation.y=s*Math.PI/2;caisse.add(m);}
+  // ---------------- intérieur de la cabine
+  const cab=new THREE.Group(),i=new Tas();cab.visible=false;tract.add(cab);
+  i.add('tis',ext([[E+1.28,1.55],[E+1.28,1.97],[E+.98,2.05],[E+.72,1.99],[E+.62,1.86],[E+.66,1.55]],2.36,.04),'#454d50');i.add('tis',ext([[E+.95,2.02],[E+.92,2.3],[E+.74,2.31],[E+.7,2.0]],.74,.05),'#33393c',.56);
+  i.box('tis','#555e61',.62,.3,.05,-.16,1.86,E+.63,-.28);i.box('jante','#9ba3a0',2.2,.012,.02,0,1.955,E+.665);for(const x of[-.92,-.55,1.0]){i.box('noir','#0d1011',.2,.09,.03,x,1.9,E+.645,-.3);for(let k=0;k<3;k++)i.box('tis','#4a5255',.19,.008,.03,x,1.875+k*.026,E+.635,-.3);}
+  for(const s of[-1,1]){const g=new THREE.BoxGeometry(.07,1.32,.12);i.add('tis',g,'#4a5256',s*1.13,2.55,E+1.11,-.31);i.box('tis','#4a5256',.07,.1,1.5,s*1.18,1.96,E+.4);i.box('tis','#30363a',.07,1.05,.09,s*1.18,2.5,E-.1);i.box('tis','#3b4245',.08,.6,1.5,s*1.18,1.66,E+.4);
+    i.box('noir','#15191a',.1,.66,.26,s*1.52,2.5,E+1.14);i.box('mir','#dfe8ee',.085,.6,.02,s*1.52,2.5,E+1.0);i.box('noir','#15191a',.32,.04,.05,s*1.36,2.8,E+1.13);}
+  i.box('tis','#d3d0c6',2.4,.08,1.9,0,3.34,E+.1);i.box('tis','#4a5256',2.36,.16,.14,0,3.22,E+.93);for(const x of[-.56,.56])i.box('tis','#5b6367',.96,.16,.03,x,3.14,E+.82,.7);
+  i.box('blanc','#e9e6dc',.26,.006,.19,-.35,2.075,E+.98,.1,.3);
+  cab.add(i.fin(Object.assign(TM,{tis:mat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,envMapIntensity:1.6})),mir:mat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.04,metalness:1,envMapIntensity:1.2}))}),false));
+  const vo=new Tas();vo.add('noir',new THREE.TorusGeometry(.235,.021,10,34),'#181c1e');vo.cyl('noir','#23292b',.075,.075,.05,0,0,0,22,Math.PI/2);for(const a of[0,Math.PI,-Math.PI/2])vo.box('jante','#8b9390',.19,.035,.018,Math.cos(a)*.14,Math.sin(a)*.14,0,0,0,a);const volI=new THREE.Group();volI.add(vo.fin(TM,false));const axe=new THREE.Group();axe.position.set(.56,2.06,E+.36);axe.rotation.x=-.42;axe.rotation.y=0;axe.add(volI);cab.add(axe);
+  const cC=document.createElement('canvas');cC.width=512;cC.height=160;const cT=new THREE.CanvasTexture(cC);cT.colorSpace=THREE.SRGBColorSpace;const cadran=new THREE.Mesh(new THREE.PlaneGeometry(.62,.19),new THREE.MeshBasicMaterial({map:cT,toneMapped:false,fog:false}));cadran.position.set(.56,2.17,E+.665);cadran.rotation.set(.13,Math.PI,0,'YXZ');cab.add(cadran);
+  const balais=[-.35,.55].map(x=>{const g=new THREE.Group();const m=new Tas();m.box('noir','#0c0f10',.018,.74,.018,0,.4,0);g.add(m.fin(TM,false));g.position.set(x,1.98,E+1.31);g.rotation.x=-.3;cab.add(g);return g;});
+  let tC=0;const tableau=(vit,tours,rap,nuit)=>{if(++tC%3)return;const g=cC.getContext('2d');g.fillStyle='#0a0f0d';g.fillRect(0,0,512,160);const cad=(x,f,n,txt,c)=>{g.lineWidth=9;g.strokeStyle='#2a3a33';g.beginPath();g.arc(x,92,62,2.36,7.07);g.stroke();g.strokeStyle=c;g.beginPath();g.arc(x,92,62,2.36,2.36+4.71*Math.min(1,f));g.stroke();g.fillStyle='#fff';g.font='800 46px Archivo,sans-serif';g.textAlign='center';g.fillText(n,x,106);g.fillStyle='#a9beb3';g.font='600 17px Archivo,sans-serif';g.fillText(txt,x,134);};cad(120,vit/100,Math.round(vit),'km/h','#6fe0a4');cad(392,tours,rap,'rapport',tours>.85?'#ff8a5c':'#ffc93c');cT.needsUpdate=true;};
   // ---------------- remorque (origine : sellette ; l'arrière est vers -z)
   const t=new Tas(), L=10.4, z0=1.35;
   {const w=1.24,s=new THREE.Shape();s.moveTo(-.55,1.18);s.lineTo(.55,1.18);s.lineTo(w,1.72);s.lineTo(w,3.5);s.quadraticCurveTo(w,3.82,w-.32,3.86);s.lineTo(-w+.32,3.86);s.quadraticCurveTo(-w,3.82,-w,3.5);s.lineTo(-w,1.72);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:L-.16,bevelEnabled:true,bevelSize:.05,bevelThickness:.08,bevelSegments:3});g.translate(0,0,z0-L+.08);t.add('blanc',g,'#fff');}
@@ -67,7 +80,7 @@ export function creerCamion(scene){
   const lum=(p,c,x,y,z,s)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));m.position.set(x,y,z);m.scale.setScalar(s);p.add(m);return m;};
   const hp=[-1,1].map(s=>lum(caisse,'#fff0cf',s*.88,1.2,E+1.6,1.7)),hr=[-1,1].map(s=>lum(bac,'#ff2418',s*1.02,1,z0-L-.3,1.1));
   const spot=new THREE.SpotLight('#ffeccb',0,95,.44,.7,1.25);spot.position.set(0,1.5,E+1.2);spot.target.position.set(0,-1.6,E+22);tract.add(spot,spot.target);
-  return {tract,rem,caisse,bac,roues,hp,hr,spot,TM,halo,z0,L};
+  return {cab,volI,balais,tableau,tract,rem,caisse,bac,roues,hp,hr,spot,TM,halo,z0,L};
 }
 // ---------------- conduite
 export class Conduite{
@@ -111,7 +124,7 @@ export class Conduite{
     // suspension : roulis et tangage amortis
     if(dt<1){const ch=1+(this.charge||0)*.6,k=(p,vv,but,ra,am)=>{this[vv]+=((but-this[p])*ra-this[vv]*am)*dt;this[p]+=this[vv]*dt;};const bos=this.sol*Math.min(1,Math.abs(this.vit)/9);const br=bos*(Math.sin(this.x*2.1+this.z*1.3)*.02);
       k('ro','rov',clamp(this.g*.0062,-.07,.07)+br,60,9);k('ta','tav',clamp(-this.acc*.0075,-.035,.035)+br*.5,70,9);k('rob','robv',clamp(this.g*.0085*ch,-.1,.1)+br,26,5);}
-    v.caisse.rotation.set(this.ta,0,this.ro);v.bac.rotation.set(this.ta*.25,0,this.rob);v.bac.position.y=Math.abs(this.rob)*.1;
+    v.caisse.rotation.set(this.ta,0,this.ro);v.cab.rotation.copy(v.caisse.rotation);v.volI.rotation.z=this.vol/.68*4.2;v.bac.rotation.set(this.ta*.25,0,this.rob);v.bac.position.y=Math.abs(this.rob)*.1;
     this.rot+=this.vit*dt/.52;for(const q of v.roues){q.g.rotation.x=this.rot;if(q.av)q.pv.rotation.y=-this.vol;}
   }
 }
