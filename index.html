@@ -851,6 +851,10 @@
   #liOrdreMenu{display:flex;align-items:center}
   #liOrdreMenu .ordre-menu-btn{flex:1}
   .menu .mo-raz{width:auto!important;flex:none;font-size:11px!important;padding:5px 8px!important;border-radius:10px;background:#f4f6f3;color:var(--gris);font-weight:600}
+  .jx-g{display:block;position:relative;width:calc(100% - 32px);margin:16px 16px 0;padding:0;border:0;border-radius:20px;overflow:hidden;text-align:left;color:#fff;background:#0f1f18;cursor:pointer;font-family:inherit}
+  .jx-g img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+  .jx-g::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,16,11,.85),transparent 55%)}
+  .jx-g b,.jx-g span{position:absolute;left:18px;z-index:1}.jx-g b{bottom:38px;font-size:30px;font-weight:850;letter-spacing:-.03em}.jx-g span{bottom:17px;font-size:15px}
   .menu.ordre-on li[data-m]{display:flex;align-items:center;gap:4px}
   .menu.ordre-on li[data-m] > button:first-child{flex:1;pointer-events:none}
   .menu.ordre-on .mo-fl{display:flex;width:38px;height:38px;flex:none;padding:0!important;border-radius:10px;background:var(--vert-clair);color:var(--vert);font-size:15px;font-weight:800;align-items:center;justify-content:center}
@@ -1347,7 +1351,7 @@ b,strong{font-weight:650}
     <li data-m="videos"><button onclick="aller('videos')"><span class="e">🎬</span>Vidéos</button></li>
     <li data-m="actus"><button onclick="aller('actus')"><span class="e">🌾</span>Actu agricole</button></li>
     <li class="sep"></li>
-    <li class="seulAdmin cache"><button onclick="noterOu();location.href='jeu.html'"><span class="e">🎮</span>Jeu : Granulés Express</button></li>
+    <li class="seulAdmin cache"><button onclick="aller('jeux')"><span class="e">🎮</span>Jeux</button></li>
 
     <li class="seulAdmin cache"><button onclick="aller('admin')"><span class="e">⚙️</span>Administration</button></li>
     <li><button onclick="aller('profil')"><span class="e">👤</span>Mon profil</button></li>
@@ -1442,6 +1446,11 @@ b,strong{font-weight:650}
 <main id="simus" class="vue">
   <div class="entete-vue" style="background:linear-gradient(135deg,#1d3a2c,#2f5b45)"><h1>🎛️ Simulateurs</h1><p class="sous-entete" id="siSous">Entraîne-toi sur les postes de l'usine</p></div>
   <div id="siCorps"></div>
+</main>
+<main id="jeux" class="vue">
+  <div class="entete-vue" style="background:linear-gradient(135deg,#0f1f18,#1f6a47)"><h1>🎮 Jeux</h1><p class="sous-entete">Visible par toi seul</p></div>
+  <button class="jx-g" onclick="lancerJeu('tournee.html')"><img src="jeux/tournee.jpg" alt="" loading="lazy"><b>La Tournée</b><span>Livre les fermes au volant du camion</span></button>
+  <div class="fi-groupe" style="margin-top:14px"><div class="fi-item" style="cursor:pointer" onclick="lancerJeu('jeu.html')"><div class="fi-ico">🚚</div><div class="fi-txt"><b>Granulés Express</b><span>Le premier petit jeu</span></div><span style="font-size:22px;color:var(--gris)">›</span></div></div>
 </main>
 <main id="fiches" class="vue">
   <div class="entete-vue" id="fiEntete"><h1 id="fiTitre"></h1><p class="sous-entete" id="fiSous"></p></div>
@@ -1830,7 +1839,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 69;
+const VERSION = 70;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -3919,7 +3928,7 @@ async function majEtatNotif(){
 // ---------------------------------------------------------------- Navigation
 let vueCourante='accueil', pileVues=[];
 function aller(v, parRetour){
-  if(v==='admin' && !moi?.est_admin) v='accueil';
+  if((v==='admin' || v==='jeux') && !moi?.est_admin) v='accueil';
   if(v==='planImport' && !peutPlanning()) v='planning';
   if(!parRetour && v!==vueCourante){ pileVues.push(vueCourante); if(pileVues.length>30) pileVues.shift(); }
   if(v==='accueil' && !parRetour) pileVues=[];
@@ -4600,6 +4609,7 @@ function revenirOu(){
 }
 document.addEventListener('click',e=>{ if(e.target.closest('a[href$=".html"]')) noterOu(); });
 window.addEventListener('pageshow',e=>{ if(e.persisted) try{ sessionStorage.removeItem('eu_ou'); }catch(x){} });
+function lancerJeu(url){ noterOu(); location.href=url+'?v='+VERSION; }
 async function lancerSimu(url){
   noterOu();
   await Promise.race([noter('simu', url.replace(/\.html.*$/,'')), new Promise(r=>setTimeout(r,800))]);
@@ -4613,7 +4623,7 @@ function envoyerResultatsSimus(){
     .then(r=>{ if(r?.error) localStorage.setItem('eu_simu_res', JSON.stringify(l)); });
 }
 const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
-  consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
+  consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',jeux:'🎮 Jeux',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:infos':'ℹ️ Infos Eureden','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
 const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
 let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null, stContenu=[];
