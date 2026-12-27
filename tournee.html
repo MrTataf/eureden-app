@@ -52,6 +52,7 @@ body[data-v=intro] #ti,body[data-v=intro] #tm{animation:gl .8s cubic-bezier(.2,.
 /* fin et pause */
 #fin{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(6,16,11,.88),rgba(6,16,11,.55) 45%,transparent 75%)}#fin h2,#pause h2{font-size:clamp(34px,7vw,54px);font-weight:850;letter-spacing:-.035em;line-height:1;margin-bottom:18px}
 #fl2{list-style:none;padding:0;width:min(400px,100%)}#fl2 li{display:flex;align-items:center;gap:14px;padding:9px 0;font-size:18px;animation:gl .5s calc(.4s + var(--i)*.42s) cubic-bezier(.2,.8,.2,1) both}#fl2 svg{width:36px;fill:rgba(255,255,255,.18)}#fl2 .a svg{fill:#ffc93c}#fl2 b{margin-left:auto;font-variant-numeric:tabular-nums;text-align:right}
+#rcd{font-size:16px;color:#d5e2da;margin-top:8px}#rcd.b{color:#ffc93c;font-weight:800;font-size:20px;animation:gl .6s 1.7s both}
 .bt{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 #pause{background:rgba(6,16,11,.72);display:flex;flex-direction:column;justify-content:center}#pause .bt{flex-direction:column;width:min(320px,100%);margin:0}
 .debout #fin{justify-content:flex-end;background:linear-gradient(0deg,rgba(6,16,11,.92),rgba(6,16,11,.6) 50%,transparent 80%)}
@@ -75,10 +76,10 @@ body[data-v=intro] #ti,body[data-v=intro] #tm{animation:gl .8s cubic-bezier(.2,.
 </div>
 <div id="plein" class="ec"><div id="jauge"><div id="jl"><span id="jn">0,0 t</span><span id="jt"></span></div><div id="jj"><div id="jb"></div><div id="jv"></div></div></div><button class="or" id="verser">Reste appuyé pour charger</button></div>
 <div id="vide" class="ec"><div id="nf"></div></div>
-<div id="fin" class="ec"><h2 id="fn"></h2><ul id="fl2"></ul><div class="bt"><button class="or" id="bs">Suivante</button><button class="cl" id="fr">Rejouer</button><button class="cl" id="fm">Menu</button></div></div>
+<div id="fin" class="ec"><h2 id="fn"></h2><ul id="fl2"></ul><p id="rcd"></p><div class="bt"><button class="or" id="bs">Suivante</button><button class="cl" id="fr">Rejouer</button><button class="cl" id="fm">Menu</button></div></div>
 <div id="pause" class="ec"><h2>Pause</h2><div class="bt"><button class="or" id="br">Reprendre</button><button class="cl" id="bsec">Remettre sur la route</button><button class="cl" id="rj">Recommencer</button><button class="cl" id="bm">Quitter la tournée</button></div></div>
 <div id="alerte"></div><div id="noir"></div>
 <div id="charge"><b>La Tournée</b><i><span id="barre"></span></i><span id="cht"></span></div>
-<script src="jeux/tournee.js?v=71"></script>
+<script src="jeux/tournee.js?v=72"></script>
 </body>
 </html>
