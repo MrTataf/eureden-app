@@ -1449,7 +1449,6 @@ b,strong{font-weight:650}
 </main>
 <main id="jeux" class="vue">
   <div class="entete-vue" style="background:linear-gradient(135deg,#0f1f18,#1f6a47)"><h1>🎮 Jeux</h1><p class="sous-entete">Visible par toi seul</p></div>
-  <button class="jx-g" onclick="lancerJeu('panne.html')"><img src="jeux/panne.jpg?v=76" alt="" loading="lazy"><b>Panne de nuit</b><span id="jx-panne">Répare l'usine jusqu'à la relève</span></button>
   <button class="jx-g" onclick="lancerJeu('tournee.html')"><img src="jeux/tournee.jpg?v=76" alt="" loading="lazy"><b>La Tournée</b><span id="jx-tournee">Livre les fermes au volant du camion</span></button>
 </main>
 <main id="fiches" class="vue">
@@ -1839,7 +1838,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 76;
+const VERSION = 77;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4613,7 +4612,7 @@ window.addEventListener('pageshow',e=>{ if(e.persisted) try{ sessionStorage.remo
 // Scores des jeux : chacun retrouve les siens sur tous ses téléphones. Le jeu écrit dans le téléphone, l'appli range dans le compte.
 let jeuxEnCours=null;
 // cle : dans le téléphone ; mieux : garder le plus petit (temps) ou le plus grand (tonnes)
-const JEUX={ tournee:{cle:'tournee1',mieux:Math.min}, panne:{cle:'panne1',mieux:Math.max} };
+const JEUX={ tournee:{cle:'tournee1',mieux:Math.min} };
 function syncJeux(){ return jeuxEnCours ||= Promise.all(Object.entries(JEUX).map(([jeu,j])=>syncJeu(jeu,j))).finally(()=>{ jeuxEnCours=null; }); }
 async function syncJeu(jeu,j){ try{
   if(!moi?.id) return;
@@ -4632,7 +4631,7 @@ async function syncJeu(jeu,j){ try{
   }
   localStorage.setItem(j.cle,JSON.stringify(m));
   const c=$('jx-'+jeu), n=Object.values(m.e).reduce((a,b)=>a+b,0);
-  if(c && n) c.textContent=jeu==='tournee'?`⭐ ${n} / 24 · ${Math.round(m.c.t||0)} t livrées`:`⭐ ${n} / 15 · ${m.c.p||0} pannes réparées`;
+  if(c && n) c.textContent=`⭐ ${n} / 24 · ${Math.round(m.c.t||0)} t livrées`;
  }catch(e){} }
 window.addEventListener('pageshow',e=>{ if(e.persisted) syncJeux().then(()=>{ if(vueCourante==='jeux') classementJeu(); }); });
 // Les temps de chacun, donnés au jeu : le classement s'affiche dans le jeu, « Nom : temps »
