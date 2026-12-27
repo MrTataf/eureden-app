@@ -111,7 +111,8 @@ export async function creerMonde(scene,rend,Q,avance){
       e.m=plante({map:rt.texture,alphaTest:.3});const p=[];for(const a of[0,Math.PI/2]){const g=new THREE.PlaneGeometry(e.w,e.h+.4);g.translate(0,(e.h-.4)/2,0);g.rotateY(a);const n=g.attributes.normal,q=g.attributes.position;for(let i=0;i<4;i++){const v=new THREE.Vector3(q.getX(i)*.8,q.getY(i)-e.h*.4,q.getZ(i)*.8).normalize();v.y+=.35;v.normalize();n.setXYZ(i,v.x,v.y,v.z);}p.push(g);}e.l=mergeGeometries(p);}}
   await pause(.56);
   const semis={};for(const k in ESP)semis[k]=[];
-  const planter=(k,x,z,s,c)=>{semis[k].push([x,haut(x,z)-.12,z,s,r()*6.28,c]);if(k!=='haie'&&k!=='hort')obstacles.push({x,z,r:.5*s,dur:1});};
+  const carref=Object.keys(C.VOISINS).map(k=>k.split(',').map(Number));
+  const planter=(k,x,z,s,c)=>{if(k!=='haie'&&k!=='hort'&&carref.some(q=>Math.hypot(q[0]-x,q[1]-z)<27))return;semis[k].push([x,haut(x,z)-.12,z,s,r()*6.28,c]);if(k!=='haie'&&k!=='hort')obstacles.push({x,z,r:.5*s,dur:1});};
   const ok=(x,z,m,b=1)=>Math.abs(x)<D-6&&Math.abs(z)<D-6&&dRoute(x,z)>m&&libre(x,z,b);
   const vert=()=>{const v=.78+r()*.4;return[v*(.92+r()*.22),v,v*(.82+r()*.2)];};
   {const l=[];for(const c of C.CULT)if(c.t==='chaume')for(let i=0;i<9;i++){const u=.12+r()*.76,v=.12+r()*.76,x=lerp(lerp(c.q[0][0],c.q[1][0],u),lerp(c.q[3][0],c.q[2][0],u),v),z=lerp(lerp(c.q[0][1],c.q[1][1],u),lerp(c.q[3][1],c.q[2][1],u),v);if(ok(x,z,7,3)){l.push([x,z,c.a+(r()-.5)*.3]);obstacles.push({x,z,r:.75,dur:1});}}
