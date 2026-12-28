@@ -28,13 +28,15 @@ h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:v
 .s{cursor:pointer;outline:none}.s .f{transition:fill .15s}.s:focus-visible .f{stroke:#ffb300;stroke-width:3}
 .flux{stroke-dasharray:.1 11;stroke-linecap:round;animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11.1}}
 @media (prefers-reduced-motion:reduce){.flux{animation:none;stroke-dasharray:none}}
-@media (orientation:landscape) and (max-height:560px){#page{max-width:none}header{padding-top:2px;padding-bottom:2px}header button{height:40px}header div{display:flex;gap:10px;align-items:baseline}
- #vue{display:flex}#vue svg{height:100%}#bas{padding:7px 16px;min-height:0}#fiche{display:flex;gap:14px;align-items:baseline}#fiche p{margin:0}#x{top:-2px}}
+#sens{width:auto;min-width:46px;margin-left:auto;padding:0 12px;display:flex;align-items:center;gap:7px;border:1px solid var(--bord);border-radius:11px;font-weight:650;font-size:14.5px;height:42px;color:var(--vert)}
+.large#page{max-width:none}.large header{padding-top:2px;padding-bottom:2px}.large header button{height:40px}.large header>div{display:flex;gap:10px;align-items:baseline}
+.large #vue{display:flex}.large #vue svg{height:100%}.large #bas{padding:7px 16px}.large #fiche{display:flex;gap:14px;align-items:baseline}.large #fiche p{margin:0}.large #x{top:-2px}
+#page.tourne{inset:auto;top:0;left:var(--l);width:var(--h);height:var(--l);margin:0;padding:0 calc(6px + env(safe-area-inset-bottom)) 0 env(safe-area-inset-top);transform-origin:0 0;transform:rotate(90deg)}
 </style>
 </head>
 <body>
 <div id="page">
-  <header><button aria-label="Retour à l'appli" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le pont 1</h1><small>Des silos au camion</small></div></header>
+  <header><button aria-label="Retour à l'appli" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le pont 1</h1><small>Des silos au camion</small></div><button id="sens" onclick="tourne=!tourne;adapter()"></button></header>
   <div id="vue"></div>
   <div id="bas"></div>
 </div>
@@ -76,10 +78,10 @@ function groupe(g,x0,avecCamion){
   if(avecCamion) h+=camion(m-94,yc+52);
   return h;
 }
-const couche=matchMedia('(orientation:landscape) and (max-height:560px)');
+const paysage=matchMedia('(orientation:landscape) and (max-height:560px)'); let tourne=false, large=false;
 function dessiner(){
   let h, vb;
-  if(couche.matches){ const g=26; let x=12; h=''; const pos=[];
+  if(large){ const g=26; let x=12; h=''; const pos=[];
     [G[2],G[1],G[0]].forEach(q=>{ pos.push(x); h+=groupe(q,x,false); x+=(q.a-q.de+1)*W+g; });
     const q=sel?G.findIndex(q=>sel>=q.de&&sel<=q.a):0; const m=pos[2-q]+(G[q].a-G[q].de+1)*W/2; h+=camion(Math.min(m-94,x-g-200),338); vb=`0 8 ${x-g+12} 394`; }
   else { h=G.map((q,i)=>`<g transform="translate(0 ${i*416})">${groupe(q,12+(10-(q.a-q.de+1))*W/2,true)}</g>`).join(''); vb=`0 0 ${W*10+24} ${416*3}`; }
@@ -89,7 +91,14 @@ function dessiner(){
   $('bas').innerHTML=sel?`<div id="fiche"><h2>CV${n2(sel)} <em>${VOL[sel-1]} m³</em></h2><p>Sort par le cône ${n2(c.de)}-${n2(c.a)}${VANNE(sel)?', en passant par TAMEV1':''}.</p></div><button id="x" aria-label="Fermer">✕</button>`:'<div id="fiche"><p style="margin:0;color:var(--gris)">Touche un silo pour voir par où il sort.</p></div>';
   if(sel) $('x').onclick=()=>{ sel=null; dessiner(); };
 }
-couche.addEventListener('change',dessiner); dessiner();
+function adapter(){
+  if(paysage.matches) tourne=false; large=paysage.matches||tourne;
+  const p=$('page'); p.style.setProperty('--h',innerHeight+'px'); p.style.setProperty('--l',document.documentElement.clientWidth+'px');
+  p.classList.toggle('large',large); p.classList.toggle('tourne',tourne);
+  $('sens').style.display=paysage.matches?'none':''; $('sens').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M8 4.500h7l-2-2M15 4.500l-2 2"/></svg><span>'+(tourne?'Debout':'Tout voir')+'</span>';
+  dessiner();
+}
+paysage.addEventListener('change',adapter); addEventListener('resize',()=>{ if(tourne) adapter(); }); adapter();
 </script>
 </body>
 </html>
