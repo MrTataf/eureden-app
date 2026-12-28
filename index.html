@@ -1838,7 +1838,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 79;
+const VERSION = 80;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4660,7 +4660,7 @@ function envoyerResultatsSimus(){
 const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
   consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',jeux:'🎮 Jeux',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:infos':'ℹ️ Infos Eureden','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
-const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", cellules:'🛢️ Capacité des cellules', circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
+const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", cellules:'🛢️ Capacité des cellules (dosage)', 'cellules-vrac':'🛢️ Capacité des cellules (chargement)', circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
 let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null, stContenu=[];
 async function chargerStats(){
   $('stPeriode').innerHTML=[[7,'7 jours'],[30,'30 jours'],[365,'1 an']].map(([n,l])=>`<button class="${n===stPer?'on':''}" onclick="stPer=${n};chargerStats()">${l}</button>`).join('');
@@ -4769,7 +4769,8 @@ const SIMUS={
   presses:{ico:'⚙️',nom:'Presses',coul:'#14804f',liste:[
     {ico:'🎛️',nom:'Régulation des presses',desc:"Fais de bons granulés sans bourrer la presse. 3 niveaux.",url:'presse.html'},
     {ico:'🏭',nom:'Le circuit des presses',desc:'Les 6 lignes et les refus, machine par machine.',url:'circuit.html'}]},
-  chargement:{ico:'🚚',img:CAMION_SVG,nom:'Chargement',coul:'#c2187a',liste:[]}};
+  chargement:{ico:'🚚',img:CAMION_SVG,nom:'Chargement',coul:'#c2187a',liste:[
+    {ico:'🛢️',nom:'Capacité des cellules',desc:'Le volume des CV et des CE, ponts 1 et 2.',url:'cellules-vrac.html'}]}};
 let siCat=null;
 const simusVus=v=>v.liste.filter(x=>!x.admin||moi?.est_admin);
 function afficherSimus(){
