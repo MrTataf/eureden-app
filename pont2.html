@@ -41,12 +41,12 @@ h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:v
   <div id="bas"></div>
 </div>
 <script>
-// Repris des écrans « Expédition vrac pont 2 », A_VRAC2 et A_VRAC2B (photos du 29/12/2026, schémas mis à jour fin 2024). Volumes : écran « Silos PF 1/2 ».
+// Repris des écrans « Expédition vrac pont 2 », A_VRAC2 et A_VRAC2B (photos du 29/12/2026, schémas mis à jour fin 2024). TAMEV2B n'est plus utilisé : retiré. Nom du cône des CV41 à 50 à confirmer. Volumes : écran « Silos PF 1/2 ».
 const $=id=>document.getElementById(id);
 const V={}; [140,40,140,40,70,40,70,70,40,70,70,40,140,70,40,70,40,70,70,40,65,140,40,140,40,...Array(8).fill(20),...Array(12).fill(9)].forEach((v,i)=>V['CV'+(26+i)]=v); [74,74,37,37,37,37,74,74].forEach((v,i)=>V['CE0'+(i+1)]=v);
 const VERT='#1d5a3e', TR='#51625a', AC='#d7dfdb', W=37;
 const suite=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+String(a+i).padStart(2,'0'));
-const G=[{k:suite('CV',26,35),n:'26-35',t:'Sort par le cône 26-35.'},{k:suite('CV',36,40),n:'36-40',t:'Sort par le cône 36-40.'},{k:suite('CV',41,50),n:'',t:'Sort par TAMEV2B.'},
+const G=[{k:suite('CV',26,35),n:'26-35',t:'Sort par le cône 26-35.'},{k:suite('CV',36,40),n:'36-40',t:'Sort par le cône 36-40.'},{k:suite('CV',41,50),n:'',t:'Descend dans le camion.'},
  {k:suite('CV',51,70),n:'51-70',t:'Passe par TV3, puis sort par le cône 51-70.'},{k:suite('CE',1,8),n:'CE 01-08',t:'Passe par TC60, TC61 et TAMEV2, puis sort par le cône CE 01-08.'}];
 let sel=null;
 const lig=d=>`<path d="${d}" fill="none" stroke="#8fa198" stroke-width="2.200" stroke-linejoin="round"/>`;
@@ -80,8 +80,7 @@ function groupe(q,x0,deuxRangs){
     if(on) f=`M${x} 150V196H${xd}V234H${m}V${y+fin}`;
   } else { h+=silos(q.k,x0,0,192,on)+lig(`M${m} 212V${y}`)+tremie(x0+5,x0+L-5,190); if(on) f=`M${x} 150V194H${m}V${y+fin}`; }
   const F=f?`<path class="flux" d="${f}" fill="none" stroke="#c98a12" stroke-width="5.500" stroke-linejoin="round"/>`:'';
-  if(q===G[2]) h+=`<path d="M${m-44} ${y-4}h88v8h-7L${m+6} ${y+40}h-12L${m-37} ${y+4}h-7Z" fill="${on?'#ffe39a':'#b9c7bf'}" stroke="${on?'#8a5c00':TR}" stroke-width="1.600" stroke-linejoin="round"/>`+lig(`M${m+25} ${y+16}V${y+22}H${m+70}l-6-4m6 4l-6 4`)+txt(m+52,y+4,'TAMEV2B')+F;
-  else h+=cone(m,y,q.n,on)+F+`<text x="${m}" y="${y+18}" font-size="${q.n.length>6?13.5:15}" font-weight="800" text-anchor="middle" fill="#15211b" ${on?'stroke="#ffe39a" stroke-width="5" paint-order="stroke"':''}>${q.n}</text>`;
+  h+=cone(m,y,q.n,on)+F+`<text x="${m}" y="${y+18}" font-size="${q.n.length>6?13.5:15}" font-weight="800" text-anchor="middle" fill="#15211b" ${on?'stroke="#ffe39a" stroke-width="5" paint-order="stroke"':''}>${q.n}</text>`;
   return {h,m,y:y+52};
 }
 const paysage=matchMedia('(orientation:landscape) and (max-height:560px)'); let tourne=false, large=false;
