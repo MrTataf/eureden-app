@@ -28,6 +28,8 @@ h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:v
 .s{cursor:pointer;outline:none}.s .f{transition:fill .15s}.s:focus-visible .f{stroke:#ffb300;stroke-width:3}
 .flux{stroke-dasharray:.1 11;stroke-linecap:round;animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11.1}}
 @media (prefers-reduced-motion:reduce){.flux{animation:none;stroke-dasharray:none}}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.choix button{min-height:46px;padding:0 16px;border:1px solid var(--bord);border-radius:11px;font-weight:650;font-size:16px}.choix button[aria-pressed=true]{background:var(--vert);border-color:var(--vert);color:#fff}
+.large .choix{margin:0}.large .choix button{min-height:40px}.large #fiche:has(.choix){align-items:center}
 #sens{width:auto;min-width:46px;margin-left:auto;padding:0 12px;display:flex;align-items:center;gap:7px;border:1px solid var(--bord);border-radius:11px;font-weight:650;font-size:14.5px;height:42px;color:var(--vert)}
 .large#page{max-width:none}.large header{padding-top:2px;padding-bottom:2px}.large header button{height:40px}.large header>div{display:flex;gap:10px;align-items:baseline}
 .large #vue{display:flex;overflow:auto hidden}.large #vue svg{height:100%;width:auto;flex:none;margin:auto}.large #bas{padding:7px 16px}.large #fiche{display:flex;gap:14px;align-items:baseline}.large #fiche p{margin:0}.large #x{top:-2px}
@@ -41,14 +43,14 @@ h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:v
   <div id="bas"></div>
 </div>
 <script>
-// Repris des écrans « Expédition vrac pont 2 », A_VRAC2 et A_VRAC2B (photos du 29/12/2026, schémas mis à jour fin 2024). TAMEV2B n'est plus utilisé : retiré. Nom du cône des CV41 à 50 à confirmer. Volumes : écran « Silos PF 1/2 ».
+// Repris des écrans « Expédition vrac pont 2 », A_VRAC2 et A_VRAC2B (photos du 29/12/2026, schémas mis à jour fin 2024). Nom du cône des CV41 à 50 à confirmer. Volumes : écran « Silos PF 1/2 ».
 const $=id=>document.getElementById(id);
 const V={}; [140,40,140,40,70,40,70,70,40,70,70,40,140,70,40,70,40,70,70,40,65,140,40,140,40,...Array(8).fill(20),...Array(12).fill(9)].forEach((v,i)=>V['CV'+(26+i)]=v); [74,74,37,37,37,37,74,74].forEach((v,i)=>V['CE0'+(i+1)]=v);
 const VERT='#1d5a3e', TR='#51625a', AC='#d7dfdb', W=37;
 const suite=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+String(a+i).padStart(2,'0'));
-const G=[{k:suite('CV',26,35),n:'26-35',t:'Sort par le cône 26-35.'},{k:suite('CV',36,40),n:'36-40',t:'Sort par le cône 36-40.'},{k:suite('CV',41,50),n:'',t:'Descend dans le camion.'},
+const G=[{k:suite('CV',26,35),n:'26-35',t:'Sort par le cône 26-35.'},{k:suite('CV',36,40),n:'36-40',t:'Sort par le cône 36-40.'},{k:suite('CV',41,50),n:'',t:''},
  {k:suite('CV',51,70),n:'51-70',t:'Passe par TV3, puis sort par le cône 51-70.'},{k:suite('CE',1,8),n:'CE 01-08',t:'Passe par TC60, TC61 et TAMEV2, puis sort par le cône CE 01-08.'}];
-let sel=null;
+let sel=null, tamis=false;   // CV41 à 50 : une trappe envoie en direct ou par le tamis TAMEV2B
 const lig=d=>`<path d="${d}" fill="none" stroke="#8fa198" stroke-width="2.200" stroke-linejoin="round"/>`;
 const txt=(x,y,s,a='start')=>`<text x="${x}" y="${y}" font-size="13.500" font-weight="700" text-anchor="${a}" fill="#24332c">${s}</text>`;
 const tremie=(x1,x2,y,c='#eef3f0')=>`<path d="M${x1} ${y}h${x2-x1}v5L${(x1+x2)/2+4} ${y+22}h-8L${x1} ${y+5}Z" fill="${c}" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"/>`;
@@ -78,7 +80,9 @@ function groupe(q,x0,deuxRangs){
   } else if(q===G[4]){ // TC60 vers la droite, TC61 vers la gauche
     const xd=x0+L+22; h+=silos(q.k,x0,0,190,on)+lig(`M${xd} 202V230`)+trappe(xd,208)+bande(x0,xd+14,196)+bande(m-14,xd+14,234)+txt(x0+2,218,'TC60')+txt(xd-66,256,'TC61')+lig(`M${m} 240V${y+16}`)+tremie(m-33,m+33,252,'#b9c7bf')+txt(m-39,266,'TAMEV2','end'); y+=6;
     if(on) f=`M${x} 150V196H${xd}V234H${m}V${y+fin}`;
-  } else { h+=silos(q.k,x0,0,192,on)+lig(`M${m} 212V${y}`)+tremie(x0+5,x0+L-5,190); if(on) f=`M${x} 150V194H${m}V${y+fin}`; }
+  } else { h+=silos(q.k,x0,0,192,on)+lig(`M${m} 212V${y}`)+tremie(x0+5,x0+L-5,190); const P=`M${m} 226H${m+70}V268H${m+26}V${y}`;
+    if(q===G[2]) h+=lig(P)+tremie(m+37,m+103,238,on&&tamis?'#ffe39a':'#b9c7bf')+txt(m+109,252,'TAMEV2B')+txt(m+109,267,'tamis').replace('font-weight="700"','font-weight="550"')+`<circle cx="${m}" cy="226" r="9" fill="#fff" stroke="${TR}" stroke-width="1.600"/><path d="M${m} 226${tamis?'m-5-5l10 10':'m-5 5l10-10'}" stroke="${VERT}" stroke-width="3.200" stroke-linecap="round"/>`;
+    if(on) f=q===G[2]&&tamis?`M${x} 150V194H${m}V226H${m+70}V268H${m+26}V${y+6}L${m} ${y+30}V${y+fin}`:`M${x} 150V194H${m}V${y+fin}`; }
   const F=f?`<path class="flux" d="${f}" fill="none" stroke="#c98a12" stroke-width="5.500" stroke-linejoin="round"/>`:'';
   h+=cone(m,y,q.n,on)+F+`<text x="${m}" y="${y+18}" font-size="${q.n.length>6?13.5:15}" font-weight="800" text-anchor="middle" fill="#15211b" ${on?'stroke="#ffe39a" stroke-width="5" paint-order="stroke"':''}>${q.n}</text>`;
   return {h,m,y:y+52};
@@ -92,8 +96,10 @@ function dessiner(){
   else { let y=0; G.forEach(q=>{ const l=q===G[3]?370:larg(q), g=groupe(q,12+(370-l)/2+(q===G[4]?6:q===G[3]?8:0),true); h+=`<g transform="translate(0 ${y})">${g.h}${camion(g.m-94,g.y)}</g>`; y+=g.y+80; }); vb=`0 0 394 ${y-8}`; }
   $('vue').innerHTML=`<svg viewBox="${vb}" style="${st}" font-family="Archivo,system-ui,sans-serif">${h}</svg>`;
   $('vue').querySelectorAll('.s').forEach(e=>{ const f=()=>{ sel=sel===e.dataset.n?null:e.dataset.n; const v=$('vue'), a=v.scrollTop, b=v.scrollLeft; dessiner(); v.scrollTop=a; v.scrollLeft=b; }; e.onclick=f; e.onkeydown=v=>{ if(v.key==='Enter'||v.key===' '){ v.preventDefault(); f(); } }; });
-  $('bas').innerHTML=sel?`<div id="fiche"><h2>${sel} <em>${V[sel]} m³</em></h2><p>${G.find(q=>q.k.includes(sel)).t}</p></div><button id="x" aria-label="Fermer">✕</button>`:'<div id="fiche"><p style="margin:0;color:var(--gris)">Touche un silo pour voir par où il sort.</p></div>';
-  if(sel) $('x').onclick=()=>{ sel=null; const v=$('vue'), a=v.scrollTop, b=v.scrollLeft; dessiner(); v.scrollTop=a; v.scrollLeft=b; };
+  $('bas').innerHTML=sel?`<div id="fiche"><h2>${sel} <em>${V[sel]} m³</em></h2>${G[2].k.includes(sel)?`<div class="choix"><button data-t="0" aria-pressed="${!tamis}">En direct</button><button data-t="1" aria-pressed="${tamis}">Par le tamis</button></div>`:`<p>${G.find(q=>q.k.includes(sel)).t}</p>`}</div><button id="x" aria-label="Fermer">✕</button>`:'<div id="fiche"><p style="margin:0;color:var(--gris)">Touche un silo pour voir par où il sort.</p></div>';
+  const refaire=()=>{ const v=$('vue'), a=v.scrollTop, b=v.scrollLeft; dessiner(); v.scrollTop=a; v.scrollLeft=b; };
+  if(sel) $('x').onclick=()=>{ sel=null; refaire(); };
+  $('bas').querySelectorAll('.choix button').forEach(b=>b.onclick=()=>{ tamis=b.dataset.t==='1'; refaire(); });
 }
 function adapter(){
   if(paysage.matches) tourne=false; large=paysage.matches||tourne;
