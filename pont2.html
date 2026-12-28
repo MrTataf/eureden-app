@@ -49,7 +49,7 @@ const V={}; [140,40,140,40,70,40,70,70,40,70,70,40,140,70,40,70,40,70,70,40,65,1
 const VERT='#1d5a3e', TR='#51625a', AC='#d7dfdb', W=37;
 const suite=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+String(a+i).padStart(2,'0'));
 const G=[{k:suite('CV',26,35),n:'26-35',t:'Sort par le cône 26-35.'},{k:suite('CV',36,40),n:'36-40',t:'Sort par le cône 36-40.'},{k:suite('CV',41,50),n:'',t:''},
- {k:suite('CV',51,70),n:'51-70',t:'Passe par TV3, puis sort par le cône 51-70.'},{k:suite('CE',1,8),n:'CE 01-08',t:'Passe par TC60, TC61 et TAMEV2, puis sort par le cône CE 01-08.'}];
+ {k:suite('CV',51,70),n:'51-70',t:'Passe par TV3, puis sort par le cône 51-70.'},{k:suite('CE',1,8),n:'CE 01-08',t:'Passe par TC60, TC61 et le tamis TAMEV2, puis sort par le cône CE 01-08.'}];
 let sel=null, tamis=false;   // CV41 à 50 : une trappe envoie en direct ou par le tamis TAMEV2B
 const lig=d=>`<path d="${d}" fill="none" stroke="#8fa198" stroke-width="2.200" stroke-linejoin="round"/>`;
 const txt=(x,y,s,a='start')=>`<text x="${x}" y="${y}" font-size="13.500" font-weight="700" text-anchor="${a}" fill="#24332c">${s}</text>`;
@@ -78,7 +78,7 @@ function groupe(q,x0,deuxRangs){
     if(on){ const r=deuxRangs&&i>9?1:0; if(deuxRangs) x=x0+(i%10+.5)*W; const yb=196+r*200;
       f=deuxRangs&&!r?`M${x} 150V196H${xg+6}V396H${m}V${y+fin}`:deuxRangs?`M${x} ${yb-46}V${yb}H${m}V${y+fin}`:`M${x} 150V196H${m}V${y+fin}`; }
   } else if(q===G[4]){ // TC60 vers la droite, TC61 vers la gauche
-    const xd=x0+L+22; h+=silos(q.k,x0,0,190,on)+lig(`M${xd} 202V230`)+trappe(xd,208,on)+bande(x0,xd+14,196)+bande(m-14,xd+14,234)+txt(x0+2,218,'TC60')+txt(xd-66,256,'TC61')+lig(`M${m} 240V${y+16}`)+tremie(m-33,m+33,252,'#b9c7bf')+txt(m-39,266,'TAMEV2','end'); y+=6;
+    const xd=x0+L+22; h+=silos(q.k,x0,0,190,on)+lig(`M${xd} 202V230`)+trappe(xd,208,on)+bande(x0,xd+14,196)+bande(m-14,xd+14,234)+txt(x0+2,218,'TC60')+txt(xd-66,256,'TC61')+lig(`M${m} 240V${y+16}`)+tremie(m-33,m+33,252,'#b9c7bf')+txt(m-39,264,'TAMEV2','end')+txt(m-39,279,'tamis','end').replace('font-weight="700"','font-weight="550"'); y+=6;
     if(on) f=`M${x} 150V196H${xd}V234H${m}V${y+fin}`;
   } else { h+=silos(q.k,x0,0,192,on)+lig(`M${m} 212V${y}`)+tremie(x0+5,x0+L-5,190); const P=`M${m} 226H${m+70}V268H${m+26}V${y}`;
     if(q===G[2]) h+=lig(P)+tremie(m+37,m+103,238,on&&tamis?'#ffe39a':'#b9c7bf')+txt(m+109,252,'TAMEV2B')+txt(m+109,267,'tamis').replace('font-weight="700"','font-weight="550"')+`<circle cx="${m}" cy="226" r="9" fill="#fff" stroke="${TR}" stroke-width="1.600"/><path d="M${m} 226${tamis?'m-5-5l10 10':'m-5 5l10-10'}" stroke="${VERT}" stroke-width="3.200" stroke-linecap="round"/>`;
