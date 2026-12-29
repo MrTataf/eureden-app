@@ -138,7 +138,12 @@ const $=id=>document.getElementById(id);
 const FORMULES={
   taurixo:{code:'368802',nom:'TAURIXO PERF GV',court:'TAURIXO',type:'sans',lignes:[3,4,6]},
   giga:{code:'495036',nom:'LOREA GIGA GV',court:'GIGA',type:'rince',lignes:[2]},
-  dinde:{code:'366860',nom:'DINDE CR2 AC GCV',court:'DINDE',type:'ac',lignes:[4]},
+  dinde:{code:'366860',nom:'DINDE CR2 AC GCV',court:'CR2 AC',type:'ac',lignes:[4]},
+  // anticox ajoutés d'après le planning de fabrication (photo du 29/12/2026) : une seule presse chacun, celle du planning
+  dindecert:{code:'954921',nom:'DINDE CR2 CERT AC CGV',court:'CERT',type:'ac',lignes:[5]},
+  dindedem:{code:'369211',nom:'DINDE DEM AC MV',court:'DEM AC',type:'ac',lignes:[4]},
+  dindecr1:{code:'366540',nom:'DINDE CR1 AC MV',court:'CR1 AC',type:'ac',lignes:[4]},
+  dindon:{code:'373337',nom:'DINDON CROISSANCE 1',court:'DINDON',type:'ac',lignes:[1]},
   adige:{code:'388481',nom:'LOREA ADIGE',court:'ADIGE',type:'rince',lignes:[2]},
   genix:{code:'368733',nom:'GENIX PRIM',court:'GENIX',type:'sans',lignes:[2,3,4,6]}};
 const LIGNES=[[1,['P01','P02','P04']],[2,['P06','P08']],[3,['P10','P12']],[4,['P14','P16']],[5,['P11','P13','P15']],[6,['P05','P07','P09']]];
@@ -156,14 +161,15 @@ const fr=n=>String(Math.round(n*10)/10).replace('.',','), esc=s=>s;
 let J=null, sel=null, ton=5, occupe=false, motT=null;
 
 // ---------- Règles (sans affichage, pour pouvoir les vérifier et donner l'aide) ----------
+const ANTICOX=Object.keys(FORMULES).filter(k=>FORMULES[k].type==='ac');
 let nOf=0; const cde=(k,t)=>({id:++nOf,k,...FORMULES[k],t,reste:t,charges:0});
 function preparer(niv){
   let tout;
-  if(niv===0) tout=melanger([cde('dinde',5),cde('giga',5),cde('genix',3)]);
-  if(niv===1) tout=melanger([cde('taurixo',hasard([3,4,5,7])),cde('giga',hasard([5,7,8])),cde('dinde',hasard([5,8,10])),cde('adige',hasard([2,3,4])),cde('genix',hasard([3,4,5]))]);
+  if(niv===0) tout=melanger([cde(hasard(ANTICOX),5),cde('giga',5),cde('genix',3)]);
+  if(niv===1) tout=melanger([cde('taurixo',hasard([3,4,5,7])),cde('giga',hasard([5,7,8])),cde(hasard(ANTICOX),hasard([5,8,10])),cde('adige',hasard([2,3,4])),cde('genix',hasard([3,4,5]))]);
   if(niv===2){ // chaque anticox est suivi de près par une GIGA d'au moins 5 t : il y a toujours de quoi rincer
-    tout=[]; const autres=()=>cde(hasard(['taurixo','genix','taurixo','genix','adige']),hasard([3,4,5,7]));
-    for(let i=0;i<3;i++) tout.push(...melanger([cde('dinde',hasard([5,8,10])),autres()]),...melanger([cde('giga',hasard([5,7,8])),autres()]));
+    tout=[]; const ac=melanger(ANTICOX), autres=()=>cde(hasard(['taurixo','genix','taurixo','genix','adige']),hasard([3,4,5,7]));
+    for(let i=0;i<3;i++) tout.push(...melanger([cde(ac[i],hasard([5,8,10])),autres()]),...melanger([cde('giga',hasard([5,7,8])),autres()]));
   }
   return {niv, file: niv===2?tout.slice(3):[], ofs: niv===2?tout.slice(0,3):tout, bo:{}, actif:{}, sale:false, apresAc:false, charges:[], erreurs:[], remarques:[], aides:0};
 }
