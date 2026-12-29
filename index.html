@@ -1838,7 +1838,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 99;
+const VERSION = 100;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4660,7 +4660,7 @@ function envoyerResultatsSimus(){
 const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
   consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',jeux:'🎮 Jeux',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:infos':'ℹ️ Infos Eureden','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
-const NOMS_SIMUS={presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", cellules:'🛢️ Capacité des cellules (dosage)', pont1:'🏭 Le pont 1', pont2:'🏭 Le pont 2', pont3:'🏭 Le pont 3', pont4:'🏭 Le pont 4', mash:'🏭 Le trajet du mash', ensachage:"🏭 L'ensachage", 'cellules-vrac':'🛢️ Capacité, ponts 1 et 2', 'cellules-umr':'🛢️ Capacité, ponts 3 et 4 (UMR)', circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
+const NOMS_SIMUS={imprimer:'🖨️ Schémas à imprimer', presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", cellules:'🛢️ Capacité des cellules (dosage)', pont1:'🏭 Le pont 1', pont2:'🏭 Le pont 2', pont3:'🏭 Le pont 3', pont4:'🏭 Le pont 4', mash:'🏭 Le trajet du mash', ensachage:"🏭 L'ensachage", 'cellules-vrac':'🛢️ Capacité, ponts 1 et 2', 'cellules-umr':'🛢️ Capacité, ponts 3 et 4 (UMR)', circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
 let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null, stContenu=[];
 async function chargerStats(){
   $('stPeriode').innerHTML=[[7,'7 jours'],[30,'30 jours'],[365,'1 an']].map(([n,l])=>`<button class="${n===stPer?'on':''}" onclick="stPer=${n};chargerStats()">${l}</button>`).join('');
@@ -4784,7 +4784,7 @@ function afficherSimus(){
   const c=$('siCorps');
   if(!siCat){
     $('siSous').textContent="Entraîne-toi sur les postes de l'usine";
-    c.innerHTML=`<div class="fi-groupe" style="margin-top:16px"><div class="fi-item" style="cursor:pointer" onclick="lancerSimu('usine.html')"><div class="fi-ico">🏭</div><div class="fi-txt"><b>L'usine en un coup d'œil</b><span>De la réception au chargement</span></div><span style="font-size:22px;color:var(--gris)">›</span></div></div>`+'<div class="si-grille">'+Object.entries(SIMUS).map(([k,v])=>`<button class="si-cat" onclick="siCat='${k}';afficherSimus()" style="--c:${v.coul}">
+    c.innerHTML=`<div class="fi-groupe" style="margin-top:16px"><div class="fi-item" style="cursor:pointer" onclick="lancerSimu('usine.html')"><div class="fi-ico">🏭</div><div class="fi-txt"><b>L'usine en un coup d'œil</b><span>De la réception au chargement</span></div><span style="font-size:22px;color:var(--gris)">›</span></div><div class="fi-item" style="cursor:pointer" onclick="lancerSimu('imprimer.html')"><div class="fi-ico">🖨️</div><div class="fi-txt"><b>Schémas à imprimer</b><span>Version simplifiée ou normale</span></div><span style="font-size:22px;color:var(--gris)">›</span></div></div>`+'<div class="si-grille">'+Object.entries(SIMUS).map(([k,v])=>`<button class="si-cat" onclick="siCat='${k}';afficherSimus()" style="--c:${v.coul}">
       <span class="si-nb ${simusVus(v).length?'':'zero'}">${simusVus(v).length}</span><span class="e">${v.img||v.ico}</span><b>${v.nom}</b></button>`).join('')+'</div>';
     return;
   }
