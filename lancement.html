@@ -127,7 +127,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-
     <h1>Lancement des formules</h1><p>Envoie chaque commande dans un boisseau, sans laisser d'anticox là où il ne faut pas.</p></div>
   <div class="niveaux" id="niveaux"></div>
   <div class="regles"><h2>À savoir</h2>
-    <div class="regle"><i class="k-ac"></i><span><b class="t-ac">Anticox</b> : après son passage, il en reste dans la mélangeuse.</span></div>
+    <div class="regle"><i class="k-ac"></i><span><b class="t-ac">Anticox</b> : après son passage, il en reste dans la mélangeuse. Enchaîne-les, et ne finis pas par la DINDE DEM si tu peux.</span></div>
     <div class="regle"><i class="k-rince"></i><span><b class="t-rince">Accepte l'anticox</b> : une charge de 5 t rince la mélangeuse.</span></div>
     <div class="regle"><i class="k-sans"></i><span><b class="t-sans">Anticox interdit</b> : seulement dans une mélangeuse propre.</span></div>
   </div></div></div>
@@ -138,9 +138,9 @@ const $=id=>document.getElementById(id);
 const FORMULES={
   taurixo:{code:'368802',nom:'TAURIXO PERF GV',court:'TAURIXO',type:'sans',lignes:[3,4,6]},
   giga:{code:'495036',nom:'LOREA GIGA GV',court:'GIGA',type:'rince',lignes:[2]},
-  dinde:{code:'366860',nom:'DINDE CR2 AC GCV',court:'CR2 AC',type:'ac',lignes:[4]},
-  // anticox ajoutés d'après le planning de fabrication (photo du 29/12/2026) : une seule presse chacun, celle du planning
-  dindecert:{code:'954921',nom:'DINDE CR2 CERT AC CGV',court:'CERT',type:'ac',lignes:[5]},
+  dinde:{code:'366860',nom:'DINDE CR2 AC GCV',court:'CR2 AC',type:'ac',lignes:[1]},
+  // anticox ajoutés d'après le planning de fabrication (photo du 29/12/2026), lignes confirmées par François
+  dindecert:{code:'954921',nom:'DINDE CR2 CERT AC CGV',court:'CERT',type:'ac',lignes:[1]},
   dindedem:{code:'369211',nom:'DINDE DEM AC MV',court:'DEM AC',type:'ac',lignes:[4]},
   dindecr1:{code:'366540',nom:'DINDE CR1 AC MV',court:'CR1 AC',type:'ac',lignes:[4]},
   dindon:{code:'373337',nom:'DINDON CROISSANCE 1',court:'DINDON',type:'ac',lignes:[1]},
@@ -154,7 +154,7 @@ const LIB={ac:'Anticox',rince:"Accepte l'anticox",sans:'Anticox interdit'};
 const COUL={ac:'#e0488a',rince:'#58a6e0',sans:'#eda832'};
 const NIVEAUX=[
   {nom:'Découverte',sous:'3 commandes pour comprendre'},
-  {nom:'Le lot du jour',sous:'5 commandes, tout est affiché'},
+  {nom:'Le lot du jour',sous:'6 commandes, tout est affiché'},
   {nom:'La journée',sous:'12 commandes qui arrivent au fur et à mesure'}];
 const hasard=l=>l[Math.floor(Math.random()*l.length)], melanger=l=>{ l=[...l]; for(let i=l.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [l[i],l[j]]=[l[j],l[i]]; } return l; };
 const fr=n=>String(Math.round(n*10)/10).replace('.',','), esc=s=>s;
@@ -162,16 +162,18 @@ let J=null, sel=null, ton=5, occupe=false, motT=null;
 
 // ---------- Règles (sans affichage, pour pouvoir les vérifier et donner l'aide) ----------
 const ANTICOX=Object.keys(FORMULES).filter(k=>FORMULES[k].type==='ac');
+const DEM='dindedem';   // la démarrage anticox : à éviter en dernier avant le rinçage
+const deuxAc=()=>Math.random()<.6?[DEM,hasard(ANTICOX.filter(k=>k!==DEM))]:melanger(ANTICOX).slice(0,2);
 let nOf=0; const cde=(k,t)=>({id:++nOf,k,...FORMULES[k],t,reste:t,charges:0});
 function preparer(niv){
   let tout;
   if(niv===0) tout=melanger([cde(hasard(ANTICOX),5),cde('giga',5),cde('genix',3)]);
-  if(niv===1) tout=melanger([cde('taurixo',hasard([3,4,5,7])),cde('giga',hasard([5,7,8])),cde(hasard(ANTICOX),hasard([5,8,10])),cde('adige',hasard([2,3,4])),cde('genix',hasard([3,4,5]))]);
-  if(niv===2){ // chaque anticox est suivi de près par une GIGA d'au moins 5 t : il y a toujours de quoi rincer
-    tout=[]; const ac=melanger(ANTICOX), autres=()=>cde(hasard(['taurixo','genix','taurixo','genix','adige']),hasard([3,4,5,7]));
-    for(let i=0;i<3;i++) tout.push(...melanger([cde(ac[i],hasard([5,8,10])),autres()]),...melanger([cde('giga',hasard([5,7,8])),autres()]));
+  if(niv===1) tout=melanger([cde('taurixo',hasard([3,4,5,7])),cde('giga',hasard([5,7,8])),...deuxAc().map(k=>cde(k,hasard([4,5,8]))),cde('adige',hasard([2,3,4])),cde('genix',hasard([3,4,5]))]);
+  if(niv===2){ // deux anticox à enchaîner, puis de quoi rincer : une GIGA d'au moins 5 t à chaque fois
+    tout=[]; const autres=()=>cde(hasard(['taurixo','genix','taurixo','genix','adige']),hasard([3,4,5,7]));
+    for(let i=0;i<3;i++) tout.push(...melanger(deuxAc()).map(k=>cde(k,hasard([5,8,10]))),...melanger([cde('giga',hasard([5,7,8])),autres()]));
   }
-  return {niv, file: niv===2?tout.slice(3):[], ofs: niv===2?tout.slice(0,3):tout, bo:{}, actif:{}, sale:false, apresAc:false, charges:[], erreurs:[], remarques:[], aides:0};
+  return {niv, file: niv===2?tout.slice(3):[], ofs: niv===2?tout.slice(0,3):tout, bo:{}, actif:{}, sale:false, apresAc:false, dernierAc:null, demAvant:false, charges:[], erreurs:[], remarques:[], aides:0};
 }
 const tonnages=o=>[2,3,4,5].filter(t=>t<=o.reste&&(o.reste===t||o.reste-t>=CMIN));
 const peutRincer=(type,reste)=>type==='rince'&&(reste===RINCAGE||reste>=RINCAGE+CMIN);
@@ -190,12 +192,18 @@ const risque=(P,o)=>o.type==='sans'&&P.apresAc&&!P.sale&&coups(P).some(c=>c.o.ty
 const chargesMini=t=>Math.ceil(t/CMAX);
 function conseil(P){
   const ordre=P.sale?['ac','rince']:P.apresAc?['rince','ac','sans']:['sans','ac','rince'];
-  return coups(P).map(c=>({...c,n:ordre.indexOf(c.o.type)*100+(chargesMini(c.o.reste-c.t)+1>chargesMini(c.o.reste)?50:0)+(P.bo[c.b]?0:4)+Object.values(FORMULES).filter(f=>f.lignes.includes(LIGNE[c.b])).length-c.t/10}))
+  return coups(P).map(c=>({...c,n:ordre.indexOf(c.o.type)*100+(chargesMini(c.o.reste-c.t)+1>chargesMini(c.o.reste)?50:0)+(P.bo[c.b]?0:4)+(c.o.type==='ac'&&c.o.k!==DEM?20:0)+Object.values(FORMULES).filter(f=>f.lignes.includes(LIGNE[c.b])).length-c.t/10}))
     .sort((a,b)=>a.n-b.n)[0]||null;
 }
 function jouer(P,o,t,b){
   const rinse=P.sale&&o.type==='rince', ev={rinse,arrivees:[]};
   if(risque(P,o)) P.remarques.push(`${o.nom} est passée juste après un rinçage, alors qu'une formule qui accepte l'anticox attendait. La passer avant, c'est plus sûr.`);
+  // les anticox s'enchaînent, et si possible la série ne finit pas par la dinde démarrage
+  if(rinse){ const suite=coups(P).find(c=>c.o.type==='ac');
+    if(suite) P.remarques.push(`La mélangeuse a été rincée alors que ${suite.o.nom} attendait. Enchaîne les anticox, et rince une seule fois à la fin.`);
+    else if(P.dernierAc===DEM&&P.demAvant) P.remarques.push(`${FORMULES[DEM].nom} est passée en dernier avant le rinçage. Si possible, passe-la avant les autres anticox.`);
+    P.dernierAc=null; P.demAvant=false; }
+  if(o.type==='ac'){ if(o.k!==DEM&&coups(P).some(c=>c.o.k===DEM)) P.demAvant=true; P.dernierAc=o.k; }
   if(o.type==='sans') P.apresAc=false;
   o.reste-=t; o.charges++; P.bo[b]={k:o.k,type:o.type,court:o.court,t:(P.bo[b]?.t||0)+t};
   P.charges.push({nom:o.nom,type:o.type,t,b,rinse});
@@ -333,7 +341,7 @@ async function toucher(b,presseOK){
 function aide(){
   if(occupe) return; const c=conseil(J); if(!c) return dire("Attends un peu : les presses vident les boisseaux",3000);
   J.aides++; sel=c.o.id; ton=c.t; dessiner(); scrollTo(0,0);
-  const pq=J.sale&&c.o.type==='ac'?"Autant finir l'anticox avant de rincer.":J.sale?"C'est une charge de 5 t qui accepte l'anticox : elle rince toute la mélangeuse.":c.o.type==='sans'?'La mélangeuse est propre : le bon moment pour une formule où l\'anticox est interdit.':c.o.type==='ac'?'La mélangeuse peut recevoir l\'anticox, et il te reste de quoi rincer après.':'Elle accepte l\'anticox : la passer maintenant ne prend aucun risque.';
+  const pq=c.o.k===DEM&&J.ofs.some(x=>x.type==='ac'&&x.k!==DEM)?"La dinde démarrage d'abord : c'est mieux de ne pas finir les anticox par elle.":J.sale&&c.o.type==='ac'?"Autant finir l'anticox avant de rincer.":J.sale?"C'est une charge de 5 t qui accepte l'anticox : elle rince toute la mélangeuse.":c.o.type==='sans'?'La mélangeuse est propre : le bon moment pour une formule où l\'anticox est interdit.':c.o.type==='ac'?'La mélangeuse peut recevoir l\'anticox, et il te reste de quoi rincer après.':'Elle accepte l\'anticox : la passer maintenant ne prend aucun risque.';
   feuille(`<h3>${c.o.nom}, ${c.t} t dans ${c.b}</h3><p>${pq}</p>${OK}`);
 }
 function commencer(n){ J=preparer(n); sel=null; occupe=false; ['accueil','fin'].forEach(x=>$(x).classList.add('cache')); fermer(); scrollTo(0,0); creerLignes(); dessiner();
