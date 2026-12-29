@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Le trajet du mash · Eureden</title>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--vert:#1d5a3e;--fond:#eff2f0;--texte:#15211b;--gris:#5d6b64;--bord:#dbe2de}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fond);color:var(--texte);font:15px/1.4 Archivo,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#page{max-width:560px;margin:auto;position:fixed;inset:0;display:flex;flex-direction:column;background:#fff}
+header{border-bottom:1px solid var(--bord);display:flex;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 14px 8px 4px;flex:none}
+header button{width:46px;height:46px;display:grid;place-items:center;flex:none}header svg{width:25px;height:25px}
+h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:var(--gris);font-size:13.5px}
+#vue{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#f7f9f8}
+#vue svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#bas{flex:none;background:#fff;border-top:1px solid var(--bord);box-shadow:0 -6px 20px rgba(20,40,30,.09);padding:12px 14px calc(12px + env(safe-area-inset-bottom));position:relative}
+.grand{width:100%;min-height:52px;border-radius:12px;background:var(--vert);color:#fff;font-weight:650;font-size:17px}
+#fiche h2{margin:0;font-size:20px;line-height:1.2;padding-right:44px}#fiche h2 em{font-style:normal;color:var(--gris);font-weight:600;font-size:15px;margin-left:7px;white-space:nowrap}
+#fiche p{margin:5px 0 10px;font-size:16px}
+#x{position:absolute;top:6px;right:6px;width:46px;height:46px;font-size:21px;color:var(--gris)}
+.lien{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px}.lien div{min-width:0}.lien small{display:block;color:var(--gris);font-size:13px;margin-bottom:4px}
+.lien button{border:1px solid var(--bord);border-radius:9px;padding:7px 10px;margin:0 5px 5px 0;font-weight:600;font-size:14px;min-height:38px;background:#fff}
+.nav{display:grid;grid-template-columns:auto 1fr;gap:9px}.nav .clair{min-height:52px;min-width:56px;border:1px solid var(--bord);border-radius:12px;font-size:22px}
+.clair:disabled{opacity:.35}
+.m{cursor:pointer;outline:none}.m:focus-visible .cib{opacity:.55}.m,.t{transition:opacity .25s}.flou .m:not(.on),.flou .t:not(.on){opacity:.2}
+.m .cib{fill:#ffc93c;opacity:0}.m.sel .cib{opacity:.55}
+.g{stroke-dasharray:.1 11;animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11.1}}
+.tour{transform-box:fill-box;transform-origin:center;animation:to 2.4s linear infinite}.tour.inv{animation-direction:reverse}@keyframes to{to{transform:rotate(360deg)}}
+.monte{stroke-dasharray:6 8;animation:mo .9s linear infinite}@keyframes mo{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.g,.tour,.monte{animation:none}}
+</style>
+</head>
+<body>
+<div id="page">
+  <header><button aria-label="Retour à l'appli" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Le trajet du mash</h1><small>À l'UMR, sans broyage ni presse</small></div></header>
+  <div id="vue"></div>
+  <div id="bas"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+// Repris des 5 écrans de conduite (dosage BP1-BP2, dosage BP3-BP4, broyage, mélange, expédition farine), 26/12/2026. BP11, CD61 et CD62 : diagramme de fabrication U1 (révision du 04/02/2026).
+const GR='#c98a12', FA='#2f7fae', MI='#8a5aa8', ME='#1d7a50', CO='#8f8a00', AC='#d7dfdb', TR='#51625a';
+const t=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||12.5}" font-weight="${o.w||650}" text-anchor="${o.a||'middle'}" fill="${o.c||'#24332c'}">${s}</text>`;
+const F=`fill="${AC}" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"`;
+const silo=(x,y,w,h,c,n=.5)=>{ const b=y+h/2-9, H=y-h/2; return `<path d="M${x-w/2} ${H}h${w}V${b}l${-w/2+2.5} 9h-5L${x-w/2} ${b}Z" fill="#fff" stroke="${TR}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${x-w/2+2.5} ${b-(b-H)*n}h${w-5}V${b-1}l${-w/2+4.5} 7.500h-4l${-w/2+4.5} -7.500Z" fill="${c}" opacity=".85"/>`; };
+const D={ // dessins, centrés sur (x,y)
+  cellules:n=>{ let h=''; const k=n.k||4, w=n.w/k; for(let i=0;i<k;i++) h+=silo(n.x-n.w/2+w*(i+.5),n.y,w-1.5,n.h,n.ps?'#a9d3bc':n.c,[.72,.38,.58,.85,.45][i%5]); return h+t(n.x,n.y+n.h/2+15,n.l); },
+  bascule:n=>`<path d="M${n.x-24} ${n.y-20}h48v20l-15 18h-18l-15-18Z" ${F}/><path d="M${n.x-34} ${n.y+2}h68" stroke="${TR}" stroke-width="2.500"/><path d="M${n.x-31} ${n.y+3}l-5 9h10ZM${n.x+31} ${n.y+3}l-5 9h10Z" fill="${TR}"/>`+t(n.x,n.y-4,n.l,{s:14}),
+  tc:n=>{ const g=n.x-n.w/2; return `<rect x="${g}" y="${n.y-7}" width="${n.w}" height="14" rx="7" ${F}/><path class="g" d="M${g+8} ${n.y}h${n.w-16}" stroke="${n.c}" stroke-width="5" stroke-linecap="round" fill="none"/>`+(n.l?n.cote?t(g+n.w+5,n.y+4.5,n.l,{a:'start'}):t(n.x,n.y+20,n.l):''); },
+  elev:n=>`<path d="M${n.x-13} ${n.y-n.h/2+9}q0-9 9-9h8q9 0 9 9v${n.h-14}h-26Z" ${F}/><path class="monte" d="M${n.x} ${n.y+n.h/2-9}V${n.y-n.h/2+9}" stroke="${n.c}" stroke-width="8" fill="none"/>`+(n.v?`<text transform="translate(${n.x+27} ${n.y}) rotate(-90)" font-size="13" font-weight="650" text-anchor="middle" fill="#24332c">${n.l}</text>`:t(n.x+(n.g?-18:18),n.y+4,n.l,{a:n.g?'end':'start'})),
+  dist:n=>`<path d="M${n.x-n.w/2+9} ${n.y-10}h${n.w-18}l9 20h${-n.w}Z" ${F}/>`+t(n.x,n.y+5,n.l,{s:12}),
+  broyeur:n=>`<rect x="${n.x-17}" y="${n.y-17}" width="34" height="34" rx="7" ${F}/><circle cx="${n.x}" cy="${n.y}" r="12.500" fill="#fff" stroke="${TR}"/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="11.500" fill="none"/><path d="M${n.x-9.5} ${n.y}h19M${n.x} ${n.y-9.5}v19" stroke="${n.c}" stroke-width="3.600" stroke-linecap="round"/></g>`+t(n.x,n.y-22,n.l),
+  cylindres:n=>`<rect x="${n.x-19}" y="${n.y-17}" width="38" height="34" rx="7" ${F}/>`+[-8,8].map((d,i)=>`<g class="tour ${i?'inv':''}"><circle cx="${n.x+d}" cy="${n.y}" r="7.500" fill="#fff" stroke="${n.c}" stroke-width="2.600"/><path d="M${n.x+d} ${n.y-7}v5" stroke="${n.c}" stroke-width="2.500"/></g>`).join('')+t(n.x,n.y-22,n.l),
+  tamis:n=>`<path d="M${n.x-26} ${n.y-14}l52 5v19h-52Z" ${F}/><path d="M${n.x-21} ${n.y+6.5}h42" stroke="${n.c}" stroke-width="3" stroke-dasharray="3 3"/>`+t(n.x,n.y+2,n.l,{s:12}),
+  melangeuse:n=>`<rect x="${n.x-50}" y="${n.y-28}" width="100" height="56" rx="11" ${F}/><rect x="${n.x-44}" y="${n.y-7}" width="88" height="29" rx="7" fill="#fff"/><path d="M${n.x-44} ${n.y+7.5}h88" stroke="${TR}" stroke-width="2.500"/>`+[-30,-10,10,30].map((d,i)=>`<g class="tour ${i%2?'inv':''}"><circle cx="${n.x+d}" cy="${n.y+7.5}" r="11" fill="none"/><path d="M${n.x+d} ${n.y-1.5}v18" stroke="${n.c}" stroke-width="5" stroke-linecap="round"/></g>`).join('')+t(n.x,n.y-13,n.l,{s:14}),
+  melasse:n=>`<rect x="${n.x-30}" y="${n.y-10}" width="60" height="20" rx="10" ${F}/><path d="M${n.x} ${n.y-6.5}q5.500 6.500 5.500 9a5.500 5.500 0 0 1-11 0q0-2.500 5.500-9Z" fill="#7a4a1c"/>`+t(n.x+(n.g?-36:36),n.y+5,n.l,{a:n.g?'end':'start'}),
+  liquides:n=>[-11,11].map((d,i)=>`<rect x="${n.x+d-9}" y="${n.y-15}" width="18" height="30" rx="4" fill="#fff" stroke="${TR}" stroke-width="1.400"/><rect x="${n.x+d-7}" y="${n.y-(i?1:6)}" width="14" height="${i?14:19}" rx="2.500" fill="#d9a514"/>`).join('')+t(n.x,n.y-21,n.l,{s:12}),
+  vesta:n=>[-11,11].map(d=>silo(n.x+d,n.y,18,32,'#8a5aa8',.45)).join('')+t(n.x,n.y+30,n.l,{s:12}),
+  blutoir:n=>`<rect x="${n.x-29}" y="${n.y-11}" width="58" height="22" rx="6" ${F}/><path d="M${n.x-21} ${n.y-5}h42v10h-42Z" fill="#fff"/><path d="M${n.x-19} ${n.y-3}l5 6m4-6l5 6m4-6l5 6m4-6l5 6" stroke="${n.c}" stroke-width="2"/>`+t(n.x+(n.g?-35:35),n.y+5,n.l,{a:n.g?'end':'start'}),
+  presse:n=>`<circle cx="${n.x}" cy="${n.y}" r="15" ${F}/><g class="tour"><circle cx="${n.x}" cy="${n.y}" r="11.500" fill="#fff" stroke="${n.c}" stroke-width="2.500" stroke-dasharray="2.600 2"/></g><circle cx="${n.x-5}" cy="${n.y}" r="4" fill="${TR}"/><circle cx="${n.x+5}" cy="${n.y}" r="4" fill="${TR}"/><path d="M${n.x-6} ${n.y+20}h4M${n.x+1} ${n.y+22}h4M${n.x-3} ${n.y+25}h4" stroke="${n.c}" stroke-width="3" stroke-linecap="round"/>`+t(n.x,n.y+42,n.l),
+};
+const RF='#cf4a2c';
+const camion=(x,y)=>`<g stroke="${TR}" stroke-width="1.600" stroke-linejoin="round"><path d="M${x-88} ${y-36}h118v34l-8 14h-102l-8-14Z" fill="#fff"/><path d="M${x-58.500} ${y-36}v48M${x-29} ${y-36}v48M${x+.5} ${y-36}v48" fill="none" opacity=".55"/><path d="M${x+38} ${y+14}v-42h26q9 0 13 13l5 14v15Z" fill="${ME}"/><path d="M${x+49} ${y-20}h14q5 0 8 9l2 6h-24Z" fill="#fff"/></g><path d="M${x-92} ${y+15}h176" stroke="${TR}" stroke-width="4"/>${[-68,-48,-28,60].map(d=>`<circle cx="${x+d}" cy="${y+20}" r="9" fill="#15211b"/><circle cx="${x+d}" cy="${y+20}" r="3.500" fill="#fff"/>`).join('')}`;
+Object.assign(D,{
+  usine:n=>`<path d="M${n.x-16} ${n.y+28}v-34l11 8v-8l11 8v-26h9v52Z" fill="${n.c}" stroke="${TR}" stroke-width="1.400" stroke-linejoin="round"/><path d="M${n.x-10} ${n.y+14}h5M${n.x-1} ${n.y+14}h5M${n.x-10} ${n.y+21}h5M${n.x-1} ${n.y+21}h5" stroke="#fff" stroke-width="3"/>`,
+  bigbag:n=>`<path d="M${n.x-13} ${n.y-13}q-3-9 2-12M${n.x+13} ${n.y-13}q3-9-2-12" fill="none" stroke="${TR}" stroke-width="2.400"/><path d="M${n.x-15} ${n.y-13}h30q3 17 0 33h-30q-3-16 0-33Z" fill="#fff" stroke="${TR}" stroke-width="1.500" stroke-linejoin="round"/><path d="M${n.x-15} ${n.y-1}h30" stroke="${n.c}" stroke-width="5"/>`+t(n.x,n.y-33,n.l),
+  tremie:n=>silo(n.x,n.y,50,n.h,n.c,.6)+t(n.x+33,n.y,n.l,{a:'start'}),
+  bac:n=>`<path d="M${n.x-24} ${n.y-19}h48l-5 34h-38Z" ${F}/><path d="M${n.x-20} ${n.y-8}h40l-3.500 20h-33Z" fill="${n.c}" opacity=".8"/>`+t(n.x,n.y+33,n.l),
+  truck:n=>`<g transform="translate(${n.x+4} ${n.y}) scale(.82)">${camion(0,0)}</g>`+t(n.x,n.y+40,n.l),
+});
+const N={}, m=(id,d,x,y,c,l,nom,code,txt,o={})=>N[id]={id,d,x,y,c,l,nom,code,txt,w:50,h:50,...o};
+// Repris du « Diagramme de fabrication UMR » (révision du 04/02/2026), photo du 29/12/2026.
+m('U1','usine',140,72,ME,'',"L'usine principale",'U1',"Les matières premières et les noyaux arrivent de l'usine principale.",{w:46,h:62});
+m('TA','tamis',140,150,ME,'','Le tamis','',"Il retire les fines. Il est facultatif.",{w:60,h:34});
+m('ME','bac',318,146,'#8a7a5c','Méthanisation','La méthanisation','',"Les fines retirées par le tamis partent là.",{w:50,h:44});
+m('CM','cellules',74,272,GR,'Matières premières','Les cellules','CD, matières premières',"Le stock de matières premières de l'UMR.",{w:62,h:56,k:3});
+m('CN','cellules',206,272,MI,'Noyaux','Les cellules','CD, noyaux',"Les noyaux sont déjà mélangés. On les complète avec les matières premières.",{w:62,h:56,k:3});
+m('BB','bigbag',328,272,'#8d9a93','','Le big bag','',"Certaines matières premières arrivent en big bag.",{w:36,h:46});
+m('BP','bascule',140,392,ME,'BP','La bascule','BP UMR',"Elle pèse les matières premières et les noyaux, en suivant la formule.");
+m('TR','tremie',328,392,'#8d9a93','','La trémie','',"On y vide les big bags.",{w:50,h:44});
+m('MEL','melangeuse',140,508,ME,'Mélangeuse','La mélangeuse','',"Elle brasse tout ensemble. Pas de broyage, pas de presse : c'est ça, le mash.",{w:104,h:60});
+m('MO','liquides',318,512,'#7a4a1c','Molashine','La Molashine','',"On peut en ajouter dans la mélangeuse. C'est facultatif.",{w:46,h:48});
+m('C3','cellules',90,634,ME,'CV391 à 398','Les cellules du pont 3','CV391 à CV398',"Le mash attend ici, juste au-dessus du camion.",{w:112,h:54,k:8});
+m('C4','cellules',262,634,ME,'CV491 à 498','Les cellules du pont 4','CV491 à CV498',"Le mash attend ici, juste au-dessus du camion.",{w:112,h:54,k:8});
+m('CA','truck',122,768,ME,'Camion','Le camion','',"Le mash part en vrac chez l'éleveur.",{w:150,h:62});
+m('BS','bigbag',322,766,ME,'','Les big bags','',"Le mash peut aussi être mis en big bag.",{w:36,h:46});
+const T=[]; const p=(a,b,c,...q)=>T.push([a,b,c,q]);
+p('U1','TA',ME,[140,102],[140,134]); p('TA','ME','#8a7a5c',[168,150],[290,150]);
+p('TA','CM',GR,[130,166],[130,206],[74,206],[74,243]); p('TA','CN',MI,[150,166],[150,206],[206,206],[206,243]);
+p('CM','BP',GR,[74,322],[74,344],[128,344],[128,372]); p('CN','BP',MI,[206,322],[206,344],[152,344],[152,372]); p('BB','TR','#8d9a93',[328,320],[328,368]);
+p('BP','MEL',ME,[140,411],[140,480]); p('TR','MEL','#8d9a93',[328,416],[328,452],[166,452],[166,480]); p('MO','MEL','#7a4a1c',[294,514],[192,514]);
+p('MEL','C3',ME,[124,537],[124,570],[90,570],[90,606]); p('MEL','C4',ME,[156,537],[156,570],[262,570],[262,606]);
+p('C3','CA',ME,[90,684],[90,738]); p('C4','CA',ME,[236,684],[236,712],[118,712],[118,738]); p('C4','BS',ME,[288,684],[288,712],[322,712],[322,738]); p('C3','BS',ME,[104,684],[104,712],[322,712],[322,738]);
+const ETAGES=[[0,"Ça arrive de l'usine"],[204,'Le stock'],[334,'On pèse'],[440,'On mélange'],[574,'On stocke'],[704,'On charge']];
+const HAUT=836;
+function chemin(q){ let d='M'+q[0].join(' '); for(let i=1;i<q.length;i++){ const [x,y]=q[i], n=q[i+1]; if(!n){ d+=`L${x} ${y}`; break; }
+  const [a,b]=q[i-1], r=Math.min(9,Math.hypot(x-a,y-b)/2,Math.hypot(n[0]-x,n[1]-y)/2), s=Math.sign; d+=`L${x-s(x-a)*r} ${y-s(y-b)*r}Q${x} ${y} ${x+s(n[0]-x)*r} ${y+s(n[1]-y)*r}`; } return d; }
+$('vue').innerHTML=`<svg viewBox="0 0 390 ${HAUT}" font-family="Archivo,sans-serif" id="s">
+ ${ETAGES.map(([y],i)=>i%2?`<rect y="${y}" width="390" height="${(ETAGES[i+1]?.[0]||HAUT)-y}" fill="#eef3f0"/>`:'').join('')}
+ ${T.map(([a,b,c,q],i)=>`<g class="t" data-i="${i}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${chemin(q)}" stroke="#f7f9f8" stroke-width="10"/><path d="${chemin(q)}" stroke="${c}" stroke-width="6"/><path class="g" d="${chemin(q)}" stroke="#fff" stroke-width="2.600"/></g>`).join('')}
+ ${ETAGES.map(([y,n],i)=>`<g><rect y="${y}" width="390" height="27" fill="#dfe8e3"/>${t(12,y+18.5,`${i+1}. ${n}`,{a:'start',s:14.5,w:700,c:'#1d5a3e'})}</g>`).join('')}
+ ${Object.values(N).map(n=>{ const w=Math.max(n.w,44)+8, h=n.h+12; return `<g class="m" data-id="${n.id}" role="button" tabindex="0" aria-label="${n.nom} ${n.code}"><rect class="cib" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="12"/><rect x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" fill="transparent"/>${D[n.d]({...n})}${n.ps?n.ps.map((l,i)=>t(n.x-n.w/2+17*(i+.5),n.y+n.h/2-(n.h-4),'',{})+`<text transform="translate(${n.x-n.w/2+17*(i+.5)+4} ${n.y+12}) rotate(-90)" font-size="12" font-weight="700" fill="#15211b">${l}</text>`).join(''):''}</g>`; }).join('')}
+${t(328,311,'Big bag')}${t(296,396,'Trémie',{a:'end'})}${t(176,176,'tamis',{a:'start'})}${t(322,806,'Big bag')}${t(174,80,'Usine principale',{a:'start'})}
+</svg>`;
+const avant=id=>[...new Set(T.filter(x=>x[1]===id).map(x=>x[0]))], apres=id=>[...new Set(T.filter(x=>x[0]===id).map(x=>x[1]))];
+function tout(id,f,s=new Set()){ f(id).forEach(x=>{ if(!s.has(x)){ s.add(x); tout(x,f,s); } }); return s; }
+// un trajet complet, pas à pas
+const SUITE=['U1','TA','CM','BP','MEL','C3','CA'];
+let pas=-1, sel=null;
+function court(id){ const n=N[id]; return ({U1:'Usine',TA:'Tamis',CM:'Matières premières',CN:'Noyaux',BB:'Big bag',BS:'Big bag',TR:'Trémie',MEL:'Mélangeuse',MO:'Molashine',CA:'Camion',ME:'Méthanisation'})[id]||n.code; }
+function montrer(id,suite){
+  sel=id; pas=suite??-1; const n=N[id], A=avant(id), B=apres(id), S=new Set(suite!=null?SUITE:[id,...tout(id,avant),...tout(id,apres)]), s=$('s');
+  s.classList.add('flou');
+  s.querySelectorAll('.m').forEach(e=>{ e.classList.toggle('on',S.has(e.dataset.id)); e.classList.toggle('sel',e.dataset.id===id); });
+  s.querySelectorAll('.t').forEach(e=>{ const [a,b]=T[e.dataset.i]; e.classList.toggle('on', suite!=null ? SUITE.indexOf(b)===SUITE.indexOf(a)+1&&S.has(a) : S.has(a)&&S.has(b)&&(a===id||b===id||tout(id,avant).has(b)||tout(id,apres).has(a))); });
+  const puces=l=>l.length?l.map(x=>`<button onclick="montrer('${x}')">${court(x)}</button>`).join(''):'';
+  $('bas').innerHTML=`<div id="fiche" aria-live="polite"><h2>${n.nom}<em>${n.code}</em></h2><p>${n.txt}</p></div><button id="x" aria-label="Fermer" onclick="fermer()">✕</button>`+
+    (suite!=null?`<div class="nav"><button class="clair" aria-label="Précédent" ${suite?'':'disabled'} onclick="etape(${suite-1})">‹</button><button class="grand" onclick="${suite<SUITE.length-1?`etape(${suite+1})`:'fermer()'}">${suite<SUITE.length-1?'Suivant ›':'Terminé'}</button></div>`
+     :`<div class="lien"><div>${A.length?'<small>Avant</small>'+puces(A):''}</div><div>${B.length?'<small>Après</small>'+puces(B):/^L\d$/.test(id)?`<small>Après</small><button onclick="location.href='circuit.html#${id[1]}'">Voir la suite ›</button>`:''}</div></div>`);
+  requestAnimationFrame(()=>{ const v=$('vue'), k=s.getBoundingClientRect().width/390; v.scrollTo({top:n.y*k-v.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); });
+}
+function etape(i){ montrer(SUITE[i],i); }
+function fermer(){ sel=null; pas=-1; $('s').classList.remove('flou'); $('s').querySelectorAll('.sel').forEach(e=>e.classList.remove('sel')); $('bas').innerHTML='<button class="grand" onclick="etape(0)">Suivre le mash ›</button>'; }
+$('s').addEventListener('click',e=>{ const g=e.target.closest('.m'); if(g) montrer(g.dataset.id); else if(sel&&pas<0) fermer(); });
+$('s').addEventListener('keydown',e=>{ const g=e.target.closest('.m'); if(g&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); montrer(g.dataset.id); } });
+fermer();
+</script>
+</body>
+</html>
