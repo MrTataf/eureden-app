@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>L'ensachage · Eureden</title>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--vert:#1d5a3e;--fond:#eff2f0;--texte:#15211b;--gris:#5d6b64;--bord:#dbe2de}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fond);color:var(--texte);font:15px/1.4 Archivo,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+#page{max-width:560px;margin:auto;position:fixed;inset:0;display:flex;flex-direction:column;background:#fff}
+header{border-bottom:1px solid var(--bord);display:flex;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 14px 8px 4px;flex:none}
+header button{width:46px;height:46px;display:grid;place-items:center;flex:none}header svg{width:25px;height:25px}
+h1{font-size:20px;font-weight:700;margin:0;line-height:1.15}header small{color:var(--gris);font-size:13.5px}
+#vue{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#f7f9f8}
+#vue svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+#bas{flex:none;background:#fff;border-top:1px solid var(--bord);box-shadow:0 -6px 20px rgba(20,40,30,.09);padding:12px 14px calc(12px + env(safe-area-inset-bottom));position:relative}
+.grand{width:100%;min-height:52px;border-radius:12px;background:var(--vert);color:#fff;font-weight:650;font-size:17px}
+#fiche h2{margin:0;font-size:20px;line-height:1.2;padding-right:44px}#fiche h2 em{font-style:normal;color:var(--gris);font-weight:600;font-size:15px;margin-left:7px;white-space:nowrap}
+#fiche p{margin:5px 0 10px;font-size:16px}
+#x{position:absolute;top:6px;right:6px;width:46px;height:46px;font-size:21px;color:var(--gris)}
+#fiche p{margin:4px 0 0}
+#fiche h2 em{font-size:18px;color:var(--vert);font-weight:700}
+.s{cursor:pointer;outline:none}.s .f{transition:fill .15s}.s:focus-visible .f{stroke:#ffb300;stroke-width:3}
+.flux{stroke-dasharray:.1 11;stroke-linecap:round;animation:g 1s linear infinite}@keyframes g{to{stroke-dashoffset:-11.1}}
+@media (prefers-reduced-motion:reduce){.flux{animation:none;stroke-dasharray:none}}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.choix button{min-height:46px;padding:0 16px;border:1px solid var(--bord);border-radius:11px;font-weight:650;font-size:16px}.choix button[aria-pressed=true]{background:var(--vert);border-color:var(--vert);color:#fff}
+.large .choix{margin:0}.large .choix button{min-height:40px}.large #fiche:has(.choix){align-items:center}
+.large #fiche{padding-right:44px}
+#sens{width:auto;min-width:46px;margin-left:auto;padding:0 12px;display:flex;align-items:center;gap:7px;border:1px solid var(--bord);border-radius:11px;font-weight:650;font-size:14.5px;height:42px;color:var(--vert)}
+.large#page{max-width:none}.large header{padding-top:2px;padding-bottom:2px}.large header button{height:40px}.large header>div{display:flex;gap:10px;align-items:baseline}
+.large #vue{display:flex;overflow:auto hidden}.large #vue svg{height:100%;width:auto;flex:none;margin:auto}.large #bas{padding:7px 16px}.large #fiche{display:flex;gap:14px;align-items:baseline}.large #fiche p{margin:0}.large #x{top:-2px}
+#page.tourne{inset:auto;top:0;left:var(--l);width:var(--h);height:var(--l);margin:0;padding:0 calc(6px + env(safe-area-inset-bottom)) 0 env(safe-area-inset-top);transform-origin:0 0;transform:rotate(90deg)}
+</style>
+</head>
+<body>
+<div id="page">
+  <header><button aria-label="Retour à l'appli" onclick="if(history.length>1&&document.referrer.startsWith(location.origin))history.back();else location.href='./'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>L'ensachage</h1><small>Le magasin : big bags et sacs</small></div><button id="sens" onclick="tourne=!tourne;adapter()"></button></header>
+  <div id="vue"></div>
+  <div id="bas"></div>
+</div>
+<script>
+// Repris de l'écran « Ensachage » (impression du 04/02/2025 affichée au poste, photo du 29/12/2026) et de la feuille des lignes en dessous. Volumes : écran « Silos PF 1/2 ».
+const $=id=>document.getElementById(id);
+const VERT='#1d5a3e', TR='#51625a', AC='#d7dfdb', BLEU='#9cc7e2', W=44;
+const VOL=k=>k==='CE09'||k==='CE10'?74:37;
+const BB={n:'Big bags',k:['CE15','CE16','CE17','CE18'],x:[50,94,240,284],recoit:'Granulés (Lignes 1 à 4), miettes (Lignes 1 et 4).'};
+const SA={n:'Sacs',k:['CE09','CE10','CE11','CE12','CE13','CE14'],x:[50,94,200,244,288,332]};
+const recoit=k=>BB.k.includes(k)?BB.recoit:k<'CE11'?'Miettes de la Ligne 1, et farines.':'Granulés des Lignes 1 et 2.';
+const ROND=['CE15','CE17','CE18','CE09','CE10'];   // les autres ont une trappe
+let sel=null, tamis=false, mauvais=false;
+const lig=d=>`<path d="${d}" fill="none" stroke="#8fa198" stroke-width="2.200" stroke-linejoin="round"/>`;
+const fleche=(x,y,s)=>`<path d="${s==='b'?`M${x-4} ${y-6}l4 6l4-6`:`M${x-6} ${y-4}l6 4l-6 4`}" fill="none" stroke="#8fa198" stroke-width="2.200"/>`;
+const txt=(x,y,s,a='start',w=700,c='#24332c')=>`<text x="${x}" y="${y}" font-size="13.500" font-weight="${w}" text-anchor="${a}" fill="${c}">${s}</text>`;
+const F=o=>`fill="${o?'#ffe39a':AC}" stroke="${o?'#8a5c00':TR}" stroke-width="1.500" stroke-linejoin="round"`;
+const tremie=(x1,x2,y,o,c='#eef3f0')=>`<path d="M${x1} ${y}h${x2-x1}v5L${(x1+x2)/2+4} ${y+22}h-8L${x1} ${y+5}Z" fill="${o?'#ffe39a':c}" stroke="${o?'#8a5c00':TR}" stroke-width="1.4" stroke-linejoin="round"/>`;
+const volet=(x,y,penche)=>`<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${TR}" stroke-width="1.600"/><path d="M${x} ${y}${penche?'m-5-5l10 10':'m-5 5l10-10'}" stroke="${VERT}" stroke-width="3.200" stroke-linecap="round"/>`;
+const flux=d=>`<path class="flux" d="${d}" fill="none" stroke="#c98a12" stroke-width="5.500" stroke-linejoin="round"/>`;
+const silos=(q,on)=>q.k.map((k,i)=>{ const x=q.x[i], s=k===sel;
+  return (ROND.includes(k)?`<g stroke="${TR}" stroke-width="1.500"><circle cx="${x}" cy="174" r="6.500" fill="${s?'#f2c62e':'#fff'}"/><path d="M${x-6.5} 174h13M${x} 167.500v13"/></g>`:`<rect x="${x-9}" y="170" width="18" height="7" rx="1.500" fill="${s?'#f2c62e':'#8b96a0'}" stroke="${TR}" stroke-width="1.200"/>`)
+  +`<g class="s" tabindex="0" role="button" data-n="${k}" aria-label="${k}, ${VOL(k)} mètres cubes"><rect x="${x-W/2}" y="30" width="${W}" height="140" fill="transparent"/>
+   <path class="f" d="M${x-W/2+1.5} 34h${W-3}v106L${x+4} 162h-8L${x-W/2+1.5} 140Z" fill="${s?'#ffc93c':on||!sel?'#cfe6d9':'#eef3f0'}" stroke="${s?'#8a5c00':VERT}" stroke-width="${s?2.4:1.5}" stroke-linejoin="round"/>
+   <g text-anchor="middle" fill="#15211b" font-weight="700"><text x="${x}" y="54" font-size="13" fill="#33463c">CE</text><text x="${x}" y="73" font-size="19" font-weight="800">${k.slice(2)}</text><text x="${x}" y="113" font-size="15">${VOL(k)}</text><text x="${x}" y="128" font-size="11.500" font-weight="600" fill="#5d6b64">m³</text></g></g>`; }).join('');
+const titre=t=>`<text x="28" y="22" font-size="18" font-weight="750" fill="#15211b">${t}</text>`;
+const sac=(x,y)=>`<path d="M${x} ${y}h17q-3 9 0 20h-17q3-11 0-20Z" fill="#f4e6c8" stroke="${TR}" stroke-width="1.300"/>`;
+function bigbags(){
+  const on=BB.k.includes(sel), T=on&&tamis, e=on&&sel<'CE17', x=BB.x[BB.k.indexOf(sel)];
+  let h=titre('Big bags')+lig('M50 162V215H94M94 162V446H150M174 214H232V238M240 162V238M284 162V224H250V238M240 260V330M240 276H298V316H252V330')
+   +`<path d="M150 208q0-12 12-12t12 12V462h-24Z" ${F(e)}/><path d="M162 452V212" stroke="${e?'#c98a12':'#b7c4bd'}" stroke-width="7" stroke-dasharray="5 6"/>`+txt(162,190,'E61','middle')
+   +tremie(214,268,238,on)+volet(240,276,tamis)+tremie(270,326,286,T,'#b9c7bf')+txt(332,299,'TAMBB')+txt(332,314,'tamis','start',550)
+   +`<path d="M212 330h56l-16 22h-24Z" ${F(on)}/><path d="M204 338h9M267 338h9" stroke="${TR}" stroke-width="2.500"/><path d="M206 339l-6 10h12ZM274 339l-6 10h12Z" fill="${TR}"/>`+txt(288,350,'balance','start',550)+lig('M240 352V376')
+   +`<path d="M206 376h68M212 376V464M268 376V464" fill="none" stroke="${TR}" stroke-width="3.500"/><path d="M222 384l6 12h24l6-12M220 396h40q5 30 0 64h-40q-5-34 0-64Z" fill="#f4e6c8" stroke="${TR}" stroke-width="1.500" stroke-linejoin="round"/><path d="M228 428h24M228 436h24" stroke="#c9b27e" stroke-width="2"/>`+txt(288,432,'Big bag');
+  if(on){ const d=sel<'CE17'?`M${x} 164${x===50?'V215H94':''}V446H162V214H232V250H240`:x===240?'M240 164V250':'M284 164V224H250V250H240'; h+=flux(d+(tamis?'V276H298V316H252V340H240V404':'V404')); }
+  return h+silos(BB,on);
+}
+function sacs(){
+  const on=SA.k.includes(sel), g=on&&sel>'CE10', x=SA.x[SA.k.indexOf(sel)], B=on&&!(g&&mauvais), H={200:[222,246],244:[212,259],288:[212,273],332:[222,286]};
+  let h=titre('Sacs')+lig('M50 162V215H94M94 162V400H190V410M266 260V322H190V410M266 322H338V356'+Object.entries(H).map(([a,[y,b]])=>`M${a} 162V${y}H${b}V238`).join(''))+fleche(338,358,'b')
+   +tremie(236,296,238,g)+tremie(230,302,272,g,'#b9c7bf')+txt(224,284,'TAME1','end')+txt(224,299,'tamis','end',550)+lig('M284 290H312')+fleche(314,290)+txt(319,295,'Recyclage','start',550)
+   +volet(266,322,mauvais)+txt(338,376,'Mauvais','middle',g&&mauvais?750:550)+txt(338,391,'lots','middle',g&&mauvais?750:550)
+   +`<rect x="112" y="424" width="54" height="10" rx="3" fill="${BLEU}" stroke="#4d7f9e" stroke-width="1.200"/>`+txt(108,434,'FDENS','end',700,'#2f6484')+txt(108,449,'aspiration','end',550,'#2f6484')
+   +`<path d="M166 410h48v12l-6 8v36h-36v-36l-6-8Z" ${F(B)}/><rect x="181" y="438" width="18" height="24" rx="2" fill="#fff" stroke="${TR}" stroke-width="1.200"/><path d="M208 468h148" stroke="${TR}" stroke-width="4"/>${[226,284,342].map(c=>`<path d="M${c} 468v10" stroke="${TR}" stroke-width="3"/>`).join('')}`
+   +[220,250,280].map(c=>sac(c,446)).join('')+`<g transform="translate(318 0)">${[0,1,2].map(n=>`<rect x="0" y="${448-n*12}" width="32" height="11" rx="4" fill="#f4e6c8" stroke="${TR}" stroke-width="1.300"/>`).join('')}</g>`;
+  if(on) h+=flux(g?`M${x} 164V${H[x][0]}H${H[x][1]}V250H266V322`+(mauvais?'H338V352':'H190V452'):`M${x} 164${x===50?'V215H94':''}V400H190V452`);
+  return h+silos(SA,on);
+}
+const paysage=matchMedia('(orientation:landscape) and (max-height:560px)'); let tourne=false, large=false;
+function dessiner(){
+  const l=large, vb=l?'0 4 800 480':'0 0 394 1010';
+  $('vue').innerHTML=`<svg viewBox="${vb}" style="${l?'aspect-ratio:800/480':''}" font-family="Archivo,system-ui,sans-serif">${bigbags()}<g transform="translate(${l?'406 0':'0 520'})">${sacs()}</g></svg>`;
+  $('vue').querySelectorAll('.s').forEach(e=>{ const f=()=>{ sel=sel===e.dataset.n?null:e.dataset.n; refaire(); }; e.onclick=f; e.onkeydown=v=>{ if(v.key==='Enter'||v.key===' '){ v.preventDefault(); f(); } }; });
+  const bb=BB.k.includes(sel), g=sel&&!bb&&sel>'CE10', b=(v,t,a)=>`<button data-t="${v}" aria-pressed="${a}">${t}</button>`;
+  $('bas').innerHTML=sel?`<div id="fiche"><h2>${sel} <em>${VOL(sel)} m³</em></h2><p>${recoit(sel)}</p>${bb?`<div class="choix">${b(0,'En direct',!tamis)}${b(1,'Par le tamis',tamis)}</div>`:g?`<div class="choix">${b(0,'Vers les sacs',!mauvais)}${b(1,'Mauvais lots',mauvais)}</div>`:''}</div><button id="x" aria-label="Fermer">✕</button>`:'<div id="fiche"><p style="margin:0;color:var(--gris)">Touche une cellule pour voir par où elle sort.</p></div>';
+  if(sel) $('x').onclick=()=>{ sel=null; refaire(); };
+  $('bas').querySelectorAll('.choix button').forEach(e=>e.onclick=()=>{ if(bb) tamis=e.dataset.t==='1'; else mauvais=e.dataset.t==='1'; refaire(); });
+}
+function refaire(){ const v=$('vue'), a=v.scrollTop, b=v.scrollLeft; dessiner(); v.scrollTop=a; v.scrollLeft=b; }
+function adapter(){
+  if(paysage.matches) tourne=false; large=paysage.matches||tourne;
+  const p=$('page'); p.style.setProperty('--h',innerHeight+'px'); p.style.setProperty('--l',document.documentElement.clientWidth+'px');
+  p.classList.toggle('large',large); p.classList.toggle('tourne',tourne);
+  $('sens').style.display='none'; $('sens').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="2"/><path d="M8 4.500h7l-2-2M15 4.500l-2 2"/></svg><span>'+(tourne?'Debout':'Tout voir')+'</span>';
+  dessiner();
+}
+paysage.addEventListener('change',adapter); addEventListener('resize',()=>{ if(tourne) adapter(); }); adapter();
+</script>
+</body>
+</html>
