@@ -89,8 +89,10 @@ const n=(d,x,y,c,o={},e=1)=>{ const s=D[d]({x,y,c,l:'',w:50,h:50,id:d+x,...o}); 
 const ti=(c,...q)=>{ const d=chemin(q); return `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#f7f9f8" stroke-width="12"/><path d="${d}" stroke="${c}" stroke-width="7.500"/><path class="g" d="${d}" stroke="#fff" stroke-width="3"/></g>`; };
 const mot=(x,y,s,o={})=>t(x,y,s,{s:15,w:600,...o});
 const camion=(x,y)=>`<g stroke="${TR}" stroke-width="1.600" stroke-linejoin="round"><path d="M${x-88} ${y-36}h118v34l-8 14h-102l-8-14Z" fill="#fff"/><path d="M${x-58.500} ${y-36}v48M${x-29} ${y-36}v48M${x+.5} ${y-36}v48" fill="none" opacity=".55"/><path d="M${x+38} ${y+14}v-42h26q9 0 13 13l5 14v15Z" fill="${ME}"/><path d="M${x+49} ${y-20}h14q5 0 8 9l2 6h-24Z" fill="#fff"/></g><path d="M${x-92} ${y+15}h176" stroke="${TR}" stroke-width="4"/>${[-68,-48,-28,60].map(d=>`<circle cx="${x+d}" cy="${y+20}" r="9" fill="#15211b"/><circle cx="${x+d}" cy="${y+20}" r="3.500" fill="#fff"/>`).join('')}`;
+// le chargement a plusieurs pages : on ouvre sa liste dans l'appli
+function versChargement(){ try{ const m=JSON.parse(sessionStorage.getItem('eu_ou')||'{}'); sessionStorage.setItem('eu_ou',JSON.stringify({...m,v:'simus',si:'chargement',y:0,t:Date.now()})); }catch(e){} }
 // [y, titre, page]
-const B=[[0,'1. Réception','reception.html'],[172,'2. Dosage','trajet.html'],[352,'3. Granulation','circuit.html'],[536,'4. Chargement','']], HAUT=732;
+const B=[[0,'1. Réception','reception.html'],[172,'2. Dosage','trajet.html'],[352,'3. Granulation','circuit.html'],[536,'4. Chargement','./']], HAUT=732;
 $('vue').innerHTML=`<svg viewBox="0 0 390 ${HAUT}" font-family="Archivo,sans-serif" id="s">
  ${B.map(([y],i)=>`<rect y="${y}" width="390" height="${(B[i+1]?.[0]||HAUT)-y}" fill="${i%2?'#eef3f0':'#f7f9f8'}"/>`).join('')}
  ${ti(GR,[90,88],[245,88])}${ti(GR,[290,138],[290,226],[64,226],[64,250])}
@@ -105,7 +107,7 @@ $('vue').innerHTML=`<svg viewBox="0 0 390 ${HAUT}" font-family="Archivo,sans-ser
  ${n('gpresse',78,458,ME,{},.95)}${n('froid',196,458,ME,{},.82)}${n('cellules',298,462,ME,{w:72,h:76,k:3})}
  ${mot(78,512,'On presse')}${mot(196,512,'On refroidit')}
  ${camion(190,692)}${mot(330,653,'Farine')}${mot(82,607,'Granulés')}
- ${B.map(([y,n,u],i)=>u?`<a href="${u}" aria-label="${n}, voir le détail"><rect y="${y}" width="390" height="${B[i+1][0]-y}" fill="transparent"/></a>`:'').join('')}
+ ${B.map(([y,n,u],i)=>u?`<a href="${u}"${u==='./'?' onclick="versChargement()"':''} aria-label="${n}, voir le détail"><rect y="${y}" width="390" height="${(B[i+1]?.[0]||HAUT)-y}" fill="transparent"/></a>`:'').join('')}
 </svg>`;
 </script>
 </body>
