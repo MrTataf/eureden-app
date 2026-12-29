@@ -7,18 +7,24 @@ export function bruit(x,y,p=0){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j
   return lerp(lerp(h2(w(i),w(j)),h2(w(i+1),w(j)),u),lerp(h2(w(i),w(j+1)),h2(w(i+1),w(j+1)),u),v);}
 export const fbm=(x,y,o=4,p=0)=>{let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=a*bruit(x,y,p);t+=a;x*=2;y*=2;p*=2;a*=.5;}return s/t;};
 // --- uniformes communs : brume teintée par le soleil, vent
-export const U={sd:{value:new THREE.Vector3(0,1,0)},sc:{value:new THREE.Color()},fk:{value:0},t:{value:0},vent:{value:1},mouille:{value:0},nua:{value:null},om:{value:0}};
+export const U={sd:{value:new THREE.Vector3(0,1,0)},sc:{value:new THREE.Color()},fk:{value:0},t:{value:0},vent:{value:1},mouille:{value:0},nua:{value:null},om:{value:0},ha:{value:new THREE.Color()},hb:{value:new THREE.Color()},bas:{value:new THREE.Vector2(0,0)},br:{value:null}};
+// couleur de l'horizon : claire vers le soleil, plus froide à l'opposé (la même formule sert au ciel et à la brume)
+export const HORIZON='vec3 horizon(vec3 d){float q=dot(normalize(d.xz+1e-4),normalize(uSD.xz))*.5+.5;return mix(uHB,uHA,q*q*q);}\n';
 let nm=0;
 export function mat(m,f,cle){const id=cle||('m'+nm++);
-  m.onBeforeCompile=s=>{s.uniforms.uSD=U.sd;s.uniforms.uSC=U.sc;s.uniforms.uFK=U.fk;s.uniforms.uT=U.t;s.uniforms.uTf=U.t;s.uniforms.uV=U.vent;s.uniforms.uM=U.mouille;s.uniforms.uNua=U.nua;s.uniforms.uOm=U.om;
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uSD:U.sd,uSC:U.sc,uFK:U.fk,uT:U.t,uTf:U.t,uV:U.vent,uM:U.mouille,uNua:U.nua,uOm:U.om,uHA:U.ha,uHB:U.hb,uBas:U.bas});
     s.vertexShader='varying vec3 vVue;uniform float uT,uV;\n'+s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nvVue=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;');
-    s.fragmentShader='varying vec3 vVue;uniform float uTf;uniform vec3 uSD,uSC;uniform float uFK,uM,uOm;uniform sampler2D uNua;\n'+s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+    s.fragmentShader='varying vec3 vVue;uniform float uTf;uniform vec3 uSD,uSC,uHA,uHB;uniform vec2 uBas;uniform float uFK,uM,uOm;uniform sampler2D uNua;\n'+HORIZON+s.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
       if(uOm>.01){vec2 pN=(cameraPosition+vVue).xz*.00125+uSD.xz*.1;gl_FragColor.rgb*=1.-uOm*smoothstep(.47,.6,texture2D(uNua,pN+uTf*.0011).r);}
-      float fF=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth); float sF=pow(max(dot(normalize(vVue),uSD),0.),6.);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uSC*sF*uFK,fF);
+      float dF=vFogDepth*fogDensity*(1.+uBas.x*exp(-max(cameraPosition.y+vVue.y*.6-uBas.y,0.)*.085)),fF=1.-exp(-dF*dF);float sF=pow(max(dot(normalize(vVue),uSD),0.),8.);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,horizon(vVue)+uSC*sF*uFK,fF);
     #endif`).replace('#include <tonemapping_fragment>','').replace('#include <colorspace_fragment>','').replace(/\}\s*$/,'\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}');
     f&&f(s);};
   m.customProgramCacheKey=()=>id; return m;}
+// --- matières photographiées
+const chT=new THREE.TextureLoader();export const V='?v=98';
+export async function image(n,o={}){const t=await chT.loadAsync('jeux/tn/'+n+'.webp'+V);if(!o.brut)t.colorSpace=THREE.SRGBColorSpace;if(!o.fixe)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=o.an||8;
+  if(o.max&&t.image.width>o.max){const c=document.createElement('canvas');c.width=o.max;c.height=o.max*t.image.height/t.image.width;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image=c;}if(o.r)t.repeat.set(o.r,o.r);return t;}
 // --- textures dessinées
 export function toile(n,f,o={}){const c=document.createElement('canvas');c.width=n;c.height=o.h||n;f(c.getContext('2d'),n,c.height);const t=new THREE.CanvasTexture(c);
   if(!o.brut)t.colorSpace=THREE.SRGBColorSpace;if(!o.fixe)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=o.an||4;return t;}

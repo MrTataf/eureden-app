@@ -10,7 +10,7 @@ export function usineExt(T){
   const los=(x,y,h,z,d,c)=>{pr('tole',c,[[x,y+h],[x-h,y],[x,y-h],[x+h,y]],z,d);toit([x,y+h],[x+h,y],z,d);toit([x-h,y],[x,y+h],z,d);};
   const fen=(x,y,z,s=1.5)=>{t.add('mat',new THREE.BoxGeometry(s*2+.4,s*2+.4,.12),'#5b4a38',x,y,z-.02,0,0,Math.PI/4);t.add('fen',new THREE.BoxGeometry(s*2,s*2,.12),'#39332c',x,y,z-.08,0,0,Math.PI/4);for(const q of[-1,0,1]){t.box('mat','#5b4a38',.1,s*2,.06,x+q*s*.36,y+q*s*.36,z-.16,0,0,Math.PI/4);t.box('mat','#5b4a38',.1,s*2,.06,x+q*s*.36,y-q*s*.36,z-.16,0,0,-Math.PI/4);}};
   // socle en brique, en retrait
-  t.box('pierre',B,56,5,20,2,2.5,13);t.box('mat','#23282a',50,3.4,.2,0,1.9,2.95);for(let i=0;i<9;i++)t.box('pierre',B,.7,4.6,.7,-22+i*5.8,2.3,2.2);
+  t.box('brique','#fff',56,5,20,2,2.5,13);t.box('mat','#23282a',50,3.4,.2,0,1.9,2.95);for(let i=0;i<9;i++)t.box('brique','#fff',.7,4.6,.7,-22+i*5.8,2.3,2.2);
   // aile basse à droite et triangle
   pr('tole',G,[[-26,5],[33,5],[14,24],[-7,24]],2,22);toit([14,24],[33,5],2,22);
   for(let i=0;i<4;i++)t.box('fen','#39332c',.9,.12,5,24-i*0+i*1.5,14.45-i*1.5,8+i*3,0,0,-Math.PI/4);
@@ -24,9 +24,9 @@ export function usineExt(T){
   // tour derrière et galerie inclinée
   t.box('tole','#8f999b',26,45,15,35,22.5,36);t.box('tole',R,26.4,.5,15.4,35,45.2,36);t.box('tole','#aab2b3',2.6,2.6,.1,43,34,28.4);t.box('tole','#aab2b3',2.6,2.6,.1,43,14,28.4);
   {const a=[13,33,14],b=[27,39,30],d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length(),ry=Math.atan2(d.x,d.z),rx=-Math.asin(d.y/L);t.box('tole',R,3,3.2,L,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,rx,ry);}
-  t.box('pierre','#e8e0d4',9,6,8,52,3,30);t.toit('tole','#a5362f',9,3.4,8,52,6,30,0);t.pignon('pierre','#e8e0d4',9,3.4,8,52,6,30);
+  t.box('crepi','#e8e0d4',9,6,8,52,3,30);t.toit('tole','#a5362f',9,3.4,8,52,6,30,0);t.pignon('crepi','#e8e0d4',9,3.4,8,52,6,30);
   // entrepôts blancs
-  t.box('tole',R,26,7,20,46,3.5,13);t.box('tole','#d5d9d6',26.4,.5,20.4,46,7.1,13);t.box('mat','#59646a',4,4.4,.12,52,2.2,2.95);t.box('mat','#59646a',4,4.4,.12,41,2.2,2.95);
+  t.box('tole',R,26,7,20,46,3.5,13);t.box('tole','#d5d9d6',26.4,.5,20.4,46,7.1,13);for(const x of[41,52]){t.box('volet','#7d888d',4,4.4,.12,x,2.2,2.95);t.box('mat','#23282a',4.5,.28,.2,x,4.55,2.9);for(const s of[-1,1])t.box('mat','#23282a',.18,4.6,.2,x+s*2.12,2.3,2.9);t.box('beton','#fff',4.6,.14,1.4,x,.07,2.2);}
   // petites cuves devant les silos
   for(let i=0;i<5;i++){t.cyl('lisse','#eceeea',1.5,1.5,7,-36-i*3.5,3.5,1,18);t.cyl('lisse','#dfe2de',.3,1.5,.7,-36-i*3.5,7.3,1,18);}
 }

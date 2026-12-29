@@ -1,0 +1,31 @@
+// Peintre de carrosserie : on dessine en mètres, et chaque trait remplit d'un coup la couleur, la brillance et le relief.
+import {THREE,mat,rng,clamp,lerp,ss,fbm} from './util.js';
+export function peintre(u0,u1,y0,y1,k,fond){const w=Math.round((u1-u0)*k),h=Math.round((y1-y0)*k),C=[0,1,2].map(()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;}),G=C.map(c=>c.getContext('2d',{willReadFrequently:true}));
+  const repere=g=>g.setTransform(k,0,0,-k,-u0*k,y1*k);
+  const P={k,w,h,G,C,u0,u1,y0,y1,q:rng(4),
+    // m : couleur c, vernis v, rugosité r, métal m, relief h (0..255, 128 = plat)
+    f(tr,o,trait){G.forEach((g,i)=>{const s=i===0?o.c:i===1?(o.r==null?null:`rgb(${(o.v??0)*255|0},${o.r*255|0},${(o.m??0)*255|0})`):(o.h==null?null:`rgb(${o.h},${o.h},${o.h})`);if(!s)return;repere(g);g.globalAlpha=(i===0?o.a:i===1?o.ar:null)??1;g.beginPath();tr(g);if(trait){g.lineWidth=trait;g.lineCap=o.cap||'round';g.lineJoin='round';g.strokeStyle=s;g.stroke();}else{g.fillStyle=s;g.fill();}g.globalAlpha=1;});return P;},
+    rect(u,y,a,b,r,o,t){return P.f(g=>g.roundRect(u,y,a,b,r),o,t);},
+    poly(p,r,o,t){return P.f(g=>{const n=p.length;for(let i=0;i<n;i++){const a=p[i],b=p[(i+1)%n],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(!i)g.moveTo(...m);const c=p[(i+2)%n];g.arcTo(b[0],b[1],(b[0]+c[0])/2,(b[1]+c[1])/2,r);g.lineTo((b[0]+c[0])/2,(b[1]+c[1])/2);}g.closePath();},o,t);},
+    joint(tr){P.f(tr,{h:150,c:'rgba(255,255,255,.10)'},.02);return P.f(tr,{c:'rgba(3,6,5,.85)',v:0,r:.9,h:20},.0075);},
+    texte(s,u,y,t,c,o={}){for(const i of o.r==null?[0]:[0,1]){const g=G[i];g.setTransform(o.mir?-1:1,0,0,1,(u-u0)*k,(y1-y)*k);g.font=`${o.g||850} ${t*k}px Archivo,sans-serif`;g.textAlign=o.al||'center';g.textBaseline='middle';g.letterSpacing=(o.e||0)*k+'px';g.fillStyle=i?`rgb(${(o.v??0)*255|0},${o.r*255|0},0)`:c;g.fillText(s,0,0);g.letterSpacing='0px';}return P;},
+    // poussière et projections : plus fortes en bas
+    crasse(bas,haut,force,coul=[92,80,60],coulures=[]){const g=G[0],e=G[1],d=g.createImageData(256,Math.max(8,256*h/w|0)),W=256,H=d.height,o=document.createElement('canvas');o.width=W;o.height=H;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const Y=y1-(y+.5)/H*(y1-y0),X=x/W*(u1-u0);let a=(1-ss(bas,haut,Y+(fbm(X*2.1,Y*2.1,3)-.5)*.5))*(.45+.8*fbm(X*7,Y*7,3));for(const c of coulures)if(Y<c[1]&&Y>c[1]-c[2])a+=.5*Math.exp(-(((X+u0-c[0])/c[3])**2))*(1-(c[1]-Y)/c[2])*fbm(X*30,Y*1.5,2);a+=.07*fbm(X*1.3,Y*4+9,3);d.data.set([...coul,clamp(a*force,0,.92)*255],(y*W+x)*4);}o.getContext('2d').putImageData(d,0,0);for(const t of[g,e]){t.setTransform(1,0,0,1,0,0);t.imageSmoothingEnabled=true;if(t===e){const oo=o.getContext('2d');oo.globalCompositeOperation='source-in';oo.fillStyle='rgb(40,215,0)';oo.fillRect(0,0,W,H);}t.globalAlpha=t===e?.85:1;t.drawImage(o,0,0,w,h);t.globalAlpha=1;}
+      g.setTransform(1,0,0,1,0,0);for(let i=0;i<w*h/2600*force;i++){const y=h-Math.pow(P.q(),2.6)*h*(haut-y0)/(y1-y0);g.fillStyle=`rgba(${coul[0]-20},${coul[1]-22},${coul[2]-22},${.15+P.q()*.45})`;const r=(.4+P.q()*1.5)*k/394;g.beginPath();g.ellipse(P.q()*w,y,r,r*(1+P.q()),0,0,7);g.fill();}return P;},
+    fin(o={}){const t=C.map((c,i)=>{if(i===2){c=relief(c,o.f||1.6);}const x=new THREE.CanvasTexture(c);if(!i)x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=12;return x;});
+      return mat(new THREE.MeshPhysicalMaterial({map:t[0],roughness:1,metalness:1,roughnessMap:t[1],metalnessMap:t[1],clearcoat:1,clearcoatMap:t[1],clearcoatRoughness:.045,normalMap:t[2],...o.o}));}};
+  const F=fond;P.f(g=>g.rect(u0,y0,u1-u0,y1-y0),{h:128,...F});return P;}
+function relief(c,f){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h),s=new Uint8Array(w*h);for(let i=0;i<s.length;i++)s[i]=d.data[i*4];const o=d.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,l=s[x?i-1:i],r=s[x<w-1?i+1:i],a=s[y?i-w:i],b=s[y<h-1?i+w:i];const dx=(l-r)/255*f*2.2,dy=(b-a)/255*f*2.2,n=1/Math.hypot(dx,dy,1),j=i*4;o[j]=127.5+127.5*dx*n;o[j+1]=127.5+127.5*dy*n;o[j+2]=127.5+127.5*n;}const q=document.createElement('canvas');q.width=w;q.height=h;q.getContext('2d').putImageData(d,0,0);return q;}
+// volume lisse : une pile de coupes rectangulaires aux coins arrondis. R = [y, zAvant, demi-largeur, rayon avant, zArrière]
+export function volume(R,bombe=.07){const A=[];const coupe=([y,zf,w,rf,zr,b=bombe])=>{const p=[],ra=.07,add=(x,z)=>p.push([x,y,z]);const n=10;
+    add(0,zr);add(w-ra,zr);for(let i=1;i<3;i++){const a=i/3*Math.PI/2;add(w-ra+Math.sin(a)*ra,zr+ra-Math.cos(a)*ra);}
+    const zc=zf-b-rf;for(let i=0;i<=6;i++)add(w,lerp(zr+ra,zc,i/6));for(let i=1;i<8;i++){const a=i/8*Math.PI/2;add(w-rf+Math.cos(a)*rf,zc+Math.sin(a)*rf);}
+    for(let i=0;i<=n;i++){const x=lerp(w-rf,0,i/n);add(x,zf-b*(x/(w-rf))**2);}
+    const m=p.slice(1,-1).reverse().map(q=>[-q[0],q[1],q[2]]);return[...p,...m];};
+  const S=R.map(coupe),n=S[0].length,pos=[],id=[];S.forEach(s=>s.forEach(q=>pos.push(...q)));for(let j=0;j<S.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;id.push(a,a+n,b,b,a+n,b+n);}
+  const top=pos.length/3,T=S[S.length-1];pos.push(0,T[0][1]+.01,(R[R.length-1][1]+R[R.length-1][4])/2);for(let i=0;i<n;i++)id.push((S.length-1)*n+i,top,(S.length-1)*n+(i+1)%n);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(id);g.computeVertexNormals();return g;}
+// découpe un volume selon l'orientation des faces et pose les dessins à plat (avant, côtés, dos)
+export function decouper(g,P){const n=g.index?g.toNonIndexed():g,p=n.attributes.position,N=n.attributes.normal,L={};const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1).sub(a);c.fromBufferAttribute(p,i+2).sub(a);b.cross(c).normalize();const k=P.choix(b,a),q=P[k];const l=L[k]||=[[],[],[]];for(let j=i;j<i+3;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j);l[0].push(x,y,z);l[1].push(N.getX(j),N.getY(j),N.getZ(j));const u=q.axe==='z'?z:q.axe==='-x'?-x:q.axe==='-z'?-z:x;l[2].push((u-q.p.u0)/(q.p.u1-q.p.u0),(y-q.p.y0)/(q.p.y1-q.p.y0));}}
+  const G=new THREE.Group();for(const k in L){const m=new THREE.BufferGeometry();['position','normal','uv'].forEach((q,i)=>m.setAttribute(q,new THREE.Float32BufferAttribute(L[k][i],i===2?2:3)));const o=new THREE.Mesh(m,P[k].m);o.castShadow=o.receiveShadow=true;G.add(o);}return G;}
