@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c2623">
+<title>Le Poste · Eureden</title>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--fond:#ccd2ce;--pan:#e6eae7;--trait:#66736d;--encre:#17201c;--gris:#4e5a55;--nuit:#1c2623;--ac:#c93a7c;--rince:#2b76b8;--sans:#d08a0e;--rouge:#c0241b;--vert:#1f6b48}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--nuit);color:var(--encre);font:15px/1.3 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #ffd042;outline-offset:1px}
+#page{position:fixed;inset:0;max-width:560px;margin:auto;display:flex;flex-direction:column;background:var(--fond)}
+#haut{flex:none;background:var(--nuit);color:#fff;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 10px 4px 2px}
+#haut .r{width:44px;height:46px;display:grid;place-items:center}#haut .r svg{width:24px}
+#h{font-size:27px;font-weight:750;letter-spacing:-.02em;flex:1}
+#vit{display:flex;background:#33413c;border-radius:10px;padding:3px}#vit button{width:50px;height:40px;border-radius:8px;display:grid;place-items:center;color:#c5d1cb}#vit button[aria-pressed=true]{background:#fff;color:var(--nuit)}#vit svg{width:20px;height:20px}
+#ca{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px 6px 4px}
+.c{background:var(--pan);border-radius:7px;padding:4px 3px 4px 7px;text-align:left;height:64px;position:relative;overflow:hidden;line-height:1.2;border:1.5px solid transparent}
+.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k)}
+.c b{display:block;font-size:15.5px;font-weight:750}.c span{display:block;font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:-.01em}.c em{display:block;font-style:normal;font-size:12.5px;font-weight:650;margin-top:2px;color:var(--gris);white-space:nowrap}
+.c.faire{background:#fff}.c.faire em{color:var(--encre)}.c.faire em::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--k);margin-right:4px}
+.c.bon em{color:var(--vert)}.c.tard em{color:var(--rouge)}.c.parti{opacity:.5;background:transparent}.c.sel{border-color:var(--encre);background:#fff}.c.urg b::after{content:"!";font-size:12px;font-weight:800;color:#fff;background:var(--rouge);border-radius:50%;display:inline-grid;place-items:center;width:15px;height:15px;position:absolute;right:2px;top:5px;letter-spacing:0}
+#syn{flex:1;min-height:0;position:relative}#syn svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#bas{flex:none;background:var(--pan);border-top:1.5px solid #a9b3ad;height:calc(104px + env(safe-area-inset-bottom));padding:9px 12px calc(9px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:7px}
+#bas p{margin:0;font-size:15px;font-weight:600;line-height:1.25}#bas p small{font-size:14px;font-weight:500;color:var(--gris)}
+.rg{display:flex;gap:7px;align-items:center}.rg button{height:44px;border-radius:9px;background:#fff;border:1.5px solid #9aa6a0;font-weight:650;padding:0 13px;flex:1;white-space:nowrap}.rg button:disabled{opacity:.35}.rg .q{flex:none;width:48px;font-size:24px;line-height:1;padding:0}.rg .n{min-width:58px;text-align:center;font-size:19px;font-weight:750}.rg .x{flex:none;width:44px;padding:0}.rg .go{background:var(--nuit);border-color:var(--nuit);color:#fff}
+.leg{display:flex;justify-content:space-between;font-size:13px;font-weight:600}.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#bas.alerte{background:#ffe2de;border-color:var(--rouge)}
+#ov{position:fixed;inset:0;background:var(--nuit);color:#fff;z-index:9;display:flex;flex-direction:column;align-items:stretch;padding:calc(8px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:auto}
+#ov>div{max-width:440px;width:100%;margin:auto}#ov .r{width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;flex:none}#ov .r svg{width:24px}
+#ov h1{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:0 0 6px}#ov p{margin:0 0 20px;font-size:17px;color:#c5d1cb}#ov ul{list-style:none;margin:0 0 26px;padding:0}#ov li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #3b4a44;font-size:16px;line-height:1.3}#ov li i{width:16px;height:16px;border-radius:4px;flex:none}#ov li .d{margin-left:auto;font-weight:700;white-space:nowrap}
+#ov .grand{display:block;width:100%;min-height:56px;border-radius:12px;background:#fff;color:var(--nuit);font-size:18px;font-weight:750}#ov .autre{background:none;color:#fff;border:1.5px solid #6d7d76;margin-top:10px}
+#ov .pts{font-size:76px;font-weight:800;letter-spacing:-.04em;line-height:1}#ov .pts small{font-size:20px;font-weight:600;color:#9fb0a8;letter-spacing:0}
+.cache{display:none!important}
+@media (max-height:640px){.c{height:58px;padding-top:2px}#bas{height:calc(98px + env(safe-area-inset-bottom))}}
+@keyframes cl{50%{opacity:.25}}.cl{animation:cl 1s steps(2,jump-none) infinite}@keyframes co{to{stroke-dashoffset:-14}}.fl{animation:co .7s linear infinite}#page.pause .fl,#page.pause .rot{animation-play-state:paused}@keyframes ro{to{transform:rotate(360deg)}}.rot{animation:ro 2s linear infinite;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.fl,.rot,.cl{animation:none}}
+</style>
+</head>
+<body>
+<div id="page">
+  <div id="haut"><button class="r" id="ret" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button><div id="h">5h00</div>
+    <div id="vit"><button data-v="0" aria-label="Pause"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3h4v14H5zM11 3h4v14h-4z"/></svg></button><button data-v="1" aria-label="Vitesse normale"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 3l10 7-10 7z"/></svg></button><button data-v="2" aria-label="Vitesse rapide"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 3l8 7-8 7zM10 3l8 7-8 7z"/></svg></button></div></div>
+  <div id="ca"></div><div id="syn"></div><div id="bas" aria-live="polite"></div>
+</div>
+<div id="ov"></div>
+<script src="jeux/poste-moteur.js?v=101"></script>
+<script>
+const $=id=>document.getElementById(id), P=POSTE, F=P.F;
+const COUL={ac:'#c93a7c',rince:'#2b76b8',sans:'#d08a0e'}, PALE={ac:'#eeb3cc',rince:'#a9cde9',sans:'#f2cf8b'}, TR='#66736d', EN='#17201c';
+const hh=m=>{ m=Math.round(m)+300; return (m/60|0)+'h'+String(m%60).padStart(2,'0'); }, T=x=>Math.round(x)+' t';
+const CLE='poste_essai', lire=k=>{ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }, ecrire=(k,v)=>{ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let S=null, vit=0, sel=null, prev={}, tPrev=-99, alerte=null, avant=0;   // sel : {m:'lancer'|'file'|'bo'|'cel'|'info', ...}
+// ---------- son court, seulement pour les alertes
+let AC=null; const bip=(f=880,n=1)=>{ try{ AC=AC||new (window.AudioContext||webkitAudioContext)(); for(let i=0;i<n;i++){ const o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+i*.17; o.frequency.value=f; g.gain.setValueAtTime(.09,t); g.gain.exponentialRampToValueAtTime(.001,t+.13); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+.14); } }catch(e){} };
+// ---------- dessin
+const tx=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||12.5}" font-weight="${o.w||650}" text-anchor="${o.a||'middle'}" fill="${o.c||EN}">${s}</text>`;
+const tuyau=(d,k)=>`<path d="${d}" fill="none" stroke="${k?COUL[F[k].t]:'#a3ada8'}" stroke-width="${k?6:4}" stroke-linejoin="round"/>`+(k?`<path class="fl" d="${d}" fill="none" stroke="#fff" stroke-width="2.200" stroke-dasharray="4 10" stroke-linecap="round" stroke-linejoin="round"/>`:'');
+const LX={P01:8,P02:82,P04:156,P06:246,P08:320}, LB=66;   // boisseaux
+const CX={CV02:4,CV05:81,CV08:158,CV03:235,CV06:312}, LC=74;
+const PX={1:115,2:316};
+function cuve(x,y,w,ht,part,k,cible,occ){ const c=ht*.2, p=`M${x} ${y}h${w}v${ht-c}l${-w*.32} ${c}h${-w*.36}l${-w*.32} ${-c}Z`, id='k'+(x|0)+'_'+(y|0), f=ht*Math.min(1,part);
+  return `<clipPath id="${id}"><path d="${p}"/></clipPath><path d="${p}" fill="#f7f9f7"/>${k?`<rect clip-path="url(#${id})" x="${x}" y="${y+ht-f}" width="${w}" height="${f}" fill="${PALE[F[k].t]}"/>`:''}<path d="${p}" fill="none" stroke="${cible?'#111':TR}" stroke-width="${cible?3.4:1.600}" stroke-linejoin="round" ${cible&&occ?'stroke-dasharray="6 4"':''}/>`; }
+function schema(){ const M=S.mel, q=S.file[0], ch=M.cur, choixB=sel?.m==='lancer'&&!sel.b, choixC=sel?.m==='cel'||sel?.m==='lancer'&&sel.b; let g='', tuy='', act='';
+  // mélangeuse
+  const kt=ch?F[q.k].t:null, av=ch?1-ch.r/P.CHARGE:0, mal=M.bloc&&q;
+  g+=`<clipPath id="mel"><path d="M8 8h84v26a20 20 0 0 1-20 20H28A20 20 0 0 1 8 34Z"/></clipPath><path d="M8 8h84v26a20 20 0 0 1-20 20H28A20 20 0 0 1 8 34Z" fill="#f7f9f7"/><g clip-path="url(#mel)">${M.sale?[[12,14,7],[88,22,8],[15,38,8],[84,44,7],[34,52,6],[66,53,7],[50,8,5]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${COUL.ac}"/>`).join(''):''}${ch?`<rect x="8" y="${54-30*Math.min(1,.35+av)}" width="84" height="34" fill="${PALE[kt]}"/>`:''}</g><path d="M8 8h84v26a20 20 0 0 1-20 20H28A20 20 0 0 1 8 34Z" fill="none" stroke="${mal?'#c0241b':TR}" stroke-width="${mal?3:2}" ${mal?'class="cl"':''}/><g class="${ch?'rot':''}"><path d="M50 18v26M38 31h24" stroke="#33413c" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="31" r="14" fill="none"/></g>`
+   +(ch?`<rect x="20" y="58" width="60" height="4" rx="2" fill="#a3ada8"/><rect x="20" y="58" width="${60*av}" height="4" rx="2" fill="#17201c"/>`:'');
+  const bl=M.bloc==='rincage'?'Rinçage à faire':M.bloc==='boisseau'?`Attend ${q.b}`:null;
+  g+=tx(101,72,bl||(M.sale?'Anticox collé':'Propre'),{a:'start',s:12.5,w:bl?750:600,c:bl?'#c0241b':M.sale?'#a02560':'#4e5a55'});
+  // file d'attente
+  if(!S.file.length) g+=`<rect x="100" y="8" width="282" height="46" rx="8" fill="none" stroke="#8c9892" stroke-width="1.500" stroke-dasharray="5 5"/>`+tx(241,36,'Rien dans la file',{s:14,w:600,c:'#4e5a55'});
+  S.file.slice(0,4).forEach((x,i)=>{ const X=100+i*71, on=sel?.m==='file'&&sel.id===x.id; g+=`<g data-f="${x.id}" role="button"><rect x="${X}" y="8" width="67" height="46" rx="7" fill="${on?'#fff':PALE[F[x.k].t]}" stroke="${on?'#111':COUL[F[x.k].t]}" stroke-width="${on?3:1.500}"/>${tx(X+33.5,26,F[x.k].n.replace(/^DINDE |^CR2 (?=C)/,''),{s:12.5,w:750})}${tx(X+33.5,44,`${T(x.t-x.fait)} → ${x.b}`,{s:11.5,w:600})}</g>`; });
+  if(S.file.length>4) g+=tx(382,72,'+ '+(S.file.length-4)+' après',{a:'end',s:12.5});
+  // tuyaux mélangeuse → boisseaux
+  tuy+=tuyau('M50 62V84H353')+Object.values(LX).map(x=>tuyau(`M${x+LB/2} 84V94`)).join(''); if(ch) act+=tuyau(`M50 62V84H${LX[q.b]+LB/2}V94`,q.k);
+  // boisseaux
+  for(const b in LX){ const B=S.bo[b], x=LX[b], ok=choixB&&F[sel.k].l===P.LIGNE[b], occ=B&&(B.k!==sel?.k||!P.accepte(B,sel?.k)), l=P.LIGNE[b], aL=S.li[l].act===b, m=sel?.b===b||sel?.m==='bo'&&sel.x===b||sel?.m==='cel'&&sel.x===b;
+    g+=`<g data-b="${b}" role="button" opacity="${choixB&&!ok?.35:1}">${cuve(x,94,LB,76,B?B.t/P.BOISSEAU:0,B&&B.t>.05?B.k:null,ok||m,ok&&occ)}${tx(x+LB/2,109,b,{s:13.5,w:750})}${B?tx(x+LB/2,126,F[B.k].n.replace('DINDE ','').replace('CR2 C','C'),{s:12,w:700})+tx(x+LB/2,141,T(B.t),{s:12.5,w:600})+tx(x+LB/2,156,B.c,{s:11.5,w:550,c:'#33413c'}):''}</g>`;
+    tuy+=tuyau(`M${x+LB/2} 170V180H${PX[l]}V190`); if(aL&&B&&!S.li[l].bloc) act+=tuyau(`M${x+LB/2} 170V180H${PX[l]}V190`,B.k); }
+  // lignes
+  tuy+=tuyau('M41 246H349')+Object.keys(PX).map(l=>tuyau(`M${PX[l]} 222V246`)).join('');
+  for(const l in PX){ const L=S.li[l], B=L.act&&S.bo[L.act], x=PX[l], w=l==1?214:140, x0=l==1?8:246, m=L.bloc, al=/panne|cellule|plein/.test(m);
+    const s=m==='panne'?`En panne, ${Math.ceil(L.panne)} min`:m==='change'?`Change de formule, ${Math.ceil(L.ch)} min`:m==='cellule'?`${B.c} est occupée`:m==='plein'?`${B.c} est pleine`:m||!B?'À l\'arrêt':`${T(P.DEBIT[l])}/h`;
+    const so=l==2&&m==='change'?`Change, ${Math.ceil(L.ch)} min`:s;
+    g+=`<rect x="${x0}" y="190" width="${w}" height="32" rx="7" fill="${al?'#ffd9d4':m||!B?'#e6eae7':'#fff'}" stroke="${al?'#c0241b':TR}" stroke-width="${al?2.600:1.500}" ${al?'class="cl"':''}/><g class="${!m&&B?'rot':''}"><circle cx="${x0+18}" cy="206" r="10.500" fill="#fff" stroke="${B&&!m?COUL[F[B.k].t]:TR}" stroke-width="3" stroke-dasharray="3 2"/><path d="M${x0+13} 206h10" stroke="${EN}" stroke-width="4" stroke-linecap="round" stroke-dasharray=".1 9"/></g>${tx(x0+36,211,l,{a:'start',s:16,w:800})}${tx(x0+51,210.500,so,{a:'start',s:12.5,w:650,c:al?'#a51d15':EN})}`; }
+  // cellules
+  for(const c in CX){ const C=S.ce[c], x=CX[c]+4, w=LC-8, ht={40:62,70:78,140:98}[C.m3], y=356-ht, occ=C.k&&C.k!==(sel?.k||S.bo[sel?.x]?.k), m=sel?.m==='info'&&sel.c===c;
+    tuy+=tuyau(`M${x+w/2} 246V${y}`);
+    g+=`<g data-c="${c}" role="button"><rect x="${CX[c]}" y="250" width="${LC}" height="126" fill="transparent"/>${cuve(x,y,w,ht,C.t/C.cap,C.t>.05?C.k:null,choixC||m,choixC&&occ)}${tx(x+w/2,y+ht-(ht>70?42:36),C.k?F[C.k].n.replace('DINDE ','').replace('CR2 C','C'):'',{s:12.5,w:750})}${tx(x+w/2,y+ht-(ht>70?26:21),C.k?T(C.t):'',{s:13,w:650})}${tx(x+w/2,371,`${c} <tspan font-weight="550" font-size="11.500" fill="#33413c">${C.cap} t</tspan>`,{s:13,w:750})}</g>`; }
+  for(const l in PX){ const L=S.li[l], B=L.act&&S.bo[L.act]; if(B&&!L.bloc){ const C=S.ce[B.c], ht={40:62,70:78,140:98}[C.m3]; act+=tuyau(`M${PX[l]} 222V246H${CX[B.c]+LC/2}V${356-ht}`,B.k); } }
+  // pont
+  const c=S.pont&&S.ca.find(c=>c.id===S.pont), att=S.ca.filter(c=>c.etat==='quai'), v=c?c.pris/c.t:0;
+  g+=`<rect x="4" y="382" width="382" height="46" rx="8" fill="#bcc4bf"/>`;
+  const cam=(X,k,part,o='')=>`<g transform="translate(${X} 390)" ${o}><rect x="0" y="0" width="74" height="21" rx="3" fill="#f7f9f7" stroke="${TR}" stroke-width="1.500"/><rect x="1.500" y="1.500" width="${71*part}" height="18" rx="2" fill="${PALE[F[k].t]}"/><path d="M78 24V5h10q3 0 4 3l4 8v8Z" fill="#33413c"/><path d="M-1 24h98" stroke="#33413c" stroke-width="2.500"/>${[10,20,62,86].map(d=>`<circle cx="${d}" cy="28" r="4.500" fill="#17201c"/>`).join('')}${tx(37,15,F[k].n,{s:12,w:750})}</g>`;
+  g+=c?cam(12,c.k,v)+tx(118,410,`${T(c.pris)} sur ${c.t}`,{a:'start',s:13.5}):tx(18,410,att.length?'Pont libre, il manque de l\'aliment':'Pont libre',{a:'start',s:13.5,w:600,c:att.length?'#a51d15':'#33413c'});
+  if(att.length) g+=(c?tx(378,402,att.length+(att.length>1?' attendent':' attend'),{a:'end',s:13,w:650}):'')+(c?tx(378,418,att.map(a=>F[a.k].n.replace('DINDE ','')).slice(0,2).join(', '),{a:'end',s:12,w:550}):cam(280,att[0].k,0));
+  $('syn').innerHTML=`<svg viewBox="0 0 390 432" font-family="Archivo,sans-serif">${tuy}${act}${g}</svg>`;
+}
+function cartes(){ $('ca').innerHTML=[...S.ca].sort((a,b)=>(a.etat==='parti')-(b.etat==='parti')||a.dep-b.dep).map(c=>{ const p=prev[c.id], r=p==null?null:Math.max(0,Math.round(p-c.dep));
+  let k='', e; if(c.etat==='parti'){ k='parti'; e=c.ret?`parti +${c.ret}`:'parti'; } else if(c.etat==='charge'){ k='bon'; e='charge'; } else if(c.res>0){ k='faire'; e=c.res+' t'; } else if(r===0){ k='bon'; e='à l\'heure'; } else { k='tard'; e=r==null?'trop tard':`+${r} min`; }
+  if(sel?.m==='lancer'&&sel.id===c.id) k+=' sel'; if(c.urgent&&c.etat!=='parti') k+=' urg';
+  return `<button class="c ${k}" data-id="${c.id}" style="--k:${COUL[F[c.k].t]}"><b>${hh(c.dep)}</b><span>${F[c.k].n}</span><em>${e}</em></button>`; }).join(''); }
+function bas(){ const B=$('bas'); B.classList.toggle('alerte',!!alerte);
+  if(alerte){ B.innerHTML=`<p>${alerte}</p><div class="rg"><button class="go" data-a="ok">Compris</button></div>`; return; }
+  if(!sel){ const n=S.ca.filter(c=>c.etat!=='parti'&&c.res>0).length;
+    B.innerHTML=`<p>${n?'Touche une commande à lancer.':'Tout est lancé.'}</p><div class="leg"><span><i style="background:${COUL.ac}"></i>Anticox</span><span><i style="background:${COUL.rince}"></i>Rince l'anticox</span><span><i style="background:${COUL.sans}"></i>Sans anticox</span></div>`; return; }
+  const x='<button class="x" data-a="non" aria-label="Annuler">✕</button>';
+  if(sel.m==='dit') B.innerHTML=`<p>${sel.s}</p>`;
+  else if(sel.m==='lancer') B.innerHTML=`<p>${F[sel.k].n} <small>${sel.b?'dans '+sel.b+' : choisis la cellule':': choisis le boisseau'}</small></p><div class="rg"><button class="q" data-a="-" aria-label="Moins" ${sel.t<=P.TC?'disabled':''}>−</button><span class="n">${sel.t} t</span><button class="q" data-a="+" aria-label="Plus" ${sel.t>=sel.max?'disabled':''}>+</button><span style="flex:1"></span>${x}</div>`;
+  else if(sel.m==='file'){ const i=S.file.findIndex(q=>q.id===sel.id), q=S.file[i]; if(!q){ sel=null; return bas(); } const m=S.mel.cur?1:0; B.innerHTML=`<p>${F[q.k].n}, ${T(q.t-q.fait)} <small>vers ${q.b} puis ${q.c}</small></p><div class="rg"><button data-a="tot" ${i<=m?'disabled':''}>Plus tôt</button><button data-a="tard" ${i<m||i>=S.file.length-1?'disabled':''}>Plus tard</button><button data-a="ote">Retirer</button>${x}</div>`; }
+  else if(sel.m==='bo'){ const b=S.bo[sel.x]; if(!b){ sel=null; return bas(); } const l=P.LIGNE[sel.x], a=P.LIGNES[l].filter(y=>S.bo[y]&&S.bo[y].t>0).length>1&&S.li[l].act!==sel.x; B.innerHTML=`<p>${sel.x} : ${F[b.k].n}, ${T(b.t)} <small>vers ${b.c}</small></p><div class="rg"><button data-a="avant" ${a?'':'disabled'}>Presser avant</button><button data-a="cel">Changer de cellule</button>${x}</div>`; }
+  else if(sel.m==='cel') B.innerHTML=`<p>${sel.x} : ${F[S.bo[sel.x].k].n} <small>: choisis la cellule</small></p><div class="rg"><span style="flex:1"></span>${x}</div>`; }
+const vue=()=>{ $('h').textContent=hh(Math.floor(S.t+1e-6)); $('page').classList.toggle('pause',!vit||fige()); document.querySelectorAll('#vit button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===vit)); cartes(); schema(); };
+const plan=()=>{ P.reste(S); prev=P.prevoir(S); tPrev=S.t; }, tout=()=>{ plan(); vue(); bas(); };
+// le temps s'arrête pendant qu'on place une commande ou qu'on lit une alerte
+const fige=()=>!!alerte||sel&&sel.m!=='dit';
+let motT=0; const dire=s=>{ sel={m:'dit',s}; bip(220); clearTimeout(motT); motT=setTimeout(()=>{ if(sel?.m==='dit'){ sel=null; bas(); } },3800); bas(); vue(); };
+// ---------- commandes du joueur
+function choisir(id){ const c=S.ca.find(c=>c.id===id); if(!c||c.etat==='parti') return; if(sel?.id===id&&sel.m==='lancer'){ sel=null; return tout(); }
+  if(!c.res) return dire(prev[id]==null||prev[id]>c.dep+.5?'Elle est lancée, mais elle n\'arrivera pas à temps. Change l\'ordre ou la cellule.':'Elle est déjà lancée.');
+  if(F[c.k].t==='sans'&&P.saleApres(S)) return dire('Il y aura de l\'anticox dans la mélangeuse. Lance d\'abord une formule bleue pour rincer.');
+  sel={m:'lancer',id,k:c.k,t:c.res,max:S.ca.reduce((s,x)=>s+(x.k===c.k&&x.etat!=='parti'?x.res:0),0)}; tout(); }
+function toucheB(b){ if(sel?.m==='lancer'){ if(F[sel.k].l!==P.LIGNE[b]) return dire(`${F[sel.k].n} passe sur la Ligne ${F[sel.k].l}.`); sel.b=sel.b===b?null:b; return tout(); } if(S.bo[b]&&S.bo[b].t>0){ sel={m:'bo',x:b}; tout(); } else { sel=null; tout(); } }
+function toucheC(c){ if(sel?.m==='lancer'&&sel.b){ P.lancer(S,sel.k,sel.t,sel.b,c); sel=null; bip(660); } else if(sel?.m==='cel'){ const b=S.bo[sel.x]; if(b){ b.c=c; if(S.file.length) S.file.forEach(q=>{ if(q.b===sel.x&&q.k===b.k&&q.fait>0) q.c=c; }); } sel=null; } else return; sauver(); tout(); }
+$('ca').addEventListener('click',e=>{ const b=e.target.closest('.c'); if(b&&!alerte) choisir(+b.dataset.id); });
+$('syn').addEventListener('pointerdown',e=>{ if(alerte) return; const g=e.target.closest('[data-f],[data-b],[data-c]'); if(!g){ if(sel){ sel=null; tout(); } return; } const d=g.dataset; if(d.f){ sel=sel?.m==='file'&&sel.id===+d.f?null:{m:'file',id:+d.f}; tout(); } else if(d.b) toucheB(d.b); else toucheC(d.c); });
+$('bas').addEventListener('click',e=>{ const a=e.target.closest('button')?.dataset.a; if(!a) return;
+  if(a==='ok') alerte=null; else if(a==='non') sel=null; else if(a==='-') sel.t-=P.TC; else if(a==='+') sel.t+=P.TC;
+  else if(a==='cel') sel={m:'cel',x:sel.x}; else if(a==='avant'){ const l=P.LIGNE[sel.x]; S.bo[sel.x].o=Math.min(...Object.values(S.bo).map(b=>b.o))-1; S.li[l].act=sel.x; if(S.li[l].dern!==S.bo[sel.x].k){ S.li[l].ch=P.CHANGE; S.li[l].dern=S.bo[sel.x].k; } sel=null; }
+  else if(sel?.m==='file'){ const i=S.file.findIndex(q=>q.id===sel.id), av=S.file.map(q=>({...q})); if(i<0){ sel=null; return tout(); }
+    if(a==='ote'){ if(!i&&S.mel.cur) S.file[0].t=S.file[0].fait+P.TC; else S.file.splice(i,1); sel=null; } else { const j=i+(a==='tot'?-1:1); [S.file[i],S.file[j]]=[S.file[j],S.file[i]]; }
+    if(a!=='ote'&&!P.fileOk(S)){ S.file=av; return dire('Pas dans cet ordre : il y aurait de l\'anticox sans rinçage.'); } }
+  sauver(); tout(); });
+$('vit').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ vit=+b.dataset.v; if(vit&&sel) sel=null; tout(); } });
+$('ret').onclick=()=>{ sauver(); quitter(); };
+const quitter=()=>{ if(history.length>1&&document.referrer.startsWith(location.origin)) history.back(); else location.href='./'; };
+// ---------- le temps qui passe
+const sauver=()=>{ if(S&&!S.fini) ecrire(CLE+'_en',S); };
+function avancer(min){ let r=min; while(r>1e-9&&!S.fini){ const d=Math.min(.25,r); r-=d; for(const e of P.pas(S,d)){
+    if(e.q==='camion'){ alerte=`Commande urgente : ${F[e.c.k].n}, ${e.c.t} t, départ ${hh(e.c.dep)}.`; bip(740,3); plan(); r=0; }
+    else if(e.q==='panne'){ alerte=`La Ligne ${e.l} est en panne pour ${e.d} minutes.`; bip(330,3); plan(); r=0; }
+    else if(e.q==='parti') bip(e.c.ret?300:990,e.c.ret?1:2); else if(e.q==='fin') fin(); } } }
+function trame(t){ requestAnimationFrame(trame); const dt=Math.min(.2,(t-avant)/1000); if(!S||S.fini) { avant=t; return; } if(t-avant<90) return; avant=t; if(!vit||fige()) return;
+  avancer(dt*(vit===1?1.6:6)); if(S.fini) return; if(S.t-tPrev>=5) { plan(); sauver(); } vue(); if(alerte||!sel) bas(); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&S&&!S.fini&&$('ov').classList.contains('cache')){ vit=0; sauver(); tout(); } avant=performance.now(); });
+// ---------- début et fin
+const RET=`<button class="r" aria-label="Retour" onclick="quitter()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>`;
+function accueil(){ const r=lire(CLE), en=lire(CLE+'_en'); $('ov').classList.remove('cache');
+  $('ov').innerHTML=RET+`<div><h1>Le Poste</h1><p>Matin, 5h à 13h. Fais partir tous les camions à l'heure.</p><ul><li><i style="background:${COUL.ac}"></i><span>Anticox : la mélangeuse reste sale après</span></li><li><i style="background:#4e9bdc"></i><span>Accepte l'anticox : 5 tonnes suffisent pour rincer</span></li><li><i style="background:#eda832"></i><span>Interdit après un anticox non rincé</span></li></ul>${en?'<button class="grand" onclick="partir(1)">Reprendre</button><button class="grand autre" onclick="partir()">Recommencer</button>':'<button class="grand" onclick="partir()">Prendre le poste</button>'}${r?`<p style="margin:18px 0 0;text-align:center">Ton record : <b style="color:#fff">${r}</b> points</p>`:''}</div>`; }
+function partir(en){ S=en?lire(CLE+'_en'):P.creer(0); if(!en) P.pas(S,.01); if(!en) ecrire(CLE+'_en',null); vit=0; sel=null; alerte=null; $('ov').classList.add('cache'); bip(660); tout(); }
+function fin(){ const p=P.points(S), r=lire(CLE)||0; ecrire(CLE+'_en',null); if(p.total>r) ecrire(CLE,p.total); vit=0; sel=null; alerte=null; const rate=S.ca.filter(c=>c.etat!=='parti'||c.ret);
+  $('ov').classList.remove('cache'); $('ov').innerHTML=RET+`<div><div class="pts">${p.total} <small>sur ${p.max}</small></div><p style="margin-top:8px">${p.heure} camion${p.heure>1?'s':''} sur ${p.n} à l'heure${p.total>r&&r?'. Nouveau record !':''}</p><ul>${rate.map(c=>`<li><i style="background:${COUL[F[c.k].t]}"></i><span>${hh(c.dep)}, ${F[c.k].n}</span><span class="d">${c.etat==='parti'?'+'+c.ret+' min':'pas parti'}</span></li>`).join('')}<li><span>Mélangeuse laissée ${p.propre?'propre':'sale'}</span><span class="d">${p.propre?'+100':'0'}</span></li></ul><button class="grand" onclick="partir()">Rejouer</button><button class="grand autre" onclick="quitter()">Quitter</button></div>`; }
+accueil(); requestAnimationFrame(trame);
+</script>
+</body>
+</html>

@@ -1449,6 +1449,7 @@ b,strong{font-weight:650}
 </main>
 <main id="jeux" class="vue">
   <div class="entete-vue" style="background:linear-gradient(135deg,#0f1f18,#1f6a47)"><h1>🎮 Jeux</h1><p class="sous-entete">Visible par toi seul</p></div>
+  <button class="jx-g" onclick="lancerJeu('poste.html')"><img src="jeux/poste.jpg?v=101" alt="" loading="lazy"><b>Le Poste</b><span>Tiens l'usine de 5h à 13h</span></button>
   <button class="jx-g" onclick="lancerJeu('tournee.html')"><img src="jeux/tournee.jpg?v=98" alt="" loading="lazy"><b>La Tournée</b><span id="jx-tournee">Livre les fermes au volant du camion</span></button>
 </main>
 <main id="fiches" class="vue">
@@ -1838,7 +1839,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 100;
+const VERSION = 101;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
