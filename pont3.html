@@ -78,7 +78,7 @@ function groupe(q,x0){
     return {h:h+(f?flux(f):''),m,y:b+8,e:2,cx:FACE<0?x0-80:x0};
   }
   const m=x0+L/2, y=294, x=x0+(i+.5)*W, g=FACE<0?-1:1;
-  h+=gaine(m+g*96,m,223,q.f)+silos(q.k,x0,0,192,on)+lig(`M${m} 212V${y}`)+tremie(x0+5,x0+L-5,190);
+  h+=gaine(m+g*82,m,223,'Aspiration '+q.f)+silos(q.k,x0,0,192,on)+lig(`M${m} 212V${y}`)+tremie(x0+5,x0+L-5,190);
   if(q.ty==='tamis'){ const T=on&&tamis;
     h+=lig(`M${m} 241H${m+70}V281H${m+26}V${y}`)+tremie(m+37,m+103,251,T?'#ffe39a':'#b9c7bf')+txt(m+109,265,q.t)+txt(m+109,280,'tamis','start',550)+txt(m-15,248,q.v,'end')
       +`<circle cx="${m}" cy="241" r="9" fill="#fff" stroke="${TR}" stroke-width="1.600"/><path d="M${m} 241${tamis?'m-5-5l10 10':'m-5 5l10-10'}" stroke="${VERT}" stroke-width="3.200" stroke-linecap="round"/>`;
@@ -90,14 +90,14 @@ const flux=d=>`<path class="flux" d="${d}" fill="none" stroke="#c98a12" stroke-w
 const paysage=matchMedia('(orientation:landscape) and (max-height:560px)'); let tourne=false, large=false;
 function dessiner(){
   let h='', vb, st='';
-  if(large){ const e=26; let x=12, c=null; const cur=sel?G.find(q=>q.k.includes(sel)):G[0];
+  if(large){ const e=26; let x=30, c=null; const cur=sel?G.find(q=>q.k.includes(sel)):G[0];
     LARGE.forEach(i=>{ const q=G[i], g=groupe(q,x); h+=g.h; if(q===cur) c=g; x+=larg(q)+e; });
-    const l=x-e+12; h+=camion(Math.min(Math.max(8,c.cx),l-8-188*c.e),c.e>1?c.y:354,c.e); vb=`0 8 ${l} 428`; st=`aspect-ratio:${l}/428`; }
+    const l=x-e+30; h+=camion(Math.min(Math.max(8,c.cx),l-8-188*c.e),c.e>1?c.y:354,c.e); vb=`0 8 ${l} 428`; st=`aspect-ratio:${l}/428`; }
   else { let y=0; G.forEach(q=>{ const g=groupe(q,12+(370-larg(q))/2); h+=`<g transform="translate(0 ${y})">${g.h}${camion(g.cx,g.y,g.e)}</g>`; y+=g.y+60*g.e+20; }); vb=`0 0 394 ${y-8}`; }
   $('vue').innerHTML=`<svg viewBox="${vb}" style="${st}" font-family="Archivo,system-ui,sans-serif">${h}</svg>`;
   $('vue').querySelectorAll('.s').forEach(e=>{ const f=()=>{ sel=sel===e.dataset.n?null:e.dataset.n; refaire(); }; e.onclick=f; e.onkeydown=v=>{ if(v.key==='Enter'||v.key===' '){ v.preventDefault(); f(); } }; });
   const q=sel&&G.find(q=>q.k.includes(sel));
-  $('bas').innerHTML=q?`<div id="fiche"><h2>${sel} <em>${vol(sel)} m³</em></h2>${q.ty==='tamis'?`<div class="choix"><button data-t="0" aria-pressed="${!tamis}">En direct</button><button data-t="1" aria-pressed="${tamis}">Par le tamis</button></div>`:`<p>${q.ty==='station'?'Remplie par la station mélange, puis descend dans le camion.':'Descend dans le camion.'}</p>`}</div><button id="x" aria-label="Fermer">✕</button>`:'<div id="fiche"><p style="margin:0;color:var(--gris)">Touche un silo pour voir par où il sort.</p></div>';
+  $('bas').innerHTML=q?`<div id="fiche"><h2>${sel} <em>${vol(sel)} m³</em></h2>${q.ty==='tamis'?`<div class="choix"><button data-t="0" aria-pressed="${!tamis}">En direct</button><button data-t="1" aria-pressed="${tamis}">Par le tamis</button></div>`:`<p>${q.ty==='station'?'Aliment mash : fait à la station mélange, puis descend dans le camion.':'Descend dans le camion.'}</p>`}</div><button id="x" aria-label="Fermer">✕</button>`:'<div id="fiche"><p style="margin:0;color:var(--gris)">Touche un silo pour voir par où il sort.</p></div>';
   if(q) $('x').onclick=()=>{ sel=null; refaire(); };
   $('bas').querySelectorAll('.choix button').forEach(b=>b.onclick=()=>{ tamis=b.dataset.t==='1'; refaire(); });
 }
