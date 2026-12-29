@@ -22,7 +22,7 @@ export function mat(m,f,cle){const id=cle||('m'+nm++);
     f&&f(s);};
   m.customProgramCacheKey=()=>id; return m;}
 // --- matières photographiées
-const chT=new THREE.TextureLoader();export const V='?v=98';
+const chT=new THREE.TextureLoader();export const V='?v=99';
 export async function image(n,o={}){const t=await chT.loadAsync('jeux/tn/'+n+'.webp'+V);if(!o.brut)t.colorSpace=THREE.SRGBColorSpace;if(!o.fixe)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=o.an||8;
   if(o.max&&t.image.width>o.max){const c=document.createElement('canvas');c.width=o.max;c.height=o.max*t.image.height/t.image.width;c.getContext('2d').drawImage(t.image,0,0,c.width,c.height);t.image=c;}if(o.r)t.repeat.set(o.r,o.r);return t;}
 // --- textures dessinées

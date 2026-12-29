@@ -7,6 +7,7 @@ import {Son} from './son.js';
 import {volume} from './carrosserie.js';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {creerPost} from './post.js';
+for(const k of['shadowmap_pars_fragment'])THREE.ShaderChunk[k]=THREE.ShaderChunk[k].replace(/(float getShadow\([\s\S]*?)return mix\( 1\.0, shadow, shadowIntensity \);/g,'$1{vec2 bO=abs(shadowCoord.xy-.5)*2.;shadow=mix(shadow,1.,smoothstep(.78,.98,max(bO.x,bO.y)));}return mix( 1.0, shadow, shadowIntensity );');
 const $=i=>document.getElementById(i), LX=C.LIEUX;
 const TOURS=[
  {n:'Premier départ',m:'Au petit matin',a:['matin'],f:['chene'],t:22},
@@ -48,9 +49,9 @@ async function go(){
 }
 function taille(){const w=innerWidth,h=innerHeight;rend.setPixelRatio(dpr);rend.setSize(w,h,false);post&&post.taille(w*dpr,h*dpr);camera.aspect=w/h;camera.updateProjectionMatrix();document.body.classList.toggle('debout',h>w);}
 // qualité qui s'adapte au téléphone
-let mS=0,mN=0,niv=0,rep=0;function mesure(ms){if(etat==='charge'||document.hidden||ms>400)return;mS+=ms;if(++mN<75)return;const m=mS/mN;mS=mN=0;const mx=Math.min(devicePixelRatio||1,Q.bas?1:1.6);
-  if(m>24){rep=0;if(dpr>1.01){dpr=Math.max(1,dpr-.2);taille();}else if(post&&post.ao){post.ao=0;}else if(niv<1){niv=1;M.brins.instanceCount=M.nBrins*.5|0;M.portee=60;}else if(dpr>.75){dpr-=.12;taille();}else if(niv<2){niv=2;post=null;ciel.so.shadow.camera.right=30;ciel.so.shadow.camera.left=ciel.so.shadow.camera.bottom=-30;ciel.so.shadow.camera.top=30;ciel.so.shadow.camera.updateProjectionMatrix();M.brins.instanceCount=M.nBrins*.22|0;M.portee=40;}}
-  else if(m<17.6&&niv<1&&dpr<mx&&++rep>4){rep=0;dpr=Math.min(mx,dpr+.1);taille();}}
+let baisse=0,mS=0,mN=0,niv=0,rep=0;function mesure(ms){if(etat==='charge'||document.hidden||ms>400)return;mS+=ms;if(++mN<75)return;const m=mS/mN;mS=mN=0;const mx=Math.min(devicePixelRatio||1,Q.bas?1:1.6);
+  if(m>24){rep=0;baisse=1;if(dpr>1.01){dpr=Math.max(1,dpr-.2);taille();}else if(post&&post.ao){post.ao=0;}else if(niv<1){niv=1;M.brins.instanceCount=M.nBrins*.5|0;M.portee=78;}else if(dpr>.75){dpr-=.12;taille();}else if(niv<2){niv=2;post=null;ciel.so.shadow.camera.right=30;ciel.so.shadow.camera.left=ciel.so.shadow.camera.bottom=-30;ciel.so.shadow.camera.top=30;ciel.so.shadow.camera.updateProjectionMatrix();M.brins.instanceCount=M.nBrins*.22|0;M.portee=55;}}
+  else if(!baisse&&m<17.6&&niv<1&&dpr<mx&&++rep>4){rep=0;dpr=Math.min(mx,dpr+.1);taille();}}
 // ============================================================ circulation
 function faireTrafic(){const b=new Tas();const auto=(c,hau=0)=>{const t=new Tas();t.add('peint',volume([[.2,1.9,.76,.32,-1.95],[.3,2.06,.85,.4,-2.06],[.55,2.12,.89,.42,-2.12],[.74,2.05,.89,.44,-2.12],[.86,1.78,.87,.4,-2.08],[.93,1.2,.84,.3,-2.0]],.12),c);t.add('vitre',volume([[.9,1.18,.82,.28,-1.95+hau*.05],[1.12,.72,.76,.26,-1.82+hau*.1],[1.36+hau*.12,.16,.67,.24,-1.5-hau*.3],[1.41+hau*.12,-.05,.6,.22,-1.35-hau*.4]],.09),'#161d20');t.add('peint',volume([[1.385+hau*.12,.1,.655,.24,-1.46-hau*.32],[1.43+hau*.12,0,.62,.24,-1.4-hau*.35],[1.465+hau*.12,-.25,.5,.2,-1.2-hau*.35]],.08),c);
     for(const s of[-1,1]){t.add('lampe',new RoundedBoxGeometry(.38,.13,.2,3,.05),'#fffbe8',s*.6,.68,1.9,0,s*.42);t.add('feuR',new RoundedBoxGeometry(.3,.14,.14,3,.05),'#b0161c',s*.66,.77,-2.09,0,-s*.3);t.add('peint',new RoundedBoxGeometry(.17,.11,.1,3,.04),c,s*.97,.98,.72);t.box('mat','#0c0e0f',.012,.012,1.9,s*.888,.5,-.1);for(const z of[-.62,.3])t.box('mat','#0c0e0f',.01,.42,.012,s*.886,.68,z);for(const z of[-.62,.12])t.box('mat','#0a0c0d',.03,.44,.06,s*.755,1.12,z,0,0,s*.24);
@@ -166,7 +167,7 @@ function trame(dt){
     const s=etat==='jeu'?Math.round(Math.abs(co.vit)*3.6):0;if(s!==trame.s){trame.s=s;$('vit').textContent=s;const l=zUsine()?20:C.yard(co.x,co.z)<6?20:Math.hypot(co.x-C.BOURG[0],co.z-C.BOURG[1])<130?50:80;if(l!==trame.l){trame.l=l;$('lim').textContent=l;}$('lim').classList.toggle('trop',s>l+4);}
     $('volant').style.transform=`rotate(${co.vol/.68*150*(1+Math.abs(co.vit)*.12)}deg)`;}
   ciel.pluieVue(etat!=='plein');Son.maj(co,ciel.a.pl,etat==='plein'&&debit>.1||etat==='vide'&&tFin>2.5&&tFin<6.9,etat!=='menu'&&etat!=='pause');
-  cadrer(dt);ciel.suivre(foc,camera,cv,dt,d=>Son.tonnerre(d));for(const f of animes)f(horloge,camera.position,herbeFoc);part.o.material.uniforms.h.value=innerHeight*dpr*.9;if(!window.__rapide){if(v.cab.visible)retro();if(post)post.rendu(scene,camera,U.sd.value);else rend.render(scene,camera);}
+  cadrer(dt);ciel.suivre(foc,camera,cv,dt,d=>Son.tonnerre(d));M.tout=v.cab.visible;for(const f of animes)f(horloge,camera.position,herbeFoc,camera);part.o.material.uniforms.h.value=innerHeight*dpr*.9;if(!window.__rapide){if(v.cab.visible)retro();if(post)post.rendu(scene,camera,U.sd.value);else rend.render(scene,camera);}
 }
 const herbeFoc=new THREE.Vector3();
 let nR=0;function retro(){if(++nR%(niv?5:2)&&nR>1)return;const m=v.miroir,h=M.brinsM.visible,e=rend.toneMapping,s=rend.shadowMap.autoUpdate;v.cab.updateWorldMatrix(true,true);M.brinsM.visible=false;for(const g of m.glaces)g.visible=false;rend.shadowMap.autoUpdate=false;rend.toneMapping=THREE.NoToneMapping;rend.setRenderTarget(m.rt);rend.render(scene,m.cam);rend.setRenderTarget(null);rend.toneMapping=e;rend.shadowMap.autoUpdate=s;M.brinsM.visible=h;for(const g of m.glaces)g.visible=true;}
