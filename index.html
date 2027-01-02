@@ -1844,7 +1844,7 @@ const DOMAINE = 'eureden-app.fr';   // ne pas changer (lié au script SQL)
 
 // Numéro de mise à jour : +1 à chaque modification de l'appli.
 // Le menu (visible par tous) affiche une version « douce » : 0,10 puis +0,01 toutes les 10 mises à jour.
-const VERSION = 106;
+const VERSION = 107;
 const versionPublique = () => (0.10 + Math.floor((VERSION-14)/10)*0.01).toFixed(2).replace('.',',');
 document.addEventListener('DOMContentLoaded',()=>{ const v=document.getElementById('versionMenu'); if(v) v.textContent='Eureden · version '+versionPublique(); });
 const configOK = SUPABASE_URL.startsWith('https://') && !SUPABASE_KEY.startsWith('COLLE');
@@ -4667,7 +4667,7 @@ function envoyerResultatsSimus(){
 const NOMS_VUES={accueil:'🏠 Accueil',planning:'📅 Planning',heures:'⏱️ Mes heures',recup:"🏭 Heures de l'usine",relais:'🔁 Relais',alertes:'🚨 Signalements',annonces:'📢 Annonces',
   consignes:'📋 Consignes',repas:'🍽️ Menu de la semaine',simus:'🎛️ Simulateurs',jeux:'🎮 Jeux',visites:'🧊 Visite 3D',videos:'🎬 Vidéos',actus:'🌾 Actu agricole',profil:'👤 Profil',
   admin:'⚙️ Administration','fiches:annuaire':'📞 Annuaire','fiches:infos':'ℹ️ Infos Eureden','fiches:securite':'🦺 Sécurité','fiches:documents':'📁 Documents'};
-const NOMS_SIMUS={'visite-umr':'🧊 Visite 3D : UMR', 'visite-production':'🧊 Visite 3D : Production, niveau 1', 'visite-production-2':'🧊 Visite 3D : Production, niveau 2', 'visite-chargement':'🧊 Visite 3D : Chargement 1 et 2', imprimer:'🖨️ Schémas à imprimer', presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", cellules:'🛢️ Capacité des cellules (dosage)', pont1:'🏭 Le pont 1', pont2:'🏭 Le pont 2', pont3:'🏭 Le pont 3', pont4:'🏭 Le pont 4', mash:'🏭 Le trajet du mash', ensachage:"🏭 L'ensachage", 'cellules-vrac':'🛢️ Capacité, ponts 1 et 2', 'cellules-umr':'🛢️ Capacité, ponts 3 et 4 (UMR)', circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
+const NOMS_SIMUS={'visite-umr':'🧊 Visite 3D : UMR', 'visite-production':'🧊 Visite 3D : Production', 'visite-chargement':'🧊 Visite 3D : Chargement 1 et 2', imprimer:'🖨️ Schémas à imprimer', presse:'🎛️ Régulation des presses', lancement:'🧪 Lancement des formules', chasse:'🔍 Chasse aux dangers', trajet:"🏭 Le trajet de l'aliment", cellules:'🛢️ Capacité des cellules (dosage)', pont1:'🏭 Le pont 1', pont2:'🏭 Le pont 2', pont3:'🏭 Le pont 3', pont4:'🏭 Le pont 4', mash:'🏭 Le trajet du mash', ensachage:"🏭 L'ensachage", 'cellules-vrac':'🛢️ Capacité, ponts 1 et 2', 'cellules-umr':'🛢️ Capacité, ponts 3 et 4 (UMR)', circuit:'🏭 Le circuit des presses', reception:'🏭 Le circuit de la réception', usine:"🏭 L'usine en un coup d'œil"};
 let stats=null, stPer=30, stComptes=[], stFormules={}, stPersonne=null, stContenu=[];
 async function chargerStats(){
   $('stPeriode').innerHTML=[[7,'7 jours'],[30,'30 jours'],[365,'1 an']].map(([n,l])=>`<button class="${n===stPer?'on':''}" onclick="stPer=${n};chargerStats()">${l}</button>`).join('');
